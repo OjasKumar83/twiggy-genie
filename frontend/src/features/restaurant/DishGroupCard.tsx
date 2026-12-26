@@ -1,4 +1,5 @@
 import { Plus } from 'lucide-react';
+import type { Restaurant } from '../../api/types';
 import { Button } from '../../components/Button';
 import { DishImage } from '../../components/DishImage';
 import { ArrivesIn, Rating, Spice } from '../../components/Facts';
@@ -9,10 +10,17 @@ import { plural, rupees } from '../../lib/format';
 import { allergenLabel } from '../../lib/labels';
 import { useCartActions } from '../cart/CartProvider';
 import { useCart, useSetQuantity } from '../cart/useCart';
+import { asSaved, HeartButton } from '../saved/HeartButton';
 import type { DishGroup } from './groupDishes';
 import styles from './Restaurant.module.css';
 
-export function DishGroupCard({ group, canOrder }: { group: DishGroup; canOrder: boolean }) {
+interface Props {
+  group: DishGroup;
+  restaurant: Restaurant;
+  canOrder: boolean;
+}
+
+export function DishGroupCard({ group, restaurant, canOrder }: Props) {
   const { data: cart } = useCart();
   const { addDish, addingId } = useCartActions();
   const quantity = useSetQuantity();
@@ -67,11 +75,14 @@ export function DishGroupCard({ group, canOrder }: { group: DishGroup; canOrder:
                   <Spice level={dish.spice_level} />
                   <ArrivesIn minutes={dish.eta_minutes} />
                 </p>
-                <p className={styles.allergens}>
-                  {dish.allergens.length
-                    ? `Contains: ${dish.allergens.map(allergenLabel).join(', ')}`
-                    : 'No allergens listed'}
-                </p>
+                <div className={styles.foot}>
+                  <p className={styles.allergens}>
+                    {dish.allergens.length
+                      ? `Contains: ${dish.allergens.map(allergenLabel).join(', ')}`
+                      : 'No allergens listed'}
+                  </p>
+                  <HeartButton item={asSaved(dish, restaurant)} />
+                </div>
               </div>
             </li>
           );

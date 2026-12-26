@@ -1,6 +1,6 @@
 /** Spring: a flowering branch over fresh green leaves. */
 
-import { scatter } from './parts';
+import { LeftGround, scatter } from './parts';
 
 const Flower = ({ x, y, s }: { x: number; y: number; s: number }) => (
   <g transform={`translate(${x} ${y}) scale(${s})`}>
@@ -17,7 +17,7 @@ export function BlossomScene() {
   return (
     <>
       <path
-        d="M400 40C320 60 270 80 220 130S120 200 40 196M270 92c-6-30-30-48-56-52M190 156c10 30 36 44 70 44"
+        d="M660 4C560 8 480 20 400 40C320 60 270 80 220 130S120 200 40 196M270 92c-6-30-30-48-56-52M190 156c10 30 36 44 70 44"
         fill="none"
         stroke="#7A4A35"
         strokeWidth="9"
@@ -43,7 +43,8 @@ export function BlossomScene() {
           <ellipse key={i} data-anim="fall" cx={x} cy={y + 90} rx="6" ry="4" opacity="0.8" />
         ))}
       </g>
-      <path d="M-4 320c34-38 130-38 204-28s150-42 208 28Z" fill="var(--deco3)" />
+      <LeftGround y={298} fill="var(--deco3)" />
+      <path d="M-4 320c34-38 130-38 204-28s150-42 220-10c60 22 160 6 396 0v38Z" fill="var(--deco3)" />
     </>
   );
 }

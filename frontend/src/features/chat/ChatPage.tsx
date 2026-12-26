@@ -4,7 +4,7 @@ import { Link, useLocation, useNavigate } from 'react-router';
 import { Button } from '../../components/Button';
 import { Dialog } from '../../components/Dialog';
 import { GenieMark } from '../../components/GenieMark';
-import { ErrorState, Loading } from '../../components/States';
+import { ErrorState, Loading, Notice } from '../../components/States';
 import { useToast } from '../../components/Toast';
 import { firstName } from '../../lib/format';
 import { friendlyError } from '../../lib/messages';
@@ -14,15 +14,21 @@ import { useSeason } from '../../seasons/SeasonProvider';
 import { useUser } from '../auth/useSession';
 import { CartBar } from '../cart/CartBar';
 import { CartPanel } from '../cart/CartPanel';
+import { cartSignature, useCart } from '../cart/useCart';
 import styles from './Chat.module.css';
 import { ChatItemView } from './ChatItemView';
 import { useChat } from './ChatProvider';
 import { openPreviewKey } from './chatReducer';
+import { spokenReply } from './voice/speech';
+import { useReadAloud } from './voice/useReadAloud';
+import { useSpeechInput } from './voice/useSpeechInput';
+import { Listening, useVoiceLang, VoiceBar } from './voice/VoiceBar';
 
 export function ChatPage() {
   useDocumentTitle('Genie');
   const { items, busy, history, historyError, load, send, reset } = useChat();
   const user = useUser();
+  const { data: cart } = useCart();
   const { season } = useSeason();
   const toast = useToast();
   const location = useLocation();
@@ -35,7 +41,25 @@ export function ChatPage() {
   const lastTop = useRef(0);
   const handled = useRef('');
 
+  const { speaking, speak, stop: stopSpeaking } = useReadAloud();
+  const [lang, setLang] = useVoiceLang();
+  /** Set by a spoken message: the reply to read out is whatever arrives after this item. */
+  const readAfter = useRef<number | null>(null);
+  const voice = useSpeechInput((heard) => {
+    if (busy) return;
+    readAfter.current = items.at(-1)?.key ?? 0;
+    stick.current = true;
+    send(heard);
+  });
+
   useEffect(load, [load]);
+
+  useEffect(() => {
+    if (busy || readAfter.current === null) return;
+    const reply = spokenReply(items, readAfter.current);
+    readAfter.current = null;
+    speak(reply);
+  }, [busy, items, speak]);
 
   // A wish typed on the home screen is sent once, after earlier messages have loaded.
   const wish = (location.state as { message?: string } | null)?.message;
@@ -53,8 +77,19 @@ export function ChatPage() {
     if (box && stick.current) box.scrollTop = box.scrollHeight;
   }, [items, busy]);
 
+  // A voice problem is shown at the end of the conversation, so bring it into view.
+  useEffect(() => {
+    const box = log.current;
+    if (box && voice.problem) box.scrollTop = box.scrollHeight;
+  }, [voice.problem, voice.listening]);
+
+  /** Typed or tapped, so the reply stays on screen only. */
   const say = (message: string) => {
     if (!message.trim() || busy) return;
+    stopSpeaking();
+    voice.cancel();
+    voice.clearProblem();
+    readAfter.current = null;
     stick.current = true;
     send(message.trim());
   };
@@ -118,7 +153,13 @@ export function ChatPage() {
             </div>
           ) : (
             items.map((item) => (
-              <ChatItemView key={item.key} item={item} answerable={item.key === open} onSay={say} />
+              <ChatItemView
+                key={item.key}
+                item={item}
+                answerable={item.key === open}
+                stale={item.kind === 'preview' && cart !== undefined && cartSignature(cart) !== cartSignature(item.preview.cart)}
+                onSay={say}
+              />
             ))
           )}
           {thinking && (
@@ -131,38 +172,61 @@ export function ChatPage() {
               Genie is thinking
             </p>
           )}
+          {voice.problem && (
+            <Notice tone="warn">
+              <p role="alert">{voice.problem}</p>
+            </Notice>
+          )}
         </div>
         <p className="visually-hidden" role="status">
           {spoken}
         </p>
 
         <div className={styles.dock}>
-          {!wide && <CartBar />}
-          <form
-            className={styles.composer}
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (busy) return;
-              say(text);
-              setText('');
-            }}
-          >
-            <label htmlFor="message" className="visually-hidden">
-              Message to Genie
-            </label>
-            <input
-              id="message"
-              value={text}
-              maxLength={1000}
-              autoComplete="off"
-              placeholder="Type what you want"
-              disabled={history !== 'ready'}
-              onChange={(event) => setText(event.target.value)}
-            />
-            <Button type="submit" busy={busy} disabled={history !== 'ready' || !text.trim()} icon={<Send aria-hidden size={22} />}>
-              Send
-            </Button>
-          </form>
+          {!wide && !voice.listening && <CartBar />}
+          {voice.listening ? (
+            <Listening input={voice} />
+          ) : (
+            <>
+              <form
+                className={styles.composer}
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  if (busy) return;
+                  say(text);
+                  setText('');
+                }}
+              >
+                <label htmlFor="message" className="visually-hidden">
+                  Message to Genie
+                </label>
+                <input
+                  id="message"
+                  value={text}
+                  maxLength={1000}
+                  autoComplete="off"
+                  placeholder="Type here"
+                  disabled={history !== 'ready'}
+                  onChange={(event) => setText(event.target.value)}
+                />
+                <Button type="submit" busy={busy} disabled={history !== 'ready' || !text.trim()} icon={<Send aria-hidden size={22} />}>
+                  Send
+                </Button>
+              </form>
+              <VoiceBar
+                input={voice}
+                disabled={busy || history !== 'ready'}
+                speaking={speaking}
+                lang={lang}
+                onLang={setLang}
+                onStopSpeaking={stopSpeaking}
+                onSpeak={() => {
+                  stopSpeaking(); // so the microphone does not hear Genie
+                  voice.start(lang);
+                }}
+              />
+            </>
+          )}
         </div>
       </section>
 
@@ -180,6 +244,9 @@ export function ChatPage() {
             wide
             onClick={() => {
               setConfirmReset(false);
+              stopSpeaking();
+              voice.cancel();
+              readAfter.current = null;
               reset().catch((error: unknown) => toast(friendlyError(error), 'error'));
             }}
           >

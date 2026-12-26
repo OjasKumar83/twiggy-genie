@@ -1,9 +1,11 @@
 import { useRef } from 'react';
+import { Link } from 'react-router';
 import { firstName } from '../../lib/format';
 import { useEnter } from '../../lib/motion';
 import { useDocumentTitle } from '../../lib/useDocumentTitle';
 import { SeasonSwitcher } from '../../seasons/SeasonSwitcher';
 import { useUser } from '../auth/useSession';
+import { SavedRow } from '../saved/SavedRow';
 import { Hero } from './Hero';
 import styles from './Home.module.css';
 import { RestaurantList } from './RestaurantList';
@@ -18,10 +20,12 @@ export function HomePage() {
   return (
     <div ref={ref} className={styles.page}>
       <Hero name={firstName(user.name)} />
+      <SavedRow />
       <SeasonDishes />
       <RestaurantList />
       <footer className={styles.footer}>
         <SeasonSwitcher />
+        <Link to="/credits">Photo credits</Link>
       </footer>
     </div>
   );

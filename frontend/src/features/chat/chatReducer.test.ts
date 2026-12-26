@@ -5,10 +5,10 @@ import { type ChatItem, chatReducer, openPreviewKey } from './chatReducer';
 const run = (items: ChatItem[], ...events: ChatEvent[]) =>
   events.reduce((all, event) => chatReducer(all, { type: 'event', event }), items);
 
-const preview: ChatEvent = {
+const preview: Extract<ChatEvent, { type: 'preview' }> = {
   type: 'preview',
   data: {
-    cart: { restaurant_id: 'R001', restaurant_name: 'A', items: [], total: 0, currency: 'INR' },
+    cart: { restaurant_id: 'R001', restaurant_name: 'A', items: [], subtotal: 0, discount: 0, total: 0, currency: 'INR' },
     delivery_address: 'x',
     eta_minutes: 1,
     warnings: [],
@@ -41,5 +41,17 @@ describe('chatReducer', () => {
     const items = run([], preview);
     expect(openPreviewKey(items)).toBe(items[0]!.key);
     expect(openPreviewKey(chatReducer(items, { type: 'send', text: 'Yes, order' }))).toBeNull();
+  });
+});
+
+describe('chat history', () => {
+  it('brings back a bill that is still waiting, with its buttons', () => {
+    const items = chatReducer([], {
+      type: 'history',
+      messages: [{ role: 'user', text: 'show my bill' }],
+      preview: preview.data,
+    });
+    expect(items.map((item) => item.kind)).toEqual(['user', 'preview']);
+    expect(openPreviewKey(items)).toBe(items[1]!.key);
   });
 });

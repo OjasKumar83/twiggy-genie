@@ -19,3 +19,9 @@
   height: 100%;
   overflow: visible;
 }
+
+@media (min-width: 56rem) {
+  .art :global(.ground-left) {
+    display: none;
+  }
+}

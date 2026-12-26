@@ -17,3 +17,18 @@ export function Steam({ x, y, color = 'var(--hero-ink-soft)' }: { x: number; y: 
     </g>
   );
 }
+
+/**
+ * Carries a ground shape on to the left edge of the panel. Narrow screens only: on wide ones the words
+ * sit there. The right side runs on past the panel inside each scene's own path.
+ */
+export function LeftGround({ y, fill, opacity }: { y: number; fill: string; opacity?: number }) {
+  return (
+    <path
+      className="ground-left"
+      d={`M-600 320V${y + 6}C-400 ${y - 14}-160 ${y - 14} 0 ${y}S70 ${y + 6} 90 ${y + 6}V320Z`}
+      fill={fill}
+      opacity={opacity}
+    />
+  );
+}

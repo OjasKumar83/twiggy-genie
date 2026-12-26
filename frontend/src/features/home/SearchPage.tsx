@@ -12,6 +12,9 @@ import { plural, rupees } from '../../lib/format';
 import { friendlyNotes } from '../../lib/messages';
 import { useDocumentTitle } from '../../lib/useDocumentTitle';
 import { useUser } from '../auth/useSession';
+import { OfferRibbon } from '../offers/OfferRibbon';
+import { useOffers } from '../offers/useOffers';
+import { asSaved, HeartButton } from '../saved/HeartButton';
 import styles from './Restaurants.module.css';
 import { SearchForm } from './SearchForm';
 
@@ -20,6 +23,7 @@ export function SearchPage() {
   const query = params.get('q')?.trim() ?? '';
   const { city } = useUser();
   useDocumentTitle(query ? `Search: ${query}` : 'Search');
+  const offers = useOffers();
   const search = useQuery({
     queryKey: ['search', city, query, 'page'],
     queryFn: ({ signal }) => searchRestaurants({ query, limit: 20 }, signal),
@@ -64,6 +68,7 @@ export function SearchPage() {
             <ul className={styles.results}>
               {search.data.restaurants.map((restaurant) => {
                 const names = [...new Set(restaurant.matching_dishes.map((dish) => baseDishName(dish.name)))];
+                const offer = offers?.get(restaurant.restaurant_id);
                 const link = `/restaurants/${restaurant.restaurant_id}?${names.map((name) => `dish=${encodeURIComponent(name)}`).join('&')}`;
                 return (
                   <li key={restaurant.restaurant_id} className={styles.result}>
@@ -74,6 +79,7 @@ export function SearchPage() {
                     <p className={styles.soft}>
                       {restaurant.cuisine} · {plural(restaurant.total_matching_dishes, 'matching dish', 'matching dishes')}
                     </p>
+                    {offer && <OfferRibbon offer={offer} />}
                     <ul className={styles.matches}>
                       {restaurant.matching_dishes.slice(0, 3).map((dish) => (
                         <li key={dish.dish_id} className={styles.match}>
@@ -85,6 +91,7 @@ export function SearchPage() {
                             <p>
                               <strong>{rupees(dish.price)}</strong> · <VegMark type={dish.veg_type} />
                             </p>
+                            <HeartButton item={asSaved(dish, restaurant)} />
                           </div>
                         </li>
                       ))}

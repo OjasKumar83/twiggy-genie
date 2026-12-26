@@ -56,3 +56,15 @@
     grid-column: 1 / -1;
   }
 }
+
+.ask {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.credits {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-height: var(--tap);
+}

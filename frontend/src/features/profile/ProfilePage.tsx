@@ -1,4 +1,5 @@
 import { LogOut } from 'lucide-react';
+import { Link } from 'react-router';
 import { Button } from '../../components/Button';
 import { Notice } from '../../components/States';
 import { friendlyError } from '../../lib/messages';
@@ -24,6 +25,9 @@ export function ProfilePage() {
           Sign out
         </Button>
       </div>
+      <Link to="/credits" className={styles.credits}>
+        Photo credits
+      </Link>
     </div>
   );
 }

@@ -25,6 +25,13 @@
   opacity: 0.55;
 }
 
+.primary:disabled:not([aria-busy]) {
+  border-color: var(--line);
+  background: var(--surface-alt);
+  color: var(--ink-soft);
+  opacity: 1;
+}
+
 .primary {
   background: var(--accent);
   color: var(--on-accent);

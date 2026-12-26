@@ -4,6 +4,7 @@ import { searchRestaurants } from '../../api/restaurants';
 import { EmptyState, ErrorState, Loading } from '../../components/States';
 import { useEnter } from '../../lib/motion';
 import { useUser } from '../auth/useSession';
+import { useOffers } from '../offers/useOffers';
 import { RestaurantCard } from './RestaurantCard';
 import styles from './Restaurants.module.css';
 import { SearchForm } from './SearchForm';
@@ -14,6 +15,7 @@ export function RestaurantList() {
     queryKey: ['search', city, '', 'all'],
     queryFn: ({ signal }) => searchRestaurants({ limit: 100, include_closed: true }, signal),
   });
+  const offers = useOffers();
   const ref = useRef<HTMLElement>(null);
   useEnter(ref, list.isSuccess);
 
@@ -38,7 +40,7 @@ export function RestaurantList() {
         <ul className={styles.grid}>
           {restaurants.map((restaurant) => (
             <li key={restaurant.restaurant_id} data-enter>
-              <RestaurantCard restaurant={restaurant} />
+              <RestaurantCard restaurant={restaurant} offer={offers?.get(restaurant.restaurant_id)} />
             </li>
           ))}
         </ul>

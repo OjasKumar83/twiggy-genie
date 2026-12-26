@@ -91,14 +91,41 @@ export interface CartLine {
   unit_price: number;
   quantity: number;
   line_total: number;
+  /** Missing on orders placed before the server recorded it. */
+  spice_level?: number | null;
 }
 
 export interface Cart {
   restaurant_id: string | null;
   restaurant_name: string | null;
   items: CartLine[];
+  /** Food at menu prices. */
+  subtotal: number;
+  /** What an applied offer takes off. */
+  discount: number;
+  /** What is paid. */
   total: number;
   currency: 'INR';
+}
+
+/** One per restaurant. */
+export interface Offer {
+  restaurant_id: string;
+  title: string;
+  min_subtotal: number;
+}
+
+export interface CartOffer extends Offer {
+  applied: boolean;
+  /** 0 while the cart is below the minimum. */
+  saving: number;
+  add_more: number;
+}
+
+export interface SavedDish extends Dish {
+  restaurant_id: string;
+  restaurant_name: string;
+  is_open: boolean;
 }
 
 export interface Preview {
@@ -116,6 +143,7 @@ export interface Order {
   status: OrderStatus;
   restaurant_name: string;
   items: CartLine[];
+  discount: number;
   total: number;
   delivery_address: string;
   eta_minutes: number;
@@ -127,5 +155,7 @@ export interface PlaceOrderResult {
   result: 'order_placed' | 'second_confirmation_required';
   order: Order | null;
   confirmation_id: string | null;
+  /** Why a second yes is needed, in words for people. */
+  reasons: string[];
   message: string;
 }

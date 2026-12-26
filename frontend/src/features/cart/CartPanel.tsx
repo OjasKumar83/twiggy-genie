@@ -1,14 +1,23 @@
 import { ArrowLeft, ArrowRight, ShieldAlert, ShoppingBag, Sparkle } from 'lucide-react';
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { Bill } from '../../components/Bill';
 import { Button, LinkButton } from '../../components/Button';
 import { QuantityStepper } from '../../components/QuantityStepper';
+import { RollingPrice } from '../../components/RollingPrice';
 import { ErrorState, Loading, Notice } from '../../components/States';
+import { ApiError } from '../../api/http';
 import { rupees } from '../../lib/format';
+import { SPICE_LABELS } from '../../lib/labels';
 import { friendlyError } from '../../lib/messages';
+import { CartOfferBox } from '../offers/CartOfferBox';
+import { useCartOffer } from '../offers/useOffers';
+import type { Cart } from '../../api/types';
 import styles from './Cart.module.css';
 import { useCart, useSetQuantity } from './useCart';
 import { useCheckout } from './useCheckout';
+
+const CART_CONFLICTS = ['ALLERGEN_CONFLICT', 'DIET_CONFLICT'];
 
 /** The cart, used in the drawer and beside the menu. */
 export function CartPanel({ onLeave = () => undefined }: { onLeave?: () => void }) {
@@ -43,6 +52,9 @@ export function CartPanel({ onLeave = () => undefined }: { onLeave?: () => void 
           </Link>{' '}
           before you try again.
         </p>
+      ) : checkout.error instanceof ApiError && CART_CONFLICTS.includes(checkout.error.code) ? (
+        // The server's wording is about adding a dish; here the dish is already in the cart.
+        'Something in your cart doesn’t fit your diet or allergies. Remove it, then check again.'
       ) : (
         friendlyError(checkout.error)
       )}
@@ -58,13 +70,20 @@ export function CartPanel({ onLeave = () => undefined }: { onLeave?: () => void 
         etaMinutes={preview.eta_minutes}
         warnings={secondAsk ? [] : preview.warnings}
       >
+        {checkout.renewed && !secondAsk && (
+          <Notice tone="warn">
+            <p role="alert">{checkout.renewed}</p>
+          </Notice>
+        )}
         <div className={styles.actions}>
           {secondAsk && (
             <Notice tone="warn" icon={<ShieldAlert aria-hidden size={28} />}>
               <p role="alert">
                 <strong>Please check once more. Nothing is ordered yet.</strong>
               </p>
-              <p>{secondAsk}</p>
+              {secondAsk.map((reason) => (
+                <p key={reason}>{reason}</p>
+              ))}
             </Notice>
           )}
           {problem}
@@ -82,7 +101,7 @@ export function CartPanel({ onLeave = () => undefined }: { onLeave?: () => void 
               large
               onClick={checkout.confirm}
               busy={checkout.placing}
-              disabled={Boolean(secondAsk) && !checkout.armed}
+              disabled={!checkout.armed}
             >
               {secondAsk ? `Yes, order for ${rupees(preview.cart.total)}` : 'Yes, place my order'}
             </Button>
@@ -122,7 +141,10 @@ export function CartPanel({ onLeave = () => undefined }: { onLeave?: () => void 
           <li key={line.dish_id}>
             <div>
               <p className={styles.name}>{line.name}</p>
-              <p className={styles.each}>{rupees(line.unit_price)} each</p>
+              <p className={styles.each}>
+                {rupees(line.unit_price)} each
+                {line.spice_level != null && ` · ${SPICE_LABELS[line.spice_level]}`}
+              </p>
             </div>
             <p className={styles.lineTotal}>{rupees(line.line_total)}</p>
             <div className={styles.stepper}>
@@ -138,10 +160,7 @@ export function CartPanel({ onLeave = () => undefined }: { onLeave?: () => void 
       </ul>
       {quantity.isError && <Notice tone="error">{friendlyError(quantity.error)}</Notice>}
       <div className={styles.foot}>
-        <p className={styles.total}>
-          <span>Total</span>
-          <span>{rupees(cart.data.total)}</span>
-        </p>
+        <Totals cart={cart.data} />
         {problem}
         <Button wide large onClick={checkout.check} busy={checkout.checking}>
           Check my order <ArrowRight aria-hidden size={22} className={styles.inline} />
@@ -149,5 +168,50 @@ export function CartPanel({ onLeave = () => undefined }: { onLeave?: () => void 
         <p className={styles.note}>You will see the full bill before anything is ordered.</p>
       </div>
     </div>
+  );
+}
+
+/** The offer, then what there is to pay. */
+function Totals({ cart }: { cart: Cart }) {
+  const { offer, updating, change } = useCartOffer(cart);
+  /** The totals either side of pressing "Save", while that press is being celebrated. */
+  const [applied, setApplied] = useState<{ from: number; to: number } | null>(null);
+  const celebrate = applied !== null && applied.to === cart.total; // over once the cart moves on
+  const off = cart.discount > 0;
+
+  return (
+    <>
+      {offer && (
+        <CartOfferBox
+          offer={offer}
+          celebrate={celebrate}
+          busy={change.isPending}
+          disabled={updating}
+          onChange={(apply) => {
+            setApplied(null);
+            change.mutate(apply, {
+              onSuccess: (next) => apply && setApplied({ from: cart.total, to: next.total }),
+            });
+          }}
+        />
+      )}
+      {change.isError && <Notice tone="error">{friendlyError(change.error)}</Notice>}
+      {off && (
+        <dl className={styles.sums}>
+          <div>
+            <dt>Food</dt>
+            <dd>{rupees(cart.subtotal)}</dd>
+          </div>
+          <div className={styles.saved}>
+            <dt>Offer</dt>
+            <dd>−{rupees(cart.discount)}</dd>
+          </div>
+        </dl>
+      )}
+      <p className={styles.total}>
+        <span>{off ? 'To pay' : 'Total'}</span>
+        <RollingPrice value={cart.total} from={celebrate ? applied.from : null} />
+      </p>
+    </>
   );
 }

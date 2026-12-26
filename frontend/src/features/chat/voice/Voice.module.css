@@ -1,0 +1,78 @@
+.voice {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.row > button {
+  flex: 1;
+}
+
+.row select {
+  flex: 1;
+  min-width: 11rem;
+  min-height: var(--tap);
+  border-radius: var(--radius-pill);
+}
+
+.privacy,
+.unsupported {
+  color: var(--ink-soft);
+  line-height: 1.35;
+  text-align: center;
+}
+
+.unsupported {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.listening {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 2px solid var(--accent);
+  border-radius: var(--radius-l);
+  background: var(--surface);
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-weight: 700;
+}
+
+.pulse {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  animation: pulse 1.2s ease-in-out infinite alternate;
+}
+
+.transcript {
+  max-height: 6rem;
+  overflow-y: auto;
+  font-size: var(--text-h3);
+  overflow-wrap: anywhere;
+}
+
+.transcript[data-empty='true'] {
+  color: var(--ink-soft);
+}
+
+@keyframes pulse {
+  to {
+    transform: scale(1.1);
+  }
+}

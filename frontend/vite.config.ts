@@ -12,7 +12,8 @@ export default defineConfig(({ mode }) => {
       // Libraries change rarely, so they get their own long-cached file.
       rolldownOptions: { output: { codeSplitting: { groups: [{ name: 'vendor', test: /node_modules.*\.[cm]?js$/ }] } } },
     },
-    server: { port: 5173, proxy },
+    // The credits page reads docs/ASSETS.md, one folder up.
+    server: { port: 5173, proxy, fs: { allow: ['.', '../docs'] } },
     preview: { port: 4173, proxy },
   };
 });

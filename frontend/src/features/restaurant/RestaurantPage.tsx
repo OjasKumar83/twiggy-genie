@@ -15,6 +15,8 @@ import { useMediaQuery } from '../../lib/useMediaQuery';
 import { useSeason } from '../../seasons/SeasonProvider';
 import { useUser } from '../auth/useSession';
 import { CartPanel } from '../cart/CartPanel';
+import { OfferRibbon } from '../offers/OfferRibbon';
+import { useOffers } from '../offers/useOffers';
 import { DishGroupCard } from './DishGroupCard';
 import { type DishGroup, groupDishes } from './groupDishes';
 import styles from './Restaurant.module.css';
@@ -26,6 +28,7 @@ export function RestaurantPage() {
   const { city } = useUser();
   const wide = useMediaQuery('(min-width: 68rem)');
   const menu = useQuery({ queryKey: ['menu', restaurantId], queryFn: () => getMenu(restaurantId) });
+  const offers = useOffers();
   const ref = useRef<HTMLDivElement>(null);
   useEnter(ref, menu.isSuccess);
   useDocumentTitle(menu.data?.restaurant.name ?? 'Menu');
@@ -56,13 +59,19 @@ export function RestaurantPage() {
   const rest = groups.filter((group) => !picked.includes(group));
   const [opens, closes] = restaurant.open_hours.split('-');
   const elsewhere = restaurant.city !== city;
+  const offer = offers?.get(restaurant.restaurant_id);
 
   const section = (title: string, list: DishGroup[]) => (
     <section>
       <h2 className={styles.sectionTitle}>{title}</h2>
       <ul className={styles.groups} data-single={list.length === 1 || undefined}>
         {list.map((group) => (
-          <DishGroupCard key={group.name} group={group} canOrder={restaurant.is_open && !elsewhere} />
+          <DishGroupCard
+            key={group.name}
+            group={group}
+            restaurant={restaurant}
+            canOrder={restaurant.is_open && !elsewhere}
+          />
         ))}
       </ul>
     </section>
@@ -85,6 +94,7 @@ export function RestaurantPage() {
             <Clock aria-hidden size={18} /> Hours {opens} to {closes}
           </span>
         </p>
+        {offer && restaurant.is_open && !elsewhere && <OfferRibbon offer={offer} detail />}
       </header>
 
       {!restaurant.is_open && <Notice tone="warn">This kitchen is closed, so you can’t order from it right now.</Notice>}

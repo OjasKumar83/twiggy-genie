@@ -38,8 +38,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     started.current = true;
     setHistory('loading');
     getHistory().then(
-      (messages) => {
-        dispatch({ type: 'history', messages });
+      ({ messages, preview }) => {
+        dispatch({ type: 'history', messages, preview });
         setHistory('ready');
       },
       (error: unknown) => {
@@ -63,6 +63,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         try {
           for await (const event of streamChat(message, controller.signal)) {
             if (event.type === 'cart') queryClient.setQueryData(cartKey, event.data);
+            if (event.type === 'preview') queryClient.setQueryData(cartKey, event.data.cart);
             if (event.type === 'order') {
               queryClient.setQueryData(['order', event.data.order_id], event.data);
               void queryClient.invalidateQueries({ queryKey: ['orders'] });

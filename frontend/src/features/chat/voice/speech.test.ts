@@ -1,0 +1,36 @@
+import { describe, expect, it } from 'vitest';
+import type { ChatItem } from '../chatReducer';
+import { sentences, speakable, spokenReply, voiceFor, voiceProblem } from './speech';
+
+describe('voice words', () => {
+  it('reads prices as words and drops formatting', () => {
+    expect(speakable('I added **Veg Biryani**, ₹1,240.')).toBe('I added Veg Biryani, 1,240 rupees.');
+    expect(speakable('Total ₹156, arriving soon.')).toBe('Total 156 rupees, arriving soon.');
+  });
+
+  it('splits replies and picks a voice by script', () => {
+    expect(sentences('Added it. कर दूँ? Say yes!')).toEqual(['Added it.', 'कर दूँ?', 'Say yes!']);
+    expect(voiceFor('कर दूँ?')).toBe('hi-IN');
+    expect(voiceFor('Shall I order it?')).toBe('en-IN');
+  });
+
+  it('reads only what arrived after the spoken message, then the total if the reply left it out', () => {
+    const reply = (text: string) =>
+      [
+        { key: 1, kind: 'assistant', text: 'Old reply.' },
+        { key: 2, kind: 'user', text: 'show my bill' },
+        { key: 3, kind: 'preview', preview: { cart: { total: 262 } } },
+        { key: 4, kind: 'assistant', text },
+      ] as unknown as ChatItem[];
+    expect(spokenReply(reply('Here is your bill.'), 1)).toBe(
+      'Here is your bill.\nThe bill is on screen. The total is 262 rupees.',
+    );
+    expect(spokenReply(reply('It is ₹262. Shall I order?'), 1)).toBe('It is 262 rupees. Shall I order?');
+  });
+
+  it('explains a blocked microphone and stays quiet when the person cancels', () => {
+    expect(voiceProblem('not-allowed')).toContain('allow the microphone');
+    expect(voiceProblem('service-not-allowed')).toContain('allow the microphone');
+    expect(voiceProblem('aborted')).toBeNull();
+  });
+});

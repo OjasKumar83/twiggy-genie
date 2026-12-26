@@ -40,6 +40,7 @@ export function useSignOut() {
     mutationFn: logout,
     onSuccess: async () => {
       sessionStorage.removeItem('twiggy-mock-chat');
+      sessionStorage.removeItem('twiggy-mock-chat-bill');
       await navigate('/welcome', { replace: true });
       queryClient.clear();
     },

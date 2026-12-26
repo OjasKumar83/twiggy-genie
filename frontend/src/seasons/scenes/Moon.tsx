@@ -1,6 +1,6 @@
 /** Cool evenings: a crescent moon and a pot simmering at home. */
 
-import { scatter, Steam } from './parts';
+import { LeftGround, scatter, Steam } from './parts';
 
 export function MoonScene() {
   return (
@@ -11,7 +11,8 @@ export function MoonScene() {
         ))}
       </g>
       <path data-anim="float" d="M306 34a58 58 0 1 0 56 86 50 50 0 0 1-56-86Z" fill="var(--deco2)" />
-      <path d="M-6 320c50-108 150-108 216-72s130-44 196 72Z" fill="var(--deco3)" opacity="0.45" />
+      <LeftGround y={290} fill="var(--deco3)" opacity={0.45} />
+      <path d="M-6 320c50-108 150-108 216-72s130-44 210-8c70 24 180 10 400 14v66Z" fill="var(--deco3)" opacity="0.45" />
       <Steam x={172} y={190} />
       <ellipse cx="200" cy="304" rx="108" ry="10" fill="#000" opacity="0.12" />
       <path d="M118 222h164v42a42 36 0 0 1-42 36h-80a42 36 0 0 1-42-36Z" fill="var(--deco1)" />

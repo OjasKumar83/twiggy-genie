@@ -1,6 +1,7 @@
 .page {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   flex: 1;
   gap: var(--space-5);
   min-height: 0;
@@ -41,6 +42,8 @@
 }
 
 .log {
+  /* Keeps the screen-reader-only labels inside the scroll area, so the page itself never scrolls. */
+  position: relative;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -255,7 +258,6 @@
 @media (min-width: 62rem) {
   .page {
     grid-template-columns: minmax(0, 1fr) 24rem;
-    grid-template-rows: minmax(0, 1fr);
   }
 }
 

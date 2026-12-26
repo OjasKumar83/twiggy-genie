@@ -5,31 +5,47 @@
 
 import { plural } from '../lib/format';
 import { addItem, getCart, previewOrder } from './cart';
-import type { ChatEvent, ChatMessage } from './chat';
-import { ApiError } from './http';
+import { friendlyError } from '../lib/messages';
+import type { ChatEvent, ChatHistory, ChatMessage, ChatPreview } from './chat';
 import { placeOrder } from './orders';
 import { searchRestaurants } from './restaurants';
 import type { Preview } from './types';
 
 const HISTORY_KEY = 'twiggy-mock-chat';
+const PENDING_KEY = 'twiggy-mock-chat-bill';
 /** Words people use that are not part of a dish's name. */
 const NOT_NAMES = new Set('veg nonveg spicy mild jain under below something some want food please the and for with'.split(' '));
-let pendingConfirmation: string | null = null;
-/** Shown again on a second ask. */
-let lastPreview: Preview | null = null;
 
-export function mockHistory(): ChatMessage[] {
-  return JSON.parse(sessionStorage.getItem(HISTORY_KEY) ?? '[]') as ChatMessage[];
+/** The bill on screen, kept like the server keeps it: valid for the very next message only. */
+interface Pending {
+  id: string;
+  preview: ChatPreview;
+}
+
+const read = <T>(key: string, otherwise: T): T => {
+  const saved = sessionStorage.getItem(key);
+  return saved ? (JSON.parse(saved) as T) : otherwise;
+};
+const keep = (pending: Pending) => sessionStorage.setItem(PENDING_KEY, JSON.stringify(pending));
+
+export function mockHistory(): ChatHistory {
+  return {
+    messages: read<ChatMessage[]>(HISTORY_KEY, []),
+    preview: read<Pending | null>(PENDING_KEY, null)?.preview ?? null,
+  };
 }
 
 export function mockReset(): void {
-  pendingConfirmation = null;
+  sessionStorage.removeItem(PENDING_KEY);
   sessionStorage.removeItem(HISTORY_KEY);
 }
 
 function remember(message: ChatMessage) {
-  sessionStorage.setItem(HISTORY_KEY, JSON.stringify([...mockHistory(), message]));
+  sessionStorage.setItem(HISTORY_KEY, JSON.stringify([...read<ChatMessage[]>(HISTORY_KEY, []), message]));
 }
+
+/** A rough copy of the server's rule: the whole message has to be agreement. */
+const CLEAR_YES = /^\s*(yes|haan|हाँ|हां)([\s,]+(please|order|it|kar do|कर दो))*[\s.!।]*$/;
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -41,28 +57,23 @@ async function* say(text: string): AsyncGenerator<ChatEvent> {
   }
 }
 
-const asPreview = (preview: Preview, secondAsk: boolean): ChatEvent => ({
-  type: 'preview',
-  data: {
-    cart: preview.cart,
-    delivery_address: preview.delivery_address,
-    eta_minutes: preview.eta_minutes,
-    warnings: preview.warnings,
-    second_ask: secondAsk,
-  },
+const asPreview = (preview: Preview): ChatPreview => ({
+  cart: preview.cart,
+  delivery_address: preview.delivery_address,
+  eta_minutes: preview.eta_minutes,
+  warnings: preview.warnings,
+  second_ask: false,
 });
 
-async function* confirm(): AsyncGenerator<ChatEvent> {
-  const id = pendingConfirmation;
-  if (!id) return yield* say('There is no bill waiting. Say “show my bill” first.');
-  pendingConfirmation = null;
+async function* confirm(pending: Pending): AsyncGenerator<ChatEvent> {
   yield { type: 'tool_start', data: { id: 'place', tool: 'place_order', label: 'Placing your order' } };
-  const result = await placeOrder(id);
-  if (result.result === 'second_confirmation_required') {
-    pendingConfirmation = result.confirmation_id;
-    yield { type: 'tool_end', data: { id: 'place', ok: true, summary: 'Not placed yet' } };
-    yield* say('This is a bigger order than usual, so I have not placed it. Please check once more.');
-    if (lastPreview) yield asPreview(lastPreview, true);
+  const result = await placeOrder(pending.id);
+  if (result.result === 'second_confirmation_required' && result.confirmation_id) {
+    const again = { ...pending.preview, second_ask: true };
+    keep({ id: result.confirmation_id, preview: again });
+    yield { type: 'tool_end', data: { id: 'place', ok: false, summary: 'This one needs a second yes' } };
+    yield* say(`I have not placed it yet. ${result.reasons.join(' ')} Please check once more.`);
+    yield { type: 'preview', data: again };
     return;
   }
   yield { type: 'tool_end', data: { id: 'place', ok: true, summary: 'Order placed' } };
@@ -71,14 +82,14 @@ async function* confirm(): AsyncGenerator<ChatEvent> {
   yield* say('Done! Your order is in. You can follow it from the card above.');
 }
 
-
 async function* bill(): AsyncGenerator<ChatEvent> {
-  yield { type: 'tool_start', data: { id: 'preview', tool: 'preview_order', label: 'Adding up your bill' } };
-  lastPreview = await previewOrder();
-  pendingConfirmation = lastPreview.confirmation_id;
+  yield { type: 'tool_start', data: { id: 'preview', tool: 'preview_order', label: 'Preparing your bill' } };
+  const preview = await previewOrder();
+  const shown = asPreview(preview);
+  keep({ id: preview.confirmation_id, preview: shown });
   yield { type: 'tool_end', data: { id: 'preview', ok: true, summary: 'Bill ready' } };
   yield* say('Here is your bill. Shall I order it?');
-  yield asPreview(lastPreview, false);
+  yield { type: 'preview', data: shown };
 }
 
 async function* find(message: string): AsyncGenerator<ChatEvent> {
@@ -115,16 +126,17 @@ async function* find(message: string): AsyncGenerator<ChatEvent> {
 async function* respond(message: string): AsyncGenerator<ChatEvent> {
   remember({ role: 'user', text: message });
   const text = message.toLowerCase();
+  const pending = read<Pending | null>(PENDING_KEY, null);
+  sessionStorage.removeItem(PENDING_KEY);
   try {
     await pause(250);
-    if (/^yes\b/.test(text)) yield* confirm();
+    if (CLEAR_YES.test(text) && pending) yield* confirm(pending);
     else if (/^change/.test(text)) {
-      pendingConfirmation = null;
       yield* say('Sure. What should I change? You can ask for another dish, or edit the cart yourself.');
     } else if (/\b(bill|check ?out|order it|place (the |my )?order|that'?s (all|it))\b/.test(text)) yield* bill();
     else yield* find(message);
   } catch (error) {
-    const reason = error instanceof ApiError ? error.message : 'Something went wrong.';
+    const reason = friendlyError(error);
     yield { type: 'error', data: { message: reason } };
   }
   yield { type: 'done', data: {} };

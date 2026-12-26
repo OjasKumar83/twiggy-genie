@@ -2,7 +2,7 @@ import { Clock, MapPin } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { Cart } from '../api/types';
 import { rupees } from '../lib/format';
-import { plainWords } from '../lib/messages';
+import { SPICE_LABELS } from '../lib/labels';
 import styles from './Bill.module.css';
 import { Notice } from './States';
 
@@ -26,13 +26,26 @@ export function Bill({ cart, address, etaMinutes, warnings = [], children }: Bil
             <li key={line.dish_id}>
               <span>
                 <strong>{line.quantity} ×</strong> {line.name}
+                {line.spice_level != null && <span className={styles.spice}>{SPICE_LABELS[line.spice_level]}</span>}
               </span>
               <span>{rupees(line.line_total)}</span>
             </li>
           ))}
         </ul>
+        {cart.discount > 0 && (
+          <dl className={styles.sums}>
+            <div>
+              <dt>Food</dt>
+              <dd>{rupees(cart.subtotal)}</dd>
+            </div>
+            <div className={styles.saved}>
+              <dt>Offer</dt>
+              <dd>−{rupees(cart.discount)}</dd>
+            </div>
+          </dl>
+        )}
         <p className={styles.total}>
-          <span>Total to pay</span>
+          <span>{cart.discount > 0 ? 'To pay' : 'Total to pay'}</span>
           <span>{rupees(cart.total)}</span>
         </p>
         <p className={styles.small}>No delivery fee or tax added.</p>
@@ -54,7 +67,7 @@ export function Bill({ cart, address, etaMinutes, warnings = [], children }: Bil
       {warnings.length > 0 && (
         <Notice tone="warn">
           {warnings.map((warning) => (
-            <p key={warning}>{plainWords(warning)}</p>
+            <p key={warning}>{warning}</p>
           ))}
         </Notice>
       )}

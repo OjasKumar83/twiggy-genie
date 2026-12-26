@@ -72,3 +72,26 @@
   padding-left: 1.75rem;
   overflow-wrap: anywhere;
 }
+
+.spice {
+  display: block;
+  color: var(--ink-soft);
+}
+
+.sums {
+  display: grid;
+  gap: var(--space-1);
+  padding-top: var(--space-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.sums div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.saved {
+  color: var(--success);
+  font-weight: 700;
+}

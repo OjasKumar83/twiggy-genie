@@ -19,7 +19,7 @@ export type ChatItem = { key: number } & (
 type NewItem = ChatItem extends infer T ? (T extends ChatItem ? Omit<T, 'key'> : never) : never;
 
 export type ChatAction =
-  | { type: 'history'; messages: ChatMessage[] }
+  | { type: 'history'; messages: ChatMessage[]; preview: ChatPreview | null }
   | { type: 'send'; text: string }
   | { type: 'event'; event: ChatEvent }
   | { type: 'fail'; message: string; retry: string | null }
@@ -34,8 +34,10 @@ const replaceLast = (items: ChatItem[], item: ChatItem) => [...items.slice(0, -1
 
 export function chatReducer(items: ChatItem[], action: ChatAction): ChatItem[] {
   switch (action.type) {
-    case 'history':
-      return action.messages.reduce<ChatItem[]>((all, m) => add(all, { kind: m.role, text: m.text }), []);
+    case 'history': {
+      const said = action.messages.reduce<ChatItem[]>((all, m) => add(all, { kind: m.role, text: m.text }), []);
+      return action.preview ? add(said, { kind: 'preview', preview: action.preview }) : said;
+    }
     case 'send':
       return add(items, { kind: 'user', text: action.text });
     case 'fail':

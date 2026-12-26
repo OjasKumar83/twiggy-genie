@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, CircleCheck, MapPin, Radio } from 'lucide-react';
+import { ArrowLeft, CircleCheck, FastForward, MapPin, Radio } from 'lucide-react';
 import { useState } from 'react';
 import { useLocation, useParams } from 'react-router';
 import { cancelOrder, getOrder } from '../../api/orders';
@@ -7,6 +7,7 @@ import { Button, LinkButton } from '../../components/Button';
 import { Dialog } from '../../components/Dialog';
 import { ErrorState, Loading, Notice } from '../../components/States';
 import { clockTime, dayAndTime, rupees } from '../../lib/format';
+import { SPICE_LABELS } from '../../lib/labels';
 import { friendlyError } from '../../lib/messages';
 import { useDocumentTitle } from '../../lib/useDocumentTitle';
 import styles from './Orders.module.css';
@@ -74,7 +75,16 @@ export function OrderPage() {
             Expected by <strong>{clockTime(due)}</strong> (about {order.eta_minutes} minutes after ordering)
           </p>
         )}
-        {order.status !== 'CANCELLED' && <StatusSteps status={order.status} />}
+        {order.status !== 'CANCELLED' && (
+          <>
+            <p className={styles.demo}>
+              <FastForward aria-hidden size={22} />
+              This is a demo: tracking runs much faster than real life and shows “Delivered” after about 4
+              minutes.
+            </p>
+            <StatusSteps status={order.status} />
+          </>
+        )}
         {active && (
           <p className={styles.live} data-state={stream}>
             <Radio aria-hidden size={20} />
@@ -96,13 +106,27 @@ export function OrderPage() {
             <li key={line.dish_id}>
               <span>
                 <strong>{line.quantity} ×</strong> {line.name}
+                {line.spice_level != null && <span className={styles.soft}> · {SPICE_LABELS[line.spice_level]}</span>}
               </span>
               <span>{rupees(line.line_total)}</span>
             </li>
           ))}
         </ul>
+        {order.discount > 0 && (
+          <dl className={styles.sums}>
+            <div>
+              <dt>Food</dt>
+              {/* Orders carry no subtotal, so it is the two server amounts put back together. */}
+              <dd>{rupees(order.total + order.discount)}</dd>
+            </div>
+            <div className={styles.saved}>
+              <dt>Offer</dt>
+              <dd>−{rupees(order.discount)}</dd>
+            </div>
+          </dl>
+        )}
         <p className={styles.total}>
-          <span>Total</span>
+          <span>{order.discount > 0 ? 'To pay' : 'Total'}</span>
           <span>{rupees(order.total)}</span>
         </p>
         <p className={styles.address}>

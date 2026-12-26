@@ -1,13 +1,14 @@
 /** Winter: hills in the morning mist and a steaming bowl. */
 
-import { Steam } from './parts';
+import { LeftGround, Steam } from './parts';
 
 export function MistScene() {
   return (
     <>
       <circle cx="300" cy="90" r="42" fill="var(--deco2)" />
       <path d="M-6 320 90 140l60 70 70-100 108 136 36-40 52 114Z" fill="var(--deco3)" opacity="0.55" />
-      <path d="M-6 320c50-60 150-52 216-30s130-42 196 30Z" fill="var(--deco3)" />
+      <LeftGround y={298} fill="var(--deco3)" />
+      <path d="M-6 320c50-60 150-52 216-30s130-42 210-12c60 16 170 4 390 2v40Z" fill="var(--deco3)" />
       <g data-anim="float" stroke="var(--surface)" strokeWidth="14" strokeLinecap="round" opacity="0.8">
         <path d="M20 190h120M230 212h140" />
       </g>

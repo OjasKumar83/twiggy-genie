@@ -23,9 +23,11 @@
     box-shadow 0.2s;
 }
 
-.card:hover {
-  transform: translateY(-3px);
-  box-shadow: var(--shadow-lift);
+@media (hover: hover) {
+  .card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-lift);
+  }
 }
 
 .image {
@@ -89,4 +91,20 @@
     height: 12rem;
     min-height: 0;
   }
+}
+
+.item {
+  position: relative;
+}
+
+.heart {
+  position: absolute;
+  right: var(--space-3);
+  bottom: var(--space-3);
+  box-shadow: var(--shadow-card);
+}
+
+/* Room for the heart under the text. */
+.body {
+  padding-bottom: calc(var(--tap) + var(--space-4));
 }

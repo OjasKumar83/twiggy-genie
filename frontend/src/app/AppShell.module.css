@@ -167,3 +167,14 @@
     padding-block: var(--space-4);
   }
 }
+
+/* A control reached by keyboard must not end up hidden behind the sticky bars. */
+:global(html) {
+  scroll-padding-top: 5.5rem;
+}
+
+@media (max-width: 55.99rem) {
+  :global(html) {
+    scroll-padding-bottom: 10rem;
+  }
+}

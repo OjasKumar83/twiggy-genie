@@ -41,10 +41,16 @@ export const IS_MOCK_CHAT = import.meta.env.VITE_MOCK_CHAT === '1';
 /** The mock is imported only when switched on, so it never ships in a normal build. */
 const mock = () => import('./chatMock');
 
-export async function getHistory(): Promise<ChatMessage[]> {
+export interface ChatHistory {
+  messages: ChatMessage[];
+  /** A bill still waiting for a yes. */
+  preview: ChatPreview | null;
+}
+
+export async function getHistory(): Promise<ChatHistory> {
   if (IS_MOCK_CHAT) return (await mock()).mockHistory();
   const response = await send('/api/chat');
-  return ((await response.json()) as { messages: ChatMessage[] }).messages;
+  return (await response.json()) as ChatHistory;
 }
 
 export async function resetChat(): Promise<void> {

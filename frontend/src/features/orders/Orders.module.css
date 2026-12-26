@@ -202,3 +202,30 @@
     height: 4px;
   }
 }
+
+.demo {
+  display: flex;
+  gap: var(--space-2);
+  color: var(--ink-soft);
+}
+
+.demo svg {
+  margin-top: 0.15em;
+}
+
+.sums {
+  display: grid;
+  gap: var(--space-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.sums div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.saved {
+  color: var(--success);
+  font-weight: 700;
+}

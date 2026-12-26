@@ -3,6 +3,7 @@ import { LoginPage } from '../features/auth/LoginPage';
 import { SignupPage } from '../features/auth/SignupPage';
 import { WelcomePage } from '../features/auth/WelcomePage';
 import { ChatPage } from '../features/chat/ChatPage';
+import { CreditsPage } from '../features/credits/CreditsPage';
 import { HomePage } from '../features/home/HomePage';
 import { SearchPage } from '../features/home/SearchPage';
 import { OrderPage } from '../features/orders/OrderPage';
@@ -48,6 +49,7 @@ export const router = createBrowserRouter([
               { path: 'orders', element: <OrdersPage /> },
               { path: 'orders/:orderId', element: <OrderPage /> },
               { path: 'profile', element: <ProfilePage /> },
+              { path: 'credits', element: <CreditsPage /> },
               { path: '*', element: <NotFound /> },
             ],
           },

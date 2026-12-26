@@ -12,10 +12,12 @@ import { ToolTrace } from './ToolTrace';
 interface ItemProps {
   item: ChatItem;
   answerable: boolean;
+  /** The cart no longer matches this bill. */
+  stale?: boolean;
   onSay: (message: string) => void;
 }
 
-export function ChatItemView({ item, answerable, onSay }: ItemProps) {
+export function ChatItemView({ item, answerable, stale, onSay }: ItemProps) {
   switch (item.kind) {
     case 'user':
       return (
@@ -48,7 +50,15 @@ export function ChatItemView({ item, answerable, onSay }: ItemProps) {
             </Notice>
           )}
           <Bill cart={cart} address={delivery_address} etaMinutes={eta_minutes} warnings={warnings}>
-            {answerable ? (
+            {answerable && stale ? (
+              <Notice tone="warn">
+                <p>Your cart changed after this bill was made, so it can’t be used.</p>
+                {/* This wording matters: the model answers "Show my bill" in words, without a bill card. */}
+                <Button variant="secondary" onClick={() => onSay('Make a new bill so I can order')}>
+                  Show the new bill
+                </Button>
+              </Notice>
+            ) : answerable ? (
               <>
                 <Button wide large onClick={() => onSay('Yes, order')} icon={<CircleCheck aria-hidden size={24} />}>
                   Yes, order

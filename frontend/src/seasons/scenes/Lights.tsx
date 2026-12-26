@@ -1,6 +1,6 @@
 /** Holiday: pine trees, a gift and a warm sweet under a string of lights. */
 
-import { scatter, Steam } from './parts';
+import { LeftGround, scatter, Steam } from './parts';
 
 const Tree = ({ x, y, s }: { x: number; y: number; s: number }) => (
   <g transform={`translate(${x} ${y}) scale(${s})`}>
@@ -29,7 +29,8 @@ export function LightsScene() {
       <Tree x={296} y={96} s={1.55} />
       <Tree x={358} y={192} s={0.7} />
       <Tree x={206} y={176} s={0.82} />
-      <path d="M-4 320c20-36 90-48 170-36s130-34 186-16c30 10 44 30 50 52Z" fill="var(--hero-ink)" />
+      <LeftGround y={297} fill="var(--hero-ink)" />
+      <path d="M-4 320c20-36 90-48 170-36s130-34 186-16c40 14 90 14 160 4s190-6 308 0v48Z" fill="var(--hero-ink)" />
       <path
         data-anim="float"
         d="m298 66 7 15 16 2-12 11 3 16-14-8-14 8 3-16-12-11 16-2Z"
