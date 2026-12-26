@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { createContext, type ReactNode, use, useCallback, useReducer, useRef, useState } from 'react';
-import { getHistory, resetChat, streamChat } from '../../api/chat';
+import { type GenieMemory, getHistory, resetChat, streamChat } from '../../api/chat';
 import { friendlyError } from '../../lib/messages';
 import { cartKey } from '../cart/useCart';
 import { type ChatItem, chatReducer } from './chatReducer';
@@ -8,12 +8,17 @@ import { type ChatItem, chatReducer } from './chatReducer';
 interface ChatValue {
   items: ChatItem[];
   busy: boolean;
+  /** Quick replies for the newest message. */
+  suggestions: string[];
+  memory: GenieMemory;
   history: 'idle' | 'loading' | 'ready' | 'failed';
   historyError: unknown;
   load: () => void;
-  send: (message: string) => void;
+  send: (message: string, dishId?: string) => void;
   reset: () => Promise<void>;
 }
+
+const NOTHING: GenieMemory = { limit: null, avoid: [], notes: [] };
 
 const ChatContext = createContext<ChatValue | null>(null);
 
@@ -28,6 +33,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [items, dispatch] = useReducer(chatReducer, []);
   const [busy, setBusy] = useState(false);
+  const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [memory, setMemory] = useState(NOTHING);
   const [history, setHistory] = useState<ChatValue['history']>('idle');
   const [historyError, setHistoryError] = useState<unknown>(null);
   const started = useRef(false);
@@ -38,8 +45,10 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     started.current = true;
     setHistory('loading');
     getHistory().then(
-      ({ messages, preview }) => {
-        dispatch({ type: 'history', messages, preview });
+      (saved) => {
+        dispatch({ type: 'history', messages: saved.messages, preview: saved.preview });
+        setSuggestions(saved.suggestions);
+        setMemory(saved.memory);
         setHistory('ready');
       },
       (error: unknown) => {
@@ -51,17 +60,18 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const send = useCallback(
-    (message: string) => {
+    (message: string, dishId?: string) => {
       if (running.current) return;
       const controller = new AbortController();
       running.current = controller;
       setBusy(true);
+      setSuggestions([]);
       dispatch({ type: 'send', text: message });
 
       void (async () => {
         let finished = false;
         try {
-          for await (const event of streamChat(message, controller.signal)) {
+          for await (const event of streamChat(message, controller.signal, dishId)) {
             if (event.type === 'cart') queryClient.setQueryData(cartKey, event.data);
             if (event.type === 'preview') queryClient.setQueryData(cartKey, event.data.cart);
             if (event.type === 'order') {
@@ -69,6 +79,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
               void queryClient.invalidateQueries({ queryKey: ['orders'] });
               void queryClient.invalidateQueries({ queryKey: cartKey });
             }
+            if (event.type === 'suggestions') setSuggestions(event.data.chips);
+            if (event.type === 'memory') setMemory(event.data);
             if (event.type === 'done') finished = true;
             dispatch({ type: 'event', event });
           }
@@ -99,9 +111,14 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     setBusy(false);
     await resetChat();
     dispatch({ type: 'reset' });
+    const fresh = await getHistory();
+    setSuggestions(fresh.suggestions);
+    setMemory(fresh.memory);
   }, []);
 
   return (
-    <ChatContext value={{ items, busy, history, historyError, load, send, reset }}>{children}</ChatContext>
+    <ChatContext value={{ items, busy, suggestions, memory, history, historyError, load, send, reset }}>
+      {children}
+    </ChatContext>
   );
 }

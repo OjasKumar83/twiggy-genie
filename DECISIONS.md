@@ -52,19 +52,27 @@ Why Twiggy Genie works the way it does. Newest decisions go at the bottom of eac
 - **Yes is matched against a short list of words, not judged by a model**, so it is predictable and testable.
   "do" counts only inside phrases such as "kar do", because in Hindi it also means two.
 - **Genie is a real MCP client** of our own `/mcp`, so it gets no shortcut around the rules.
-- **Checks the model cannot skip:** it can add only dishes a tool has shown it, a limit such as "under 300" is
-  applied to the bill even if it forgets, allergies mentioned only in the chat are enforced, and another
-  restaurant's cart is never emptied without asking. If it forgets the bill, the app shows it.
+- **LangGraph, with one typed state.** The first version was a loop in which the model called every tool itself.
+  It forgot context, took 5 to 36 seconds and sometimes skipped a step. Now it makes one choice, code does the
+  steps, and the model words the result. Typical replies take 2 to 3 seconds.
+- **Checks the model cannot skip:** every cart change ends with a bill, a limit such as "under 300" and allergies
+  mentioned only in the chat apply to every search, a dish that clashes with a newly mentioned allergy is taken
+  out, and another restaurant's cart is never emptied without asking.
+- **The model must always pick an action, and talking is one of them.** In a live test it said "I've added a spicy
+  dish" and had added nothing. Now code reads its words first and rejects claims like that.
+- **Suggestions follow a small table of food sense**, so "dinner" does not bring a dessert first. It only changes
+  the order, and never hides a dish somebody asked for.
+- **Placed orders and tracking use fixed sentences**, not the model: instant, and never wrong.
 - **False claims are corrected.** In testing the model once said "Order confirmed!" when nothing was placed.
   The code now adds "nothing is ordered yet".
 - **Model: Nemotron 3.5 Super, with Lightning as fallback.** Of nine NVIDIA-hosted candidates, only these two
   answered on our account.
-- **The reply language is worked out in code.** In testing, a Hindi request got an English reply. Any
-  Devanagari in the message now tells the model to answer in Hindi.
-- **Only `preview_order` can show a bill.** Asked to "show my bill", the model once read the cart and asked for a
-  yes with no bill on screen. That yes would have placed nothing, but it was confusing, so the prompt says so now.
-- **Hidden reasoning stays on.** Turning it off was faster, but in a test it swapped a level 2 dish for a level
-  3 one and called it milder.
+- **The reply language is worked out in code:** Hindi, Hinglish or English. In testing, a Hindi request got an
+  English reply. A short "2" or a tapped quick reply does not change the language.
+- **Hidden reasoning is off for the main model.** It took about 7 seconds for each step, against 1.3 without, and
+  chose the same actions in our test. Earlier, without it, the model swapped a level 2 dish for a level 3 one and
+  called it milder. Code now does that comparison. The small fallback model still needs reasoning to choose well.
+- **Settings errors never print values.** A missing setting once printed part of a key to the terminal.
 
 ## Running it
 - **One process for each copy.** The LLM request limit is counted in memory, so two processes would double it.

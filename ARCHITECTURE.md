@@ -5,7 +5,7 @@ flowchart LR
   Browser[Web app<br/>React] -->|/api, cookie| REST[REST API]
   Browser -->|/api/chat, streamed| Genie
   Client[Claude, Cursor,<br/>MCP Inspector] -->|/mcp, bearer token| MCP[MCP server]
-  Genie[Genie<br/>agent loop] -->|/mcp, 5-minute token| MCP
+  Genie[Genie<br/>LangGraph agent] -->|/mcp, 5-minute token| MCP
   Genie --> LLM[LLM provider]
   REST --> Domain[Domain rules]
   MCP --> Domain
@@ -24,7 +24,7 @@ Genie has to go through MCP like any outside client. No route skips a check.
 | `backend/app/domain` | Diet and allergy rules, search, cart, offers, confirmation, order status |
 | `backend/app/mcp` | The MCP tools and token check |
 | `backend/app/api` | REST routes, chat streaming and live tracking |
-| `backend/app/agent` | Genie: prompt, model client, tool checks, the "yes" gate, memory |
+| `backend/app/agent` | Genie: the graph, its state, the actions, the "yes" gate, the model client |
 | `backend/evals` | The 40-intent runner and the model comparison |
 | `frontend/src/features` | One folder for each part of the app: home, restaurant, cart, chat, orders, profile |
 | `frontend/src/seasons` | One file for each season's look |
@@ -39,8 +39,9 @@ sequenceDiagram
   participant M as Model
   participant T as MCP server
   U->>G: spicy veg under ₹300
-  G->>M: message and tools (no place_order)
-  M->>T: search, add_to_cart, preview_order
+  G->>M: message and actions (none can place an order)
+  M-->>G: order_dishes(spicy, veg, max 300)
+  G->>T: search, add_to_cart, preview_order
   T-->>G: bill and confirmation_id
   G-->>U: bill (the id is kept from the model)
   U->>G: yes
@@ -56,16 +57,37 @@ sequenceDiagram
   and places nothing.
 - **"Yes" counts only straight after a bill.** "Yes, but make it three" is a change, so it goes to the model.
 
-## How Genie decides to ask or act
+## Genie is a graph
 
-- **Act** when there is anything to search on: a dish, cuisine, price or diet. It picks the best fit and shows
-  the bill, which is itself the chance to object.
-- **Ask one question** when there is nothing to go on ("something nice"), or when the request points at
-  something that does not exist ("make it two" with an empty cart).
+```mermaid
+flowchart LR
+  hear -->|new request| decide --> act
+  hear -->|"tapped a card, 'the second one'"| act
+  hear -->|yes to the bill| order
+  hear -->|yes to an offer| accept
+  act -->|cart changed| bill --> speak
+  act -->|needs a menu first| decide
+  act --> speak
+  accept --> bill
+  order --> speak --> finish
+  decide -->|only talking| act --> finish
+```
 
-`agent/tools.py` checks what the model asks for. It can add only dishes a tool has shown it, a price limit
-the user stated is always applied, allergies mentioned only in chat are enforced, and a cart from another
-restaurant is not emptied before the user has been asked.
+The model does two small jobs: it **decides** on one action, and it **words** the result. Everything between is
+our code calling MCP tools, so prices, dish ids, limits and comparisons such as "milder" are never the model's
+guess. `hear` is plain code and handles a yes, a tapped card or a quick reply with no model call at all.
+
+`agent/state.py` holds everything Genie knows in one typed state: the messages, a running summary of older ones,
+the price limit, allergies mentioned in the chat, facts such as "dad cannot eat spicy food", the cards on
+screen, the waiting bill and the previous cart for undo. It is saved after every turn, and the user can see
+what is remembered.
+
+**Asking or acting is decided in code** (`must_ask` in `agent/graph.py`). If a message has nothing to search on
+("something nice") and nothing is known yet, the model is only allowed to talk, so it asks one question. It never
+asks twice in a row. In every other case it acts and shows cards or a bill, which is itself the chance to object.
+
+**Words are checked before anyone reads them.** Talking is one of the actions, so a sentence such as "I've added
+it" is rejected when nothing was added, and the model has to call the real action.
 
 ## Untrusted text
 

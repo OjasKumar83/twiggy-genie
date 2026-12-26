@@ -1,11 +1,13 @@
-import { ArrowRight, CircleCheck, Pencil, ShieldAlert, TriangleAlert } from 'lucide-react';
+import { CircleCheck, ShieldAlert, TriangleAlert } from 'lucide-react';
 import { Bill } from '../../components/Bill';
-import { Button, LinkButton } from '../../components/Button';
+import { Button } from '../../components/Button';
 import { GenieMark } from '../../components/GenieMark';
 import { Notice } from '../../components/States';
 import { rupees } from '../../lib/format';
 import styles from './Chat.module.css';
 import type { ChatItem } from './chatReducer';
+import { DishOptions } from './DishOptions';
+import { OrderCard } from './OrderCard';
 import { RichText } from './RichText';
 import { ToolTrace } from './ToolTrace';
 
@@ -14,10 +16,11 @@ interface ItemProps {
   answerable: boolean;
   /** The cart no longer matches this bill. */
   stale?: boolean;
-  onSay: (message: string) => void;
+  busy: boolean;
+  onSay: (message: string, dishId?: string) => void;
 }
 
-export function ChatItemView({ item, answerable, stale, onSay }: ItemProps) {
+export function ChatItemView({ item, answerable, stale, busy, onSay }: ItemProps) {
   switch (item.kind) {
     case 'user':
       return (
@@ -53,8 +56,7 @@ export function ChatItemView({ item, answerable, stale, onSay }: ItemProps) {
             {answerable && stale ? (
               <Notice tone="warn">
                 <p>Your cart changed after this bill was made, so it can’t be used.</p>
-                {/* This wording matters: the model answers "Show my bill" in words, without a bill card. */}
-                <Button variant="secondary" onClick={() => onSay('Make a new bill so I can order')}>
+                <Button variant="secondary" onClick={() => onSay('Show my bill')}>
                   Show the new bill
                 </Button>
               </Notice>
@@ -62,9 +64,6 @@ export function ChatItemView({ item, answerable, stale, onSay }: ItemProps) {
               <>
                 <Button wide large onClick={() => onSay('Yes, order')} icon={<CircleCheck aria-hidden size={24} />}>
                   Yes, order
-                </Button>
-                <Button wide variant="secondary" onClick={() => onSay('Change something')} icon={<Pencil aria-hidden size={20} />}>
-                  Change something
                 </Button>
                 <p className={styles.hint}>Total {rupees(cart.total)}. Nothing is ordered until you say yes.</p>
               </>
@@ -75,19 +74,10 @@ export function ChatItemView({ item, answerable, stale, onSay }: ItemProps) {
         </div>
       );
     }
+    case 'options':
+      return <DishOptions title={item.title} dishes={item.dishes} disabled={busy} onPick={(dish) => onSay(dish.name, dish.dish_id)} />;
     case 'order':
-      return (
-        <div className={styles.placed}>
-          <CircleCheck aria-hidden size={36} />
-          <h2>Order placed</h2>
-          <p>
-            {item.order.restaurant_name} · {rupees(item.order.total)} · about {item.order.eta_minutes} min
-          </p>
-          <LinkButton to={`/orders/${item.order.order_id}`}>
-            Track order <ArrowRight aria-hidden size={20} style={{ display: 'inline', verticalAlign: '-0.2em' }} />
-          </LinkButton>
-        </div>
-      );
+      return <OrderCard order={item.order} />;
     case 'error':
       return (
         <div className={styles.card}>

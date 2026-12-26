@@ -10,7 +10,6 @@ import { firstName } from '../../lib/format';
 import { friendlyError } from '../../lib/messages';
 import { useDocumentTitle } from '../../lib/useDocumentTitle';
 import { useMediaQuery } from '../../lib/useMediaQuery';
-import { useSeason } from '../../seasons/SeasonProvider';
 import { useUser } from '../auth/useSession';
 import { CartBar } from '../cart/CartBar';
 import { CartPanel } from '../cart/CartPanel';
@@ -18,6 +17,7 @@ import { cartSignature, useCart } from '../cart/useCart';
 import styles from './Chat.module.css';
 import { ChatItemView } from './ChatItemView';
 import { useChat } from './ChatProvider';
+import { GenieRemembers } from './GenieRemembers';
 import { openPreviewKey } from './chatReducer';
 import { spokenReply } from './voice/speech';
 import { useReadAloud } from './voice/useReadAloud';
@@ -26,10 +26,9 @@ import { Listening, useVoiceLang, VoiceBar } from './voice/VoiceBar';
 
 export function ChatPage() {
   useDocumentTitle('Genie');
-  const { items, busy, history, historyError, load, send, reset } = useChat();
+  const { items, busy, suggestions, memory, history, historyError, load, send, reset } = useChat();
   const user = useUser();
   const { data: cart } = useCart();
-  const { season } = useSeason();
   const toast = useToast();
   const location = useLocation();
   const navigate = useNavigate();
@@ -84,18 +83,20 @@ export function ChatPage() {
   }, [voice.problem, voice.listening]);
 
   /** Typed or tapped, so the reply stays on screen only. */
-  const say = (message: string) => {
+  const say = (message: string, dishId?: string) => {
     if (!message.trim() || busy) return;
     stopSpeaking();
     voice.cancel();
     voice.clearProblem();
     readAfter.current = null;
     stick.current = true;
-    send(message.trim());
+    send(message.trim(), dishId);
   };
 
   const open = busy ? null : openPreviewKey(items);
   const last = items.at(-1);
+  // An open bill already has a big "Yes, order" button.
+  const chips = busy || !items.length ? [] : suggestions.slice(open === null ? 0 : 1);
   const spoken = !busy && last?.kind === 'assistant' ? last.text.replace(/\*\*/g, '') : '';
   const thinking = busy && (!last || last.kind === 'user' || (last.kind === 'tools' && last.steps.every((s) => s.ok !== undefined)));
 
@@ -144,7 +145,7 @@ export function ChatPage() {
               <h2>Hi {firstName(user.name)}, what sounds good?</h2>
               <p>Say it your way. I find dishes, fill your cart and wait for your yes before ordering.</p>
               <div className={styles.ideas}>
-                {[...season.dishes.slice(0, 2), 'Something veg under ₹300'].map((idea) => (
+                {suggestions.map((idea) => (
                   <Button key={idea} variant="secondary" wide onClick={() => say(idea)}>
                     {idea}
                   </Button>
@@ -158,6 +159,7 @@ export function ChatPage() {
                 item={item}
                 answerable={item.key === open}
                 stale={item.kind === 'preview' && cart !== undefined && cartSignature(cart) !== cartSignature(item.preview.cart)}
+                busy={busy}
                 onSay={say}
               />
             ))
@@ -183,6 +185,16 @@ export function ChatPage() {
         </p>
 
         <div className={styles.dock}>
+          <GenieRemembers memory={memory} />
+          {chips.length > 0 && (
+            <div className={styles.chips} role="group" aria-label="Quick replies">
+              {chips.map((chip) => (
+                <button key={chip} type="button" onClick={() => say(chip)}>
+                  {chip}
+                </button>
+              ))}
+            </div>
+          )}
           {!wide && !voice.listening && <CartBar />}
           {voice.listening ? (
             <Listening input={voice} />

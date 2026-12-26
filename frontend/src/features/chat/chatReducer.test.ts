@@ -45,6 +45,16 @@ describe('chatReducer', () => {
 });
 
 describe('chat history', () => {
+  it('brings back dish cards and placed orders', () => {
+    const dish = { number: 1, dish_id: 'D1', name: 'Dosa', price: 1, veg_type: 'veg', spice_level: 1, rating: 4, eta_minutes: 9, restaurant: 'A' } as const;
+    const items = chatReducer([], {
+      type: 'history',
+      messages: [{ role: 'user', text: 'dosa' }, { role: 'assistant', text: 'Which one?', options: [dish] }],
+      preview: null,
+    });
+    expect(items.map((item) => item.kind)).toEqual(['user', 'options', 'assistant']);
+  });
+
   it('brings back a bill that is still waiting, with its buttons', () => {
     const items = chatReducer([], {
       type: 'history',

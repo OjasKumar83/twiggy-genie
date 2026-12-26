@@ -1,4 +1,4 @@
-import type { ChatEvent, ChatMessage, ChatPreview } from '../../api/chat';
+import type { ChatEvent, ChatMessage, ChatPreview, DishOption } from '../../api/chat';
 import type { Order } from '../../api/types';
 
 export interface ToolStep {
@@ -13,6 +13,7 @@ export type ChatItem = { key: number } & (
   | { kind: 'tools'; steps: ToolStep[] }
   | { kind: 'preview'; preview: ChatPreview }
   | { kind: 'order'; order: Order }
+  | { kind: 'options'; title: string; dishes: DishOption[] }
   | { kind: 'error'; message: string; retry: string | null }
 );
 
@@ -35,7 +36,11 @@ const replaceLast = (items: ChatItem[], item: ChatItem) => [...items.slice(0, -1
 export function chatReducer(items: ChatItem[], action: ChatAction): ChatItem[] {
   switch (action.type) {
     case 'history': {
-      const said = action.messages.reduce<ChatItem[]>((all, m) => add(all, { kind: m.role, text: m.text }), []);
+      const said = action.messages.reduce<ChatItem[]>((all, m) => {
+        if (m.options?.length) all = add(all, { kind: 'options', title: 'Pick one', dishes: m.options });
+        if (m.order) all = add(all, { kind: 'order', order: m.order });
+        return m.text ? add(all, { kind: m.role, text: m.text }) : all;
+      }, []);
       return action.preview ? add(said, { kind: 'preview', preview: action.preview }) : said;
     }
     case 'send':
@@ -90,8 +95,12 @@ function applyEvent(items: ChatItem[], event: ChatEvent): ChatItem[] {
       return add(settle(items), { kind: 'error', message: event.data.message, retry: null });
     case 'done':
       return settle(items);
+    case 'options':
+      return add(items, { kind: 'options', ...event.data });
     case 'cart':
-      return items;
+    case 'suggestions':
+    case 'memory':
+      return items; // kept beside the conversation, see ChatProvider
   }
 }
 
