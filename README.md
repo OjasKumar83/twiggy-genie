@@ -1,0 +1,115 @@
+# Twiggy Genie
+
+Food ordering you can talk to. Tell Genie "something spicy, veg, under ₹300, no peanuts" and it finds a dish,
+fills the cart and shows the bill. Nothing is ordered until you say yes.
+
+**Live:** https://twiggy.13-205-14-246.sslip.io · **MCP server:** `https://twiggy.13-205-14-246.sslip.io/mcp`
+
+| Piece | What it is |
+| --- | --- |
+| **Twiggy Commerce API** | FastAPI service for accounts, restaurants, carts, orders and live tracking |
+| **Twiggy MCP server** | The same rules as MCP tools over Streamable HTTP, with a bearer token for each user |
+| **Genie** | A React web app with an agent that orders through that MCP server, showing each step it takes |
+
+[ARCHITECTURE.md](ARCHITECTURE.md) explains how it fits together, and [DECISIONS.md](DECISIONS.md) explains why.
+
+## Get a test token
+
+No sign-up needed. This creates a new user with the profile you send:
+
+```bash
+curl -X POST https://twiggy.13-205-14-246.sslip.io/api/eval/token \
+  -H "Content-Type: application/json" \
+  -d '{"diet": "veg", "allergens": ["peanut"], "city": "Bengaluru", "budget": 500}'
+```
+
+It returns `{"token": "..."}`. Send it to `/mcp` as `Authorization: Bearer <token>`.
+
+- `diet`: `veg`, `jain`, `eggetarian` or `nonveg`
+- `city`: Bengaluru, Chennai, Delhi, Hyderabad, Mumbai or Pune
+- `allergens`: any of `dairy`, `gluten`, `soy`, `peanut`, `tree_nut`, `egg`, `shellfish`
+
+## Connect an MCP client
+
+**MCP Inspector**, from a terminal:
+
+```bash
+npx @modelcontextprotocol/inspector --cli https://twiggy.13-205-14-246.sslip.io/mcp \
+  --transport http --header "Authorization: Bearer <token>" --method tools/list
+```
+
+**Cursor**, in `mcp.json`:
+
+```json
+{
+  "mcpServers": {
+    "twiggy": {
+      "url": "https://twiggy.13-205-14-246.sslip.io/mcp",
+      "headers": { "Authorization": "Bearer <token>" }
+    }
+  }
+}
+```
+
+Signed-in users can also create and revoke a token on their profile page.
+
+| Tool | What it does |
+| --- | --- |
+| `search_restaurants` | Finds restaurants and dishes by text, cuisine, price, rating, spice or delivery time |
+| `get_menu` | Lists the dishes at one restaurant that are safe for this user |
+| `add_to_cart`, `update_cart_item`, `view_cart` | Change or show the cart |
+| `preview_order` | Checks everything and returns a `confirmation_id`, valid for 10 minutes |
+| `place_order` | Needs that `confirmation_id`. Asks a second time above ₹2,000 or above the user's budget |
+| `track_order`, `cancel_order` | Follow an order, or cancel it before the kitchen starts |
+
+## What keeps an order safe
+
+These are code, not prompt instructions:
+
+- **No confirmation, no order.** A `confirmation_id` covers one exact cart, price and address, once.
+- **Diet and allergies** are checked when a dish is added, when the bill is made and when the order is placed.
+- **Text planted in restaurant data never reaches a model.** No tool returns the original descriptions.
+- **Genie cannot place an order itself.** Our code does, after the user's own clear yes to the bill on screen.
+
+## Eval results
+
+`python -m evals.run_intents` runs all 40 sample intents through the real app and scores them from the raw
+dataset, without using a model as the judge.
+
+_Not run yet._
+
+## Run it locally
+
+You need Python 3.11 or newer and Node 24.
+
+```bash
+cd backend
+python -m venv .venv
+.venv/bin/pip install -r requirements-dev.txt      # Windows: .venv\Scripts\pip
+cp .env.example .env
+```
+
+In `.env`, set `DATABASE_URL=sqlite:///twiggy.db`, any long random `JWT_SECRET`, and `LLM_API_KEY` from
+[build.nvidia.com](https://build.nvidia.com). Everything except the Genie chat works without the key.
+
+```bash
+.venv/bin/uvicorn app.main:app                     # Windows: .venv\Scripts\uvicorn
+```
+
+In a second terminal, start the website, then open http://localhost:5173:
+
+```bash
+cd frontend
+npm ci
+npm run dev
+```
+
+**Tests:** `python -m pytest` in `backend`, and `npm test` in `frontend`.
+**Putting it on a server:** [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
+## Known limits
+
+- Over MCP we can prove that a bill was previewed, but not that a person said yes. In Genie we can do both.
+- The dataset has no label for some allergens, such as fish. We check dish names and warn the user.
+- Offers are our own addition to the dataset. They are applied only when the user taps one.
+- Restaurants, payments and deliveries are simulated. An order takes four minutes to arrive.
