@@ -259,6 +259,12 @@ async def speak(state: State, runtime: Run) -> dict:
         said = _STATUS[state["reply_in"]][state["outcome"][-1]["status"]]
         emit(("text", {"delta": said}))
         return {"reply": said}
+    if len(state["outcome"]) == 1 and state["outcome"][0].get("conflict"):
+        # Why a dish was left out matters too much to depend on how well a model explains it.
+        avoid = sorted({*ctx.user.allergens, *state["avoid"]})
+        said = _left_out(state["outcome"][0].get("asked_for", ""), ctx.user.diet, avoid, state["reply_in"])
+        emit(("text", {"delta": said}))
+        return {"reply": said}
     said = ""
     try:
         async for part in llm.stream(prompt.to_speak(state), [], temperature=0.4):
@@ -310,6 +316,24 @@ def _placed(order: dict, language: str) -> str:
     if language == listen.HINGLISH:
         return f"Ho gaya! {place} se {dishes} lagbhag {minutes} minute mein pahunch jayega."
     return f"All set! {dishes} from {place} will reach you in about {minutes} minutes."
+
+
+def _left_out(dish: str, diet: str, avoid: list[str], language: str) -> str:
+    """Tell the user that their wish exists but is not for them, and why."""
+    allergy = ", ".join(a.replace("_", " ") for a in avoid)
+    diet = "" if diet == "nonveg" else diet
+    if language == listen.HINDI:
+        reason = " या ".join([f"{diet} डाइट"] * bool(diet) + [f"{allergy} एलर्जी"] * bool(allergy))
+        return f"{dish or 'यह'} आपकी {reason} के हिसाब से ठीक नहीं है, इसलिए ये डिश चुनी हैं। कौन सी चाहिए?"
+    reason = " or ".join([f"{diet} diet"] * bool(diet) + [f"{allergy} allergy"] * bool(allergy))
+    if language == listen.HINGLISH:
+        reason = reason.replace(" or ", " ya ")
+        return (
+            f"{dish or 'Yeh'} aapki {reason} ke hisaab se safe nahi hai, isliye yeh options chune hain. "
+            "Kaun sa chahiye?"
+        )
+    dish = f"{dish[:1].upper()}{dish[1:]}" if dish else "That"
+    return f"{dish} isn't safe for your {reason}, so I picked dishes that fit. Which one would you like?"
 
 
 def plain_words(state: State) -> str:

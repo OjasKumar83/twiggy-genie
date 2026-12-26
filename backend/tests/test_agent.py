@@ -333,11 +333,21 @@ def test_allergy_mentioned_later_empties_an_unsafe_cart(model, user):
 
 def test_an_unsafe_wish_gets_safe_cards_and_a_reason(model, user):
     sign_up(user, diet="veg", allergens=["dairy"])
-    model.steps = [order("paneer butter masala"), "That has dairy."]
+    model.steps = [order("paneer butter masala")]  # code gives the reason, whichever model answers
     events = say(user, "paneer butter masala")
-    assert cart(user) == {} and "conflicts" in facts(model)["what_happened"][0]["honest_note"]
+    assert cart(user) == {} and spoken(events).startswith(
+        "Paneer butter masala isn't safe for your veg diet or dairy allergy"
+    )
     cards = last(events, "options")["dishes"]
     assert cards and all("dairy" not in d["allergens"] and d["veg_type"] == "veg" for d in cards)
+
+
+def test_an_unsafe_cuisine_gets_a_reason_too(model, user):
+    sign_up(user, diet="veg", allergens=["soy"])
+    model.steps = [("show_dishes", {"cuisine": "Chinese"})]
+    events = say(user, "chinese food, I am allergic to soy")
+    assert "error" not in names(events)
+    assert spoken(events).startswith("Chinese food isn't safe for your veg diet or soy allergy")
 
 
 # --- choosing and changing ---

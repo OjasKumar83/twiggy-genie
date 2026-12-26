@@ -97,11 +97,29 @@ async def test_a_restaurant_name_is_not_a_dish():
 
 @pytest.mark.parametrize(
     "text",
-    ["not spicy veg", "less spicy", "non-spicy food", "too hot for me", "bina mirchi", "zyada teekha nahi"],
+    [
+        "not spicy veg",
+        "less spicy",
+        "non-spicy food",
+        "too hot for me",
+        "bina mirchi",
+        "zyada teekha nahi",
+        "he can't handle spice",
+        "he can’t eat spicy food",
+        "she doesn't like very hot food",
+        "don't make it too spicy",
+        "papa cannot take chilli",
+    ],
 )
 def test_not_spicy_means_mild(text):
     parsed = query.parse(text)
     assert parsed.mild and not parsed.spicy
+
+
+@pytest.mark.parametrize("text", ["something spicy", "I don't mind spicy food", "hot and spicy noodles"])
+def test_wanting_spice_is_not_mistaken_for_mild(text):
+    parsed = query.parse(text)
+    assert parsed.spicy and not parsed.mild
 
 
 def test_zyada_spicy_still_means_spicy():

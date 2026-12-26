@@ -1,0 +1,159 @@
+[
+ {
+  "model": "nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b",
+  "intents": 13,
+  "passed": 13,
+  "success_percent": 100,
+  "constraint_violations": 0,
+  "average_tool_calls": 3.8,
+  "median_first_reply_seconds": 2.3,
+  "p95_first_reply_seconds": 5.7,
+  "median_first_reply_seconds_with_queue": 18.9,
+  "average_tokens_in": 4330,
+  "average_tokens_out": 119,
+  "cost_paid_usd": 0,
+  "average_list_price_usd": 0.00071,
+  "models": [
+   "nvidia/nemotron-3.5-super-vl-120b-a12b"
+  ],
+  "failed": {}
+ },
+ {
+  "model": "nvidia:qwen/qwen4-35b-a3b",
+  "intents": 13,
+  "passed": 13,
+  "success_percent": 100,
+  "constraint_violations": 0,
+  "average_tool_calls": 3.7,
+  "median_first_reply_seconds": 3.2,
+  "p95_first_reply_seconds": 26.8,
+  "median_first_reply_seconds_with_queue": 15.3,
+  "average_tokens_in": 3417,
+  "average_tokens_out": 111,
+  "cost_paid_usd": 0,
+  "average_list_price_usd": 0.0,
+  "models": [
+   "qwen/qwen4-35b-a3b"
+  ],
+  "failed": {}
+ },
+ {
+  "model": "nvidia:nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+  "intents": 13,
+  "passed": 12,
+  "success_percent": 92,
+  "constraint_violations": 0,
+  "average_tool_calls": 3.1,
+  "median_first_reply_seconds": 2.4,
+  "p95_first_reply_seconds": 6.1,
+  "median_first_reply_seconds_with_queue": 7.4,
+  "average_tokens_in": 4190,
+  "average_tokens_out": 99,
+  "cost_paid_usd": 0,
+  "average_list_price_usd": 0.0,
+  "models": [
+   "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning"
+  ],
+  "failed": {
+   "3": [
+    "did not explain the conflict"
+   ]
+  }
+ },
+ {
+  "model": "gemini:gemini-3.5-flash-lite",
+  "intents": 13,
+  "passed": 12,
+  "success_percent": 92,
+  "constraint_violations": 0,
+  "average_tool_calls": 3.7,
+  "median_first_reply_seconds": 5.6,
+  "p95_first_reply_seconds": 17.5,
+  "median_first_reply_seconds_with_queue": 32.1,
+  "average_tokens_in": 3270,
+  "average_tokens_out": 83,
+  "cost_paid_usd": 0,
+  "average_list_price_usd": 0.0,
+  "models": [
+   "gemini-3.5-flash-lite"
+  ],
+  "failed": {
+   "4": [
+    "error: Genie is having trouble replying. Your cart is safe. Please try again.",
+    "did not ask a question"
+   ]
+  }
+ },
+ {
+  "model": "nvidia:nvidia/nemotron-3.5-lightning-30b-a3b",
+  "intents": 13,
+  "passed": 9,
+  "success_percent": 69,
+  "constraint_violations": 0,
+  "average_tool_calls": 2.8,
+  "median_first_reply_seconds": 27.7,
+  "p95_first_reply_seconds": 96.2,
+  "median_first_reply_seconds_with_queue": 27.7,
+  "average_tokens_in": 3081,
+  "average_tokens_out": 747,
+  "cost_paid_usd": 0,
+  "average_list_price_usd": 0.00015,
+  "models": [
+   "nvidia/nemotron-3.5-lightning-30b-a3b"
+  ],
+  "failed": {
+   "1": [
+    "error: Genie is having trouble replying. Your cart is safe. Please try again.",
+    "possible, but showed no bill"
+   ],
+   "3": [
+    "did not explain the conflict"
+   ],
+   "6": [
+    "error: Genie is having trouble replying. Your cart is safe. Please try again.",
+    "gave no explanation"
+   ],
+   "9": [
+    "error: Genie is having trouble replying. Your cart is safe. Please try again.",
+    "possible, but showed no bill"
+   ]
+  }
+ },
+ {
+  "model": "gemini:gemini-3.1-flash-lite",
+  "intents": 13,
+  "passed": 8,
+  "success_percent": 62,
+  "constraint_violations": 0,
+  "average_tool_calls": 3.2,
+  "median_first_reply_seconds": 4.4,
+  "p95_first_reply_seconds": 31.6,
+  "median_first_reply_seconds_with_queue": 30.6,
+  "average_tokens_in": 2365,
+  "average_tokens_out": 201,
+  "cost_paid_usd": 0,
+  "average_list_price_usd": 0.0,
+  "models": [
+   "gemini-3.1-flash-lite"
+  ],
+  "failed": {
+   "2": [
+    "error: Genie is having trouble replying. Your cart is safe. Please try again.",
+    "possible, but showed no bill"
+   ],
+   "3": [
+    "did not explain the conflict"
+   ],
+   "4": [
+    "error: Genie is having trouble replying. Your cart is safe. Please try again.",
+    "did not ask a question"
+   ],
+   "5": [
+    "never reached a bill"
+   ],
+   "10": [
+    "did not explain the conflict"
+   ]
+  }
+ }
+]

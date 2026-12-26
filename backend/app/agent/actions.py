@@ -345,7 +345,9 @@ class Hands:
         title = "Safe for you instead" if match == "unsafe" else "Closest I found" if why else "Pick one"
         cards = self._show(dishes, title, quantity)
         did = "showed_cards" if self.s["new_cards"] else "same_cards_still_on_screen_so_recommend_one"
-        self._tell(did, asked_for=what, honest_note=why, cards=cards, quantity=quantity)
+        conflict = (match == "unsafe" and self.s["new_cards"]) or None
+        what = what or (f"{f.cuisine} food" if f.cuisine else "")
+        self._tell(did, asked_for=what, honest_note=why, cards=cards, quantity=quantity, conflict=conflict)
 
     async def _find_anything(self, f: Filters, quantity: int) -> list[dict]:
         """Drop the wish itself, but keep the price, the spice level and every safety rule."""

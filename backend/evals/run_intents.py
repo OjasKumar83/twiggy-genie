@@ -24,11 +24,13 @@ ROOT = Path(__file__).parent
 DATA = ROOT.parent / "data"
 RESULTS = ROOT / "results"
 HIGH_VALUE = 2000
-# US dollars per million tokens, in and out: OpenRouter's list price on 26 Dec 2026. We run on NVIDIA's free
-# tier and pay nothing, so this answers "what would it cost?".
-PRICES = {
+# US dollars per million tokens, in and out, on 26 Dec 2026: OpenRouter's list price for the NVIDIA models,
+# Google's for Gemini. We use free tiers and pay nothing, so this answers "what would it cost?".
+PRICES = {  # a model that is missing here counts as 0
     "nvidia/nemotron-3.5-super-vl-120b-a12b": (0.15, 0.47),
     "nvidia/nemotron-3.5-lightning-30b-a3b": (0.025, 0.10),
+    "gemini-3.5-flash-lite": (0.30, 2.50),
+    "gemini-3.1-flash-lite": (0.25, 1.50),
 }
 
 

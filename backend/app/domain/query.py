@@ -37,6 +37,11 @@ _PRICE = re.compile(
 _NOT_SPICY = re.compile(
     r"\b(?:not|non|less|no|low|without|too|kam|bina)[\s-]+(?:too |very |so |that |much )*"
     r"(?:spicy|spice|spices|hot|teekha|tikha|teekhi|mirchi)\b"
+    # "he can't handle spice", "she doesn't eat very spicy food"
+    r"|\b(?:can'?t|cannot|can not|don'?t|do not|doesn'?t|does not|won'?t|never|hates?|dislikes?)\s+"
+    r"(?:(?:handle|eat|take|like|have|want|tolerate|enjoy|stand|make it)\s+)?"
+    r"(?:(?:too|very|so|that|much|any)\s+)*"
+    r"(?:spicy|spices?|hot|chill?i(?:es)?|teekha|tikha|mirchi)\b"
     r"|\b(?:zyada |bahut )?(?:spicy|teekha|tikha|teekhi)\s+(?:nahi|mat)\b"
 )
 _MINUTES = re.compile(r"\b(?:in|within|under)?\s*(\d{1,3})\s*(?:min|mins|minutes)\b")
@@ -82,7 +87,7 @@ def score(words: list[str], dish_and_cuisine: str, restaurant: str) -> int:
 
 def parse(text: str | None) -> ParsedQuery:
     result = ParsedQuery()
-    rest = re.sub(r"\bnon[\s-]?veg", "nonveg", (text or "").lower())
+    rest = re.sub(r"\bnon[\s-]?veg", "nonveg", (text or "").lower().replace("’", "'"))
     if found := _MINUTES.search(rest):
         result.max_eta_minutes = int(found[1])
         rest = _MINUTES.sub(" ", rest)

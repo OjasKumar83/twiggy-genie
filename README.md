@@ -78,14 +78,14 @@ These are code, not prompt instructions:
 `python -m evals.run_intents` runs all 40 sample intents through the real app and scores them from the raw
 dataset, without using a model as the judge.
 
-| 26 Dec 2026, Nemotron 3.5 Super | Result |
+| 26 Dec 2026, model router: Nemotron 3.5 Super and two Gemini Flash-Lite models | Result |
 | --- | --- |
 | Task success | **40 of 40** |
 | Diet, allergy, budget or confirmation violations | **0** |
-| Average tool calls per conversation | 3.6 |
-| First reply, median and 95th percentile | 2.3 s and 5.1 s |
-| Average tokens per conversation | 4,253 in, 111 out |
-| Cost per conversation | $0 paid (free tier), $0.0007 at list price |
+| Average tool calls per conversation | 3.5 |
+| First reply, median and 95th percentile | 3.0 s and 14.6 s |
+| Average tokens per conversation | 3,792 in, 93 out |
+| Cost per conversation | $0 paid (free tiers), $0.0009 at list price |
 
 A conversation runs from the request to the placed order, or to an honest "not possible". Every dish card is
 checked too, not only what ends up in the cart. Full transcripts are in
@@ -94,9 +94,13 @@ checked too, not only what ends up in the cart. Full transcripts are in
 **How to read this:**
 
 - The 40 intents use 13 different sentences with different profiles, so this is a small test.
-- Three conversations ran at once and queued for our own request limit. The times above leave that queue out. With
-  it, the median was 10.7 s.
-- **The first full run passed 39.** In Pune, which has no paneer biryani, Genie showed the closest paneer dishes. The
+- Four conversations ran at once and queued for our own request limits. The times above leave that queue out. With
+  it, the median was 7.9 s.
+- The slowest replies waited 12 seconds for a free model that hung, before the next one took over. That wait is now 8.
+- **Each model alone:** on the 13 different sentences, Nemotron Super and Qwen 4 passed 13 and Gemini 3.5 Flash-Lite
+  12. The weakest passed 8. **None broke a diet, allergy, budget or confirmation rule**, because those are in code.
+  [ranking.json](backend/evals/results/ranking.json) has every model.
+- **One failure and what changed.** The first full run passed 39. In Pune, which has no paneer biryani, Genie showed the closest paneer dishes. The
   user then said "yes, get 10 of the closest paneer dish you have", and it showed the same cards again. Now, once
   the closest dishes are on screen, asking for one adds it and shows the bill. A test covers this.
 
@@ -111,10 +115,14 @@ python -m venv .venv
 cp .env.example .env
 ```
 
-In `.env`, set `JWT_SECRET` (the file shows how to make one) and `LLM_API_KEY` from
-[build.nvidia.com](https://build.nvidia.com). Everything except the Genie chat works without the key.
+In `.env`, set `JWT_SECRET` (the file shows how to make one) and at least one model key: `LLM__NVIDIA__KEY` from
+[build.nvidia.com](https://build.nvidia.com) or `LLM__GEMINI__KEY` from
+[Google AI Studio](https://aistudio.google.com/apikey). Everything except the Genie chat works without one.
 Model names, limits, paths and allowed websites are in the same file, each with a comment.
 To try every model once, run `python -m app.agent.check_models`.
+
+Genie works with any OpenAI-compatible provider. It uses the best model that is free and moves on when one is busy
+or down: see [Choosing a model](ARCHITECTURE.md#choosing-a-model).
 
 ```bash
 .venv/bin/uvicorn app.main:app                     # Windows: .venv\Scripts\uvicorn

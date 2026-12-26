@@ -72,20 +72,26 @@ Why Twiggy Genie works the way it does. Newest decisions go at the bottom of eac
 - **Placed orders and tracking use fixed sentences**, not the model: instant, and never wrong.
 - **False claims are corrected.** In testing the model once said "Order confirmed!" when nothing was placed.
   The code now adds "nothing is ordered yet".
-- **A backup at a second provider (Gemini) is optional.** Both our models are at NVIDIA, so an outage there would
-  silence Genie. It is off without a key, because Google may use free-tier messages to improve its products.
-- **Model: Nemotron 3.5 Super, with Lightning as fallback.** Of nine NVIDIA-hosted candidates, only these two
-  answered on our account.
+- **A ranked list of models, not one model.** Free tiers fail and have limits. Twelve people messaging at once
+  waited 24 seconds for a typical finished reply on one model, and 13 with the router, while two Gemini calls failed.
+- **Several companies, because limits belong to accounts.** More NVIDIA models make Genie sturdier, not bigger: we
+  assume they share one limit. Real extra room comes from another provider.
+- **The rank comes from real orders, then from reading chats.** Of 15 NVIDIA models we tried, 4 answered. Nemotron
+  Super and Qwen 4 passed 13 of 13 test orders. Nemotron Nano Omni passed 12, but answered Hinglish in English and
+  asked "which card will you use to pay?", so it ranks below Gemini. No model broke a safety rule.
+- **Why a dish was left out is said by code.** Weaker models offered other dishes without saying that the wish
+  clashed with an allergy. Our first version of that sentence crashed when only a cuisine was named. The 40 orders
+  caught it: 36 passed, then 40.
 - **The reply language is worked out in code:** Hindi, Hinglish or English. In testing, a Hindi request got an
   English reply. A short "2" or a tapped quick reply does not change the language.
 - **Hidden reasoning is off for the main model.** It took about 7 seconds for each step, against 1.3 without, and
   chose the same actions in our test. Earlier, without it, the model swapped a level 2 dish for a level 3 one and
-  called it milder. Code now does that comparison. The small fallback model still needs reasoning to choose well.
+  called it milder. Code now does that comparison. The smallest model, Lightning, still needs reasoning to choose well.
 - **Settings errors never print values.** A missing setting once printed part of a key to the terminal.
 
 ## Running it
-- **One process for each copy.** The LLM request limit is counted in memory, so two processes would double it.
-- **The limit is 30 requests a minute, not 40.** Our limiter lets a conversation burst by 5, so a setting of 35
+- **One process for each copy.** The model limits are counted in memory, so two processes would double it.
+- **NVIDIA's limit is set to 30 requests a minute, not 40.** Our limiter lets a conversation burst by 5, so a setting of 35
   could reach exactly 40 in the first minute, NVIDIA's reported limit.
 - **Our website, API and MCP share one address on the server**, so the login cookie needs no cross-site exceptions.
   The code does not depend on it: in development they run at two addresses.

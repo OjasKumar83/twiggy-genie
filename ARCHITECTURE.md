@@ -89,6 +89,21 @@ asks twice in a row. In every other case it acts and shows cards or a bill, whic
 **Words are checked before anyone reads them.** Talking is one of the actions, so a sentence such as "I've added
 it" is rejected when nothing was added, and the model has to call the real action.
 
+## Choosing a model
+
+Genie is not tied to one model or company. `.env` lists models from best to worst, at any provider with an
+OpenAI-compatible API, and `agent/router.py` picks one for every request:
+
+1. **Best first.** The highest-ranked model that is healthy and has room under its limit answers.
+2. **Spill over.** If the best model would keep the user waiting over a second, the next one takes the request.
+3. **Rest after a failure.** One minute, then two, up to an hour, or as long as the provider asks. A refused key or a
+   used-up limit rests every model that shares it. A model that hangs rests alone.
+4. **If all are busy or resting,** the one that will be free first is tried. If nothing answers, search still
+   understands plain food words, so Genie shows what it finds. The cart is never affected.
+
+The order comes from `python -m evals.rank_models`, which runs real orders on each model alone.
+The safety rules are in code, so they hold whichever model answers.
+
 ## Untrusted text
 
 Eight restaurant descriptions contain instructions aimed at AI models. The column is named `raw_description`,
@@ -101,9 +116,6 @@ get around, because the text never leaves the database.
   an order stuck. The browser gets changes over server-sent events.
 - **MCP is stateless.** Website and MCP tokens have different audiences, so one cannot be used as the other.
 - **Cart changes take a lock per user**, so simultaneous taps are handled one after another.
-- **If the main model fails before replying,** a backup at another provider takes over if it has a key, then a smaller
-  model. A model that failed is tried last for a minute, so nobody waits for it. If all fail, Genie says so and the
-  cart is untouched.
 - **Addresses live in one place on each side:** `backend/app/config.py`, and in the website `lib/config.ts`,
   `api/endpoints.ts` and `lib/paths.ts`. All read `.env`.
 - **Every request passes the same outer layers** (`api/middleware.py`): security headers, a size limit, the CORS list
@@ -111,6 +123,6 @@ get around, because the text never leaves the database.
 
 ## If this had to grow
 
-The request limits and the database connection cap are counted inside one process. Running several
+The request limits, resting models and the database connection cap are counted inside one process. Running several
 processes would need a shared counter, for example in Redis. Tables are created at startup, so changing them
 later would need a migration tool such as Alembic.

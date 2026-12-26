@@ -25,8 +25,8 @@ Before you start: the `demo` and `prod` branches are on GitHub, and the server's
    curl -fsSLo setup-server.sh https://raw.githubusercontent.com/<you>/twiggy-genie/prod/deploy/setup-server.sh
    bash setup-server.sh https://github.com/<you>/twiggy-genie.git
    ```
-3. **Enter the secrets**, once for each copy: the Postgres password, the NVIDIA key and, if you have one, the Gemini
-   key. Nothing appears while you type or paste:
+3. **Enter the secrets**, once for each copy: the Postgres password, then a key for each model provider
+   you use. Press Enter to skip a provider. Nothing appears while you type or paste a secret:
    ```
    bash /srv/twiggy/prod/deploy/make-env.sh prod
    bash /srv/twiggy/demo/deploy/make-env.sh demo

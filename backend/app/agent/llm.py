@@ -1,19 +1,21 @@
-"""Streaming client for OpenAI-compatible providers. If one model fails, the next one answers."""
+"""Streaming client for OpenAI-compatible providers. The router picks the model; if it fails, the next one."""
 
 import asyncio
 import json
 import logging
 import time
 from collections.abc import AsyncIterator
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 
 import httpx2
 
-from app.config import get_settings
+from app.agent.router import Model, get_router
 
 log = logging.getLogger(__name__)
-# This long without a single byte means the model is stuck, so try the other one.
-QUICK, SLOW = httpx2.Timeout(12, connect=5), httpx2.Timeout(30, connect=5)
+# This long without a single byte means the model is stuck, so try another one.
+QUICK, SLOW = httpx2.Timeout(8, connect=5), httpx2.Timeout(30, connect=5)
+# Nobody waits longer than this for another model to be tried.
+GIVE_UP_SECONDS = 40
 
 
 class LLMError(Exception):
@@ -30,70 +32,9 @@ class Reply:
     queued: float = 0  # seconds spent waiting for our own request limit
 
 
-class _Limiter:
-    """Space out requests so that bursts stay under the provider's per-minute limit."""
-
-    def __init__(self, per_minute: int) -> None:
-        self.gap = 60 / per_minute
-        self._next = 0.0
-
-    async def wait(self) -> float:
-        now = time.monotonic()
-        # Allow a short burst: a conversation needs several quick calls in a row.
-        start = max(now, self._next)
-        self._next = max(self._next, now - 5 * self.gap) + self.gap
-        if start - now > 0:
-            await asyncio.sleep(start - now)
-        return start - now
-
-
-@dataclass(frozen=True)
-class Model:
-    base_url: str
-    key: str
-    name: str
-    per_minute: int
-    thinks_with_tools: bool = False
-
-
-_limiters: dict[str, _Limiter] = {}  # one for each provider, because each counts its own requests
-_failed_at: dict[Model, float] = {}
-REST_SECONDS = 60
-
-
-def models() -> list[Model]:
-    """In the order to try them. A model that just failed goes last for a minute, so nobody waits for it."""
-    s = get_settings()
-    main = Model(s.llm_base_url, s.llm_api_key, s.llm_model, s.llm_requests_per_minute)
-    found = [main]
-    if s.llm_backup_api_key and s.llm_backup_model:
-        found.append(
-            Model(
-                s.llm_backup_base_url,
-                s.llm_backup_api_key,
-                s.llm_backup_model,
-                s.llm_backup_requests_per_minute,
-            )
-        )
-    if s.llm_fallback_model:
-        # This small model picks the wrong tool without hidden reasoning.
-        found.append(replace(main, name=s.llm_fallback_model, thinks_with_tools=True))
-    now = time.monotonic()
-    return sorted(found, key=lambda m: now - _failed_at.get(m, -REST_SECONDS) < REST_SECONDS)
-
-
-def _thinking_off(base_url: str) -> dict:
-    """Each provider has its own switch for hidden reasoning, and may refuse one it does not know."""
-    if "nvidia.com" in base_url:
-        return {"chat_template_kwargs": {"enable_thinking": False}}
-    if "googleapis.com" in base_url:
-        return {"reasoning_effort": "low"}  # newer Gemini models cannot turn it off completely
-    return {}
-
-
-def _for_provider(messages: list[dict], base_url: str) -> list[dict]:
+def _for_provider(messages: list[dict], model: Model) -> list[dict]:
     """Gemini wants its own signature back on every tool call; others may refuse the extra field."""
-    google = "googleapis.com" in base_url
+    google = "googleapis.com" in model.url
     unsigned = {"google": {"thought_signature": "skip_thought_signature_validator"}}
     ready = []
     for message in messages:
@@ -115,9 +56,9 @@ async def _post(model: Model, body: dict, timeout: httpx2.Timeout) -> AsyncItera
         httpx2.AsyncClient(timeout=timeout) as http,
         http.stream(
             "POST",
-            f"{model.base_url}/chat/completions",
+            f"{model.url}/chat/completions",
             json=body,
-            headers={"Authorization": f"Bearer {model.key.strip()}"},
+            headers={"Authorization": f"Bearer {model.key}"},
         ) as response,
     ):
         response.raise_for_status()
@@ -142,14 +83,14 @@ async def stream(
 ) -> AsyncIterator[str | Reply]:
     """Yield text as it arrives, then one Reply. Falls back only if nothing was shown yet."""
     problem = "no model configured"
-    for model in models():
-        if not model.key:
-            continue
+    router, tried, began = get_router(), set(), time.monotonic()
+    while time.monotonic() - began < GIVE_UP_SECONDS and (model := router.choose(tried)):
+        tried.add(model)
         reply = Reply(model=model.name)
-        thinking = get_settings().llm_thinking or (model.thinks_with_tools and bool(tools))
+        thinking = model.thinks and bool(tools)
         body = {
             "model": model.name,
-            "messages": _for_provider(messages, model.base_url),
+            "messages": _for_provider(messages, model),
             "temperature": temperature,
             "max_tokens": 2048,
             "stream": True,
@@ -158,11 +99,11 @@ async def stream(
         if tools:
             body |= {"tools": tools, "tool_choice": "required" if must_call else "auto"}
         if not thinking:
-            # The main model decides as well without it, and answers in about 1 second, not 7.
-            body |= _thinking_off(model.base_url)
+            # The best model decides as well without it, and answers in about 1 second, not 7.
+            body |= model.options
         try:
-            limiter = _limiters.setdefault(model.base_url, _Limiter(model.per_minute))
-            reply.queued = await limiter.wait()
+            reply.queued = router.start(model)
+            await asyncio.sleep(reply.queued)
             async for line in _post(model, body, SLOW if thinking else QUICK):
                 if not line.startswith("data:") or line[5:].strip() == "[DONE]":
                     continue
@@ -178,15 +119,17 @@ async def stream(
                         reply.text += text
                         yield text
             if reply.text.strip() or reply.tool_calls:
-                _failed_at.pop(model, None)
+                router.worked(model)
                 yield reply
                 return
             problem = f"{model.name}: empty reply"
+            router.failed(model)
         except (httpx2.HTTPError, json.JSONDecodeError) as error:
-            status = getattr(getattr(error, "response", None), "status_code", "")
+            response = error.response if isinstance(error, httpx2.HTTPStatusError) else None
+            status = response.status_code if response is not None else ""
             problem = f"{model.name}: {type(error).__name__} {status}".strip()
+            router.failed(model, response)
             if reply.text:
                 raise LLMError(problem) from error
-        _failed_at[model] = time.monotonic()
         log.warning("LLM attempt failed: %s", problem)
     raise LLMError(problem)

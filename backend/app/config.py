@@ -1,20 +1,73 @@
 """All runtime settings, read from the environment or backend/.env. .env.example explains each one."""
 
+import json
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 from urllib.parse import urlsplit
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 
 
+class Provider(BaseModel):
+    """One place that hosts models. Set in .env as LLM__<NAME>__KEY, LLM__<NAME>__URL and so on."""
+
+    model_config = ConfigDict(hide_input_in_errors=True, extra="forbid")
+
+    url: str = ""
+    key: str = Field("", repr=False)
+    per_minute: int = Field(10, ge=1)
+    per_day: int = Field(0, ge=0)  # 0 means no daily limit
+    per_model: bool = False  # True if each model has its own limit, not the whole account
+    options: dict[str, Any] = {}  # sent with each request; mostly the provider's switch for hidden reasoning
+
+    @field_validator("options", mode="before")
+    @classmethod
+    def _from_text(cls, options: Any) -> Any:
+        return json.loads(options) if isinstance(options, str) else options
+
+    @field_validator("url")
+    @classmethod
+    def _no_slash_at_the_end(cls, url: str) -> str:
+        return url.rstrip("/")
+
+
+# Free limits read on 26 Dec 2026. Ours stay a little lower.
+KNOWN_PROVIDERS: dict[str, dict] = {
+    "nvidia": {
+        "url": "https://integrate.api.nvidia.com/v1",
+        "per_minute": 30,  # a burst can add 5 more, and the free tier stops at about 40
+        "options": {"chat_template_kwargs": {"enable_thinking": False}},
+    },
+    "gemini": {
+        "url": "https://generativelanguage.googleapis.com/v1beta/openai",
+        "per_minute": 10, "per_day": 450, "per_model": True,
+        "options": {"reasoning_effort": "low"},  # newer Gemini models cannot turn it off completely
+    },
+    "groq": {
+        "url": "https://api.groq.com/openai/v1",
+        "per_minute": 3, "per_day": 100, "per_model": True,  # 8,000 tokens a minute is about 3 requests
+        "options": {"reasoning_effort": "low"},
+    },
+    "cloudflare": {  # its url contains your account id, so it has no default
+        "per_minute": 60, "per_day": 600,
+        "options": {"chat_template_kwargs": {"enable_thinking": False}},
+    },
+    "sarvam": {
+        "url": "https://api.sarvam.ai/v1",
+        "per_minute": 50,
+        "options": {"reasoning_effort": None},
+    },
+}  # fmt: skip
+
+
 class Settings(BaseSettings):
     # Errors never show values: a missing setting must not print a key to the log.
     model_config = SettingsConfigDict(
-        hide_input_in_errors=True, env_file=BACKEND_DIR / ".env", extra="ignore"
+        hide_input_in_errors=True, env_file=BACKEND_DIR / ".env", extra="ignore", env_nested_delimiter="__"
     )
 
     database_url: str
@@ -47,20 +100,24 @@ class Settings(BaseSettings):
     high_value_threshold: int = 2000
 
     # --- models: any OpenAI-compatible provider ---
-    llm_base_url: str = "https://integrate.api.nvidia.com/v1"
-    llm_api_key: str = ""
-    llm_model: str = "nvidia/nemotron-3.5-super-vl-120b-a12b"
-    # Steady rate. A burst can add 5 more in the first minute, and NVIDIA's free tier stops at about 40.
-    llm_requests_per_minute: int = Field(30, ge=1)
-    # A second model at the same provider.
-    llm_fallback_model: str = "nvidia/nemotron-3.5-lightning-30b-a3b"
-    # Another provider, for when the first one is down. Used only if it has a key.
-    llm_backup_base_url: str = "https://generativelanguage.googleapis.com/v1beta/openai"
-    llm_backup_api_key: str = ""
-    llm_backup_model: str = "gemini-3.5-flash-lite"
-    llm_backup_requests_per_minute: int = Field(10, ge=1)
-    # Hidden reasoning before each reply. Off by default: our code makes the careful choices.
+    llm: dict[str, Provider] = {}
+    # Best first. "provider:model", under LLM_MODELS__1, LLM_MODELS__2 and so on.
+    llm_models: dict[int, str] = {
+        1: "nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b",
+        2: "gemini:gemini-3.5-flash-lite",
+        3: "nvidia:nvidia/nemotron-3.5-lightning-30b-a3b",
+    }
+    # These choose the wrong tool without hidden reasoning, so they keep it. Comma-separated.
+    llm_thinking_models: str = "nvidia/nemotron-3.5-lightning-30b-a3b"
+    # Hidden reasoning for every model. Off by default: our code makes the careful choices.
     llm_thinking: bool = False
+
+    @field_validator("llm", mode="before")
+    @classmethod
+    def _fill_in_known_providers(cls, given: dict) -> dict:
+        """A known provider needs only a key. A new one needs a url and a key."""
+        given = {k.lower(): {f: v for f, v in p.items() if v != ""} for k, p in given.items()}
+        return {k: KNOWN_PROVIDERS.get(k, {}) | given.get(k, {}) for k in KNOWN_PROVIDERS | given}
 
     @field_validator("jwt_secret")
     @classmethod
@@ -74,7 +131,7 @@ class Settings(BaseSettings):
     def _path(cls, path: str) -> str:
         return "/" + path.strip("/")
 
-    @field_validator("public_base_url", "llm_base_url", "llm_backup_base_url")
+    @field_validator("public_base_url")
     @classmethod
     def _no_slash_at_the_end(cls, url: str) -> str:
         return url.rstrip("/")
@@ -90,6 +147,25 @@ class Settings(BaseSettings):
         if self.api_prefix == self.mcp_path:
             raise ValueError("API_PREFIX and MCP_PATH must be different")
         return self
+
+    @model_validator(mode="after")
+    def _models_have_a_provider(self) -> "Settings":
+        for provider, model in self.ranked_models:
+            if provider not in self.llm or not model:
+                raise ValueError(f"LLM_MODELS needs provider:model, and '{provider}' is not a known provider")
+            if self.llm[provider].key and not self.llm[provider].url:
+                raise ValueError(f"LLM__{provider.upper()}__URL is missing")
+        return self
+
+    @property
+    def ranked_models(self) -> list[tuple[str, str]]:
+        """(provider, model), best first."""
+        listed = [text.strip() for _, text in sorted(self.llm_models.items()) if text.strip()]
+        return [(p.strip().lower(), m.strip()) for p, _, m in (text.partition(":") for text in listed)]
+
+    @property
+    def thinking_models(self) -> set[str]:
+        return {name.strip() for name in self.llm_thinking_models.split(",")}
 
     @property
     def allowed_origins(self) -> list[str]:

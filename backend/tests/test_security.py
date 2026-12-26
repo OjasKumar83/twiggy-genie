@@ -1,7 +1,5 @@
 """What must hold for every endpoint, whoever calls it."""
 
-import asyncio
-import json
 import uuid
 from datetime import timedelta
 
@@ -9,7 +7,6 @@ import httpx2
 import jwt
 import pytest
 
-from app.agent import llm
 from app.api.rate_limit import Window
 from app.config import Settings
 from app.db.models import utcnow
@@ -206,62 +203,3 @@ def test_paths_come_from_the_settings(monkeypatch):
         monkeypatch.undo()
         get_settings.cache_clear()
     assert "/v2/cart" in paths and not any(p.startswith("/api") for p in paths)
-
-
-# --- models ---
-
-
-@pytest.fixture
-def providers(monkeypatch):
-    """Three made-up models. `down` lists those that fail; `asked` records every request."""
-    down, asked = set(), []
-    settings = Settings(**GOOD, llm_api_key="a", llm_backup_api_key="b", llm_requests_per_minute=6000)
-    monkeypatch.setattr(llm, "get_settings", lambda: settings)
-    monkeypatch.setattr(llm, "_failed_at", {})
-    monkeypatch.setattr(llm, "_limiters", {})
-
-    async def post(model, body, timeout):
-        asked.append((model.name, body))
-        if model.name in down:
-            raise httpx2.ConnectError("down")
-        yield 'data: {"choices":[{"delta":{"content":"hi"}}]}'
-        yield 'data: {"choices":[],"usage":{"prompt_tokens":5,"completion_tokens":1}}'
-        yield "data: [DONE]"
-
-    monkeypatch.setattr(llm, "_post", post)
-
-    def ask(messages=()):
-        async def run():
-            return [part async for part in llm.stream(list(messages), [])][-1]
-
-        return asyncio.run(run())
-
-    return settings, down, asked, ask
-
-
-def test_the_next_provider_answers_and_the_failed_one_rests(providers):
-    settings, down, asked, ask = providers
-    assert ask().model == settings.llm_model
-    down.add(settings.llm_model)
-    assert ask().model == settings.llm_backup_model
-    asked.clear()
-    assert ask().model == settings.llm_backup_model
-    assert [name for name, _ in asked] == [settings.llm_backup_model]  # no waiting for the one that is down
-    down.add(settings.llm_backup_model)
-    assert ask().model == settings.llm_fallback_model
-    down.add(settings.llm_fallback_model)
-    with pytest.raises(llm.LLMError):
-        ask()
-
-
-def test_each_provider_gets_only_what_it_understands(providers):
-    settings, down, asked, ask = providers
-    call = {"id": "1", "type": "function", "function": {"name": "undo", "arguments": "{}"}}
-    talk = [{"role": "assistant", "content": "", "tool_calls": [call | {"extra_content": {"x": 1}}]}]
-    ask(talk)
-    down.add(settings.llm_model)
-    ask([{"role": "assistant", "content": "", "tool_calls": [call]}])
-    nvidia, gemini = asked[0][1], asked[-1][1]
-    assert "chat_template_kwargs" in nvidia and "extra_content" not in json.dumps(nvidia)
-    assert "reasoning_effort" in gemini and "chat_template_kwargs" not in gemini
-    assert "thought_signature" in json.dumps(gemini)
