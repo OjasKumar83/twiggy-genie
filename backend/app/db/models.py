@@ -111,6 +111,14 @@ class Confirmation(Base):
     used_at: Mapped[datetime | None]
 
 
+class ChatState(Base):
+    """Genie's memory of one user's conversation. See app/agent/memory.py for its shape."""
+
+    __tablename__ = "chat_states"
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    data: Mapped[dict]
+
+
 class Order(Base):
     __tablename__ = "orders"
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)

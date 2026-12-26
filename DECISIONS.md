@@ -37,3 +37,19 @@ Why Twiggy Genie works the way it does. Newest decisions go at the bottom of eac
 - **When nothing matches exactly, search returns the closest dishes and says so**, so the agent can be honest.
 - **The text "None" is read as "not given"**, because some models write it for filters they do not need.
 - **The usual budget is not a hard limit.** Going over it asks twice. Only a limit stated in the chat blocks.
+
+## Genie
+- **The model has no `place_order` tool.** When a bill is on screen and the user's very next message is a clear
+  yes, `agent/gate.py` decides and our code places the order. "Yes, but make it three" is a change, not a yes.
+- **Yes is matched against a short list of words, not judged by a model**, so it is predictable and testable.
+  "do" counts only inside phrases such as "kar do", because in Hindi it also means two.
+- **Genie is a real MCP client** of our own `/mcp`, so it gets no shortcut around the rules.
+- **Checks the model cannot skip:** it can add only dishes a tool has shown it, a limit such as "under 300" is
+  applied to the bill even if it forgets, allergies mentioned only in the chat are enforced, and another
+  restaurant's cart is never emptied without asking. If it forgets the bill, the app shows it.
+- **False claims are corrected.** In testing the model once said "Order confirmed!" when nothing was placed.
+  The code now adds "nothing is ordered yet".
+- **Model: Nemotron 3.5 Super, with Lightning as fallback.** Of nine NVIDIA-hosted candidates, only these two
+  answered on our account.
+- **Hidden reasoning stays on.** Turning it off was faster, but in a test it swapped a level 2 dish for a level
+  3 one and called it milder.

@@ -57,6 +57,7 @@ class CartLine(BaseModel):
     unit_price: int
     quantity: int
     line_total: int
+    spice_level: int | None = None
 
 
 class CartOut(BaseModel):

@@ -36,6 +36,7 @@ def to_out(cart: Cart) -> CartOut:
             unit_price=i.dish.price,
             quantity=i.quantity,
             line_total=i.dish.price * i.quantity,
+            spice_level=i.dish.spice_level,
         )
         for i in cart.items
     ]

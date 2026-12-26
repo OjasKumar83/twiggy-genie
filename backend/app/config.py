@@ -18,9 +18,19 @@ class Settings(BaseSettings):
     confirmation_ttl_seconds: int = 600
     high_value_threshold: int = 2000
 
-    llm_base_url: str = "https://openrouter.ai/api/v1"
+    # Where Genie reaches our own MCP server. Empty means public_base_url + /mcp.
+    mcp_internal_url: str = ""
+
+    # Any OpenAI-compatible provider. The fallback may be another model or another provider.
+    llm_base_url: str = "https://integrate.api.nvidia.com/v1"
     llm_api_key: str = ""
-    llm_model: str = ""
+    llm_model: str = "nvidia/nemotron-3.5-super-vl-120b-a12b"
+    llm_fallback_model: str = "nvidia/nemotron-3.5-lightning-30b-a3b"
+    llm_fallback_base_url: str = ""
+    llm_fallback_api_key: str = ""
+    llm_requests_per_minute: int = 35
+    # Hidden reasoning before each reply. Off is faster; models served by NVIDIA accept the switch.
+    llm_thinking: bool = True
 
 
 @lru_cache
