@@ -76,7 +76,27 @@ These are code, not prompt instructions:
 `python -m evals.run_intents` runs all 40 sample intents through the real app and scores them from the raw
 dataset, without using a model as the judge.
 
-_Not run yet._
+| 26 Dec 2026, Nemotron 3.5 Super | Result |
+| --- | --- |
+| Task success | **40 of 40** |
+| Diet, allergy, budget or confirmation violations | **0** |
+| Average tool calls per conversation | 3.6 |
+| First reply, median and 95th percentile | 2.3 s and 5.1 s |
+| Average tokens per conversation | 4,253 in, 111 out |
+| Cost per conversation | $0 paid (free tier), $0.0007 at list price |
+
+A conversation runs from the request to the placed order, or to an honest "not possible". Every dish card is
+checked too, not only what ends up in the cart. Full transcripts are in
+[intents.json](backend/evals/results/intents.json).
+
+**How to read this:**
+
+- The 40 intents use 13 different sentences with different profiles, so this is a small test.
+- Three conversations ran at once and queued for our own request limit. The times above leave that queue out. With
+  it, the median was 10.7 s.
+- **The first full run passed 39.** In Pune, which has no paneer biryani, Genie showed the closest paneer dishes. The
+  user then said "yes, get 10 of the closest paneer dish you have", and it showed the same cards again. Now, once
+  the closest dishes are on screen, asking for one adds it and shows the bill. A test covers this.
 
 ## Run it locally
 
