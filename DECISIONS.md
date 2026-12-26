@@ -5,11 +5,14 @@ Why Twiggy Genie works the way it does. Newest decisions go at the bottom of eac
 ## Safety
 - **The confirmation id lives in code.** A prompt can be talked out of a rule; a database row cannot. Each id
   authorises one exact cart, price and address, for one user, once, for 10 minutes. Any change voids it.
-- **Orders above ₹2,000 or above the user's budget ask twice.** The first `place_order` places nothing and
-  returns a new id. The contract still needs only a confirmation id.
+- **Orders above ₹2,000 ask twice.** The first `place_order` places nothing and returns a new id. Going over
+  the user's usual budget is a warning on the bill, not a second question. The contract still needs only a confirmation id.
 - **Injected text is removed by construction, not detection.** Eight restaurant descriptions contain prompt
   injections. No tool returns a description: summaries are built from cuisine, city and rating. No tool
   accepts a delivery address either.
+- **Placing an order voids every older bill.** An audit found that an unused id from before an order could
+  order the same food again.
+- **Wrong passwords are limited** to 8 per account from one address in 15 minutes.
 - **Rules run at add, preview and place.** The profile or a restaurant's status can change in between.
 - **Allergens the dataset does not label (for example fish)** are matched against dish names, with a warning
   that this cannot be guaranteed.
@@ -20,7 +23,8 @@ Why Twiggy Genie works the way it does. Newest decisions go at the bottom of eac
 - **One domain layer** is shared by the REST API and the MCP server, so neither can skip a rule.
 - **No delivery fee or tax**, so "under ₹300" means exactly that.
 - **Only `is_open` decides whether a restaurant takes orders**, as the dataset README says. Hours are shown.
-- **ETA** = slowest dish's prep time + straight-line distance x 1.3 at 25 km/h.
+- **ETA** = slowest dish's prep time + straight-line distance x 1.3 at 25 km/h, measured from the area named in
+  the address. We match areas ourselves, so a home address is never sent to a map service.
 - **Order status is calculated from the time since placing**, not advanced by a background worker, so a
   restart cannot leave an order stuck.
 - **Another city's dish can be added to a cart but not previewed**, since it cannot be delivered.
@@ -40,7 +44,7 @@ Why Twiggy Genie works the way it does. Newest decisions go at the bottom of eac
   Words such as spicy, veg, jain, "under 300" and "no peanuts" now become filters. The same request takes one search.
 - **When nothing matches exactly, search returns the closest dishes and says so**, so the agent can be honest.
 - **The text "None" is read as "not given"**, because some models write it for filters they do not need.
-- **The usual budget is not a hard limit.** Going over it asks twice. Only a limit stated in the chat blocks.
+- **The usual budget is not a hard limit.** Going over it shows a warning. Only a limit stated in the chat blocks.
 
 ## Genie
 - **The model has no `place_order` tool.** When a bill is on screen and the user's very next message is a clear

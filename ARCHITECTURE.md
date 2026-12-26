@@ -52,7 +52,7 @@ sequenceDiagram
 
 - **The confirmation** is a database row holding a fingerprint of the cart, price and address. Any change makes
   it useless. One atomic update marks it used, so two simultaneous requests cannot both place the order.
-- **A second yes** is needed above ₹2,000 or the user's budget. The first `place_order` returns a new id
+- **A second yes** is needed above ₹2,000. The first `place_order` returns a new id
   and places nothing.
 - **"Yes" counts only straight after a bill.** "Yes, but make it three" is a change, so it goes to the model.
 

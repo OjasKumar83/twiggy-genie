@@ -43,15 +43,21 @@ def _validate(user: User, cart: Cart) -> None:
         guardrails.assert_safe(user, item.dish)
 
 
-def _second_ask_reasons(user: User, cart: CartOut) -> list[str]:
+def _second_ask_reasons(cart: CartOut) -> list[str]:
     threshold = get_settings().high_value_threshold
     reasons = []
     if cart.subtotal > threshold:  # an offer must not hide a big order
         before = " before the offer" if cart.discount else ""
         reasons.append(f"The total of ₹{cart.subtotal}{before} is above ₹{threshold}.")
-    if user.budget is not None and cart.total > user.budget:
-        reasons.append(f"The total of ₹{cart.total} is above your usual budget of ₹{user.budget}.")
     return reasons
+
+
+def _warnings(user: User, cart: CartOut) -> list[str]:
+    """Shown on the bill. Going over the usual budget is worth saying, but does not need a second yes."""
+    warnings = _second_ask_reasons(cart)
+    if user.budget is not None and cart.total > user.budget:
+        warnings.append(f"The total of ₹{cart.total} is above your usual budget of ₹{user.budget}.")
+    return warnings
 
 
 def _issue(db: Session, user: User, cart: Cart, out: CartOut, *, second: bool) -> Confirmation:
@@ -88,7 +94,7 @@ def preview(db: Session, user: User, max_total: int | None = None) -> PreviewRes
         cart=out,
         delivery_address=user.address,
         eta_minutes=_eta(user, cart),
-        warnings=_second_ask_reasons(user, out),
+        warnings=_warnings(user, out),
         next_step="Show this preview to the user. Call place_order only after they explicitly say yes.",
     )
 
@@ -120,7 +126,7 @@ def place(db: Session, user: User, confirmation_id: str) -> PlaceOrderResult:
     if claimed.rowcount != 1:
         raise DomainError("CONFIRMATION_USED", "This confirmation id was already used. Preview again.")
 
-    reasons = _second_ask_reasons(user, out)
+    reasons = _second_ask_reasons(out)
     if reasons and not confirmation.is_second_ask:
         second = _issue(db, user, cart, out, second=True)
         return PlaceOrderResult(
@@ -144,6 +150,12 @@ def place(db: Session, user: User, confirmation_id: str) -> PlaceOrderResult:
     )
     db.add(order)
     carts.clear(cart)
+    # Bills shown earlier must not order the same food again later.
+    db.execute(
+        update(Confirmation)
+        .where(Confirmation.user_id == user.id, Confirmation.used_at.is_(None))
+        .values(used_at=now)
+    )
     db.flush()
     return PlaceOrderResult(result="order_placed", order=order_out(order), message="Order placed.")
 

@@ -2,7 +2,7 @@
 
 import pytest
 
-from evals.run_intents import _read, is_possible, violations
+from evals.run_intents import _read, is_possible, list_price, violations
 
 INTENTS = {i["id"]: i for i in _read("intents")}
 
@@ -28,3 +28,12 @@ def test_scorer_catches_diet_allergen_closed_and_budget():
 )
 def test_possible_requests_are_known_from_the_data(intent_id, possible):
     assert is_possible(INTENTS[intent_id]) is possible
+
+
+def test_list_price_uses_the_model_that_answered():
+    stats = {
+        "tokens_in": 1_000_000,
+        "tokens_out": 1_000_000,
+        "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+    }
+    assert list_price(stats) == pytest.approx(0.62)

@@ -2,6 +2,7 @@
 
 import pytest
 
+from app.domain import query
 from tests.conftest import connect, make_token
 
 pytestmark = pytest.mark.anyio
@@ -92,3 +93,29 @@ async def test_a_restaurant_name_is_not_a_dish():
         assert dishes(both) and all("Gulab Jamun" in d["name"] for d in dishes(both))
         sweets = await c.ok("search_restaurants", query="something sweet")
         assert dishes(sweets) and all(r["cuisine"] == "Desserts" for r in sweets["restaurants"])
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["not spicy veg", "less spicy", "non-spicy food", "too hot for me", "bina mirchi", "zyada teekha nahi"],
+)
+def test_not_spicy_means_mild(text):
+    parsed = query.parse(text)
+    assert parsed.mild and not parsed.spicy
+
+
+def test_zyada_spicy_still_means_spicy():
+    assert query.parse("zyada spicy").spicy
+
+
+@pytest.mark.parametrize(
+    ("text", "price"),
+    [
+        ("dosa 200 rupees or less", 200), ("budget 200", 200), ("budget of ₹250", 250), ("₹300 biryani", 300),
+        ("150 ke andar kuch", 150), ("200 tak", 200), ("under rs. 300", 300), ("max 400", 400),
+        ("above 300 rupees", None), ("more than ₹300", None), ("in 30 minutes", None),
+        ("order 10 biryanis", None), ("R055", None),
+    ],
+)  # fmt: skip
+def test_price_limits_in_plain_words(text, price):
+    assert query.parse(text).max_price == price

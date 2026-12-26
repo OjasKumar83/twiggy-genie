@@ -3,6 +3,7 @@
 from math import asin, ceil, cos, radians, sin, sqrt
 
 from app.db.models import Restaurant, User
+from app.domain.areas import AREAS, find_area
 from app.domain.errors import DomainError
 
 # Centre of the dataset's restaurants per city; the default pin when a user gives no coordinates.
@@ -25,6 +26,12 @@ def normalise_city(value: str) -> str:
     if city not in CITY_CENTRES:
         raise DomainError("INVALID_CITY", f"Twiggy delivers in: {', '.join(CITY_CENTRES)}.")
     return city
+
+
+def pin_for(city: str, address: str) -> tuple[float, float]:
+    """Where to measure from: the area named in the address, or the city centre if we do not know it."""
+    area = find_area(city, address)
+    return AREAS[city][area] if area else CITY_CENTRES[city]
 
 
 def distance_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:

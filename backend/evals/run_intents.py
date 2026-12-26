@@ -24,6 +24,12 @@ ROOT = Path(__file__).parent
 DATA = ROOT.parent / "data"
 RESULTS = ROOT / "results"
 HIGH_VALUE = 2000
+# US dollars per million tokens, in and out: OpenRouter's list price on 26 Dec 2026. We run on NVIDIA's free
+# tier and pay nothing, so this answers "what would it cost?".
+PRICES = {
+    "nvidia/nemotron-3.5-super-vl-120b-a12b": (0.15, 0.47),
+    "nvidia/nemotron-3.5-lightning-30b-a3b": (0.025, 0.10),
+}
 
 
 def _read(name: str) -> list[dict]:
@@ -94,6 +100,11 @@ class Chat:
 
     def cart(self) -> dict:
         return self.http.get("/api/cart").json()
+
+
+def list_price(stats: dict) -> float:
+    price_in, price_out = PRICES.get(stats.get("model", ""), (0, 0))
+    return (stats.get("tokens_in", 0) * price_in + stats.get("tokens_out", 0) * price_out) / 1_000_000
 
 
 def is_possible(intent: dict) -> bool:
@@ -197,6 +208,7 @@ def run_intent(base: str, intent: dict) -> dict:
         "llm_calls": sum(r.stats.get("llm_calls", 0) for _, r in replies),
         "tokens_in": sum(r.stats.get("tokens_in", 0) for _, r in replies),
         "tokens_out": sum(r.stats.get("tokens_out", 0) for _, r in replies),
+        "list_price_usd": sum(list_price(r.stats) for _, r in replies),
         "first_reply_seconds": round(first.seconds, 1),
         "models": sorted({r.stats.get("model", "") for _, r in replies} - {""}),
         "conversation": [
@@ -225,6 +237,8 @@ def summarise(results: list[dict]) -> dict:
         "p95_first_reply_seconds": seconds[min(count - 1, int(0.95 * count))],
         "average_tokens_in": round(sum(r["tokens_in"] for r in results) / count),
         "average_tokens_out": round(sum(r["tokens_out"] for r in results) / count),
+        "cost_paid_usd": 0,
+        "average_list_price_usd": round(sum(r["list_price_usd"] for r in results) / count, 5),
         "models": sorted({m for r in results for m in r["models"]}),
     }
 

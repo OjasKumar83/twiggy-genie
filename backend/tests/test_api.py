@@ -229,8 +229,8 @@ def test_profile_updates_and_city_change(new_user):
     assert (moved["city"], moved["address"]) == ("Mumbai", "City Centre, Mumbai")
     assert pin(before["email"]) != start
 
-    back = client.patch("/api/auth/me", json={"city": "Bengaluru", "address": "4 Church Street"}).json()
-    assert back["address"] == "4 Church Street" and pin(before["email"]) == start
+    back = client.patch("/api/auth/me", json={"city": "Bengaluru", "address": "9 MG Road"}).json()
+    assert back["address"] == "9 MG Road" and pin(before["email"]) == start
 
     assert client.patch("/api/auth/me", json={"budget": None}).json()["budget"] is None
     # A refused update changes nothing, not even the valid fields sent with it.
@@ -418,3 +418,29 @@ def test_events_follow_the_order_to_delivery(new_user):
     with client.stream("GET", f"/api/orders/{order_id}/events") as response:
         again = [line for line in response.iter_lines() if line.startswith("data: ")]
     assert len(again) == 1  # already delivered: one event, then the end
+
+
+def test_delivery_time_follows_the_address(new_user):
+    def minutes(client):
+        return client.get("/api/restaurants/R001/menu").json()["dishes"][0]["eta_minutes"]
+
+    near = new_user(address="Flat 2, Koramangala 5th Block, Bengaluru")
+    far = new_user(address="Tower 3, Whitefield")
+    assert minutes(far) > minutes(near)
+    before = minutes(far)
+    far.patch("/api/auth/me", json={"address": "14, J.P. Nagar 2nd Phase"}).raise_for_status()
+    assert minutes(far) < before
+    far.patch("/api/auth/me", json={"city": "Pune", "address": "Baner Road"}).raise_for_status()
+    assert "Baner" in near.get("/api/auth/areas").json()["Pune"]
+
+
+def test_password_guessing_is_stopped_without_locking_out_others(new_user):
+    email = new_user().get("/api/auth/me").json()["email"]
+    with new_client() as client:
+        wrong = [client.post("/api/auth/login", json={"email": email, "password": "nope"}) for _ in range(9)]
+        assert [r.status_code for r in wrong] == [401] * 8 + [429]
+        right = {"email": email, "password": PASSWORD}
+        assert client.post("/api/auth/login", json=right).status_code == 429  # even the right one must wait
+    other = new_user().get("/api/auth/me").json()["email"]
+    with new_client() as client:
+        assert client.post("/api/auth/login", json={"email": other, "password": PASSWORD}).status_code == 200

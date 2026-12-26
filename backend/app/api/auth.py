@@ -3,14 +3,16 @@
 from datetime import timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Response
+from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from sqlalchemy.exc import IntegrityError
 
+from app.api import login_guard
 from app.api.deps import SESSION_COOKIE, CurrentUser, Db
 from app.config import get_settings
 from app.db.models import User
 from app.domain import accounts
+from app.domain.areas import AREAS
 from app.domain.errors import DomainError
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -96,8 +98,22 @@ def signup(body: SignupIn, response: Response, db: Db) -> UserOut:
 
 
 @router.post("/login")
-def login(body: LoginIn, response: Response, db: Db) -> UserOut:
-    return _sign_in(response, accounts.authenticate(db, body.email, body.password))
+def login(body: LoginIn, request: Request, response: Response, db: Db) -> UserOut:
+    ip = request.client.host if request.client else ""
+    login_guard.check(ip, body.email)
+    try:
+        user = accounts.authenticate(db, body.email, body.password)
+    except DomainError:
+        login_guard.failed(ip, body.email)
+        raise
+    login_guard.succeeded(ip, body.email)
+    return _sign_in(response, user)
+
+
+@router.get("/areas")
+def areas() -> dict[str, list[str]]:
+    """The areas we can measure delivery time from, for each city."""
+    return {city: list(names) for city, names in AREAS.items()}
 
 
 @router.post("/logout", status_code=204)

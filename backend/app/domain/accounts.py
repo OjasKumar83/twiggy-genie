@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.db.models import User, utcnow
-from app.domain.delivery import CITY_CENTRES, normalise_city
+from app.domain.delivery import normalise_city, pin_for
 from app.domain.errors import DomainError
 from app.domain.guardrails import normalise_allergens, normalise_diet
 
@@ -37,7 +37,8 @@ def create_user(
     email = email.strip().lower() if email else None
     if email and db.scalar(select(User.id).where(User.email == email)):
         raise DomainError("EMAIL_TAKEN", "An account with this email already exists.")
-    lat, lng = CITY_CENTRES[city]
+    address = address or f"City Centre, {city}"
+    lat, lng = pin_for(city, address)
     user = User(
         name=name,
         email=email,
@@ -46,7 +47,7 @@ def create_user(
         allergens=normalise_allergens(allergens),
         budget=budget,
         city=city,
-        address=address or f"City Centre, {city}",
+        address=address,
         lat=lat,
         lng=lng,
     )
@@ -112,12 +113,11 @@ def update_profile(
     if allergens is not None:
         user.allergens = normalise_allergens(allergens)
     if city is not None and (city := normalise_city(city)) != user.city:
-        # The old address and pin belong to the old city.
         user.city = city
-        user.lat, user.lng = CITY_CENTRES[city]
-        user.address = f"City Centre, {city}"
+        address = address or f"City Centre, {city}"  # the old address belongs to the old city
     if address:
         user.address = address
+        user.lat, user.lng = pin_for(user.city, address)
     if budget is not ...:
         user.budget = budget
     db.flush()

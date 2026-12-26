@@ -65,8 +65,27 @@ async def test_changing_the_cart_invalidates_the_id():
         await c.fails("place_order", "CART_CHANGED", confirmation_id=cid)
 
 
-@pytest.mark.parametrize(("budget", "quantity"), [(None, 6), (300, 1)])
-async def test_large_or_over_budget_orders_ask_twice(budget, quantity):
+async def test_over_budget_is_warned_about_but_needs_one_yes():
+    async with connect(make_token(budget=300)) as c:
+        await c.ok("add_to_cart", dish_id="D0001")
+        bill = await c.ok("preview_order")
+        assert "above your usual budget of ₹300" in bill["warnings"][0]
+        placed = await c.ok("place_order", confirmation_id=bill["confirmation_id"])
+        assert placed["result"] == "order_placed"
+
+
+async def test_a_bill_from_before_an_order_cannot_order_again():
+    async with connect(make_token()) as c:
+        await c.ok("add_to_cart", dish_id="D0001")
+        old = (await c.ok("preview_order"))["confirmation_id"]
+        new = (await c.ok("preview_order"))["confirmation_id"]
+        await c.ok("place_order", confirmation_id=new)
+        await c.ok("add_to_cart", dish_id="D0001")  # the same cart again
+        await c.fails("place_order", "CONFIRMATION_USED", confirmation_id=old)
+
+
+@pytest.mark.parametrize(("budget", "quantity"), [(None, 6), (300, 6)])
+async def test_large_orders_ask_twice(budget, quantity):
     async with connect(make_token(budget=budget)) as c:
         await c.ok("add_to_cart", dish_id="D0001", quantity=quantity)
         preview = await c.ok("preview_order")

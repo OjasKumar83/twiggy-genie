@@ -59,7 +59,7 @@ Signed-in users can also create and revoke a token on their profile page.
 | `get_menu` | Lists the dishes at one restaurant that are safe for this user |
 | `add_to_cart`, `update_cart_item`, `view_cart` | Change or show the cart |
 | `preview_order` | Checks everything and returns a `confirmation_id`, valid for 10 minutes |
-| `place_order` | Needs that `confirmation_id`. Asks a second time above ₹2,000 or above the user's budget |
+| `place_order` | Needs that `confirmation_id`. Asks a second time above ₹2,000 |
 | `track_order`, `cancel_order` | Follow an order, or cancel it before the kitchen starts |
 
 ## What keeps an order safe

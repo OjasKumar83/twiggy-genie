@@ -21,8 +21,23 @@ _FILLER = set(
     "delivered people person one two three four five six seven eight nine ten "
     "kuch khana chahiye mangwa do bhai ka ki ke mujhe acha".split()
 )
+_RUPEES = r"(?:₹|\brs\.?|\binr)"
 _PRICE = re.compile(
-    r"\b(?:under|below|within|upto|up to|less than|max)\s*(?:₹|rs\.?|inr)?\s*(\d{2,5})\b(?!\s*min)"
+    # "under 300", "budget of 300", "max ₹300"
+    rf"\b(?:under|below|within|upto|up to|less than|not more than|max|maximum|budget(?: is| of)?)"
+    rf"\s*{_RUPEES}?\s*"
+    r"(\d{2,5})\b(?!\s*min)"
+    # "300 or less", "300 rupees max", "300 ke andar", "300 tak"
+    r"|(\d{2,5})\s*(?:rupees?|rs\.?|inr|/-)?\s*"
+    r"(?:or less|or under|max|maximum|ke andar|ke under|se kam|tak)\b"
+    # "₹300" or "300 rupees" on its own, unless it is a lower limit
+    rf"|(?<!above )(?<!over )(?<!than )(?:{_RUPEES}\s*(\d{{2,5}})\b|\b(\d{{2,5}})\s*(?:rupees?|rs)\b)"
+)
+# "not spicy", "less spicy", "too hot for me", "bina mirchi" all ask for mild food.
+_NOT_SPICY = re.compile(
+    r"\b(?:not|non|less|no|low|without|too|kam|bina)[\s-]+(?:too |very |so |that |much )*"
+    r"(?:spicy|spice|spices|hot|teekha|tikha|teekhi|mirchi)\b"
+    r"|\b(?:zyada |bahut )?(?:spicy|teekha|tikha|teekhi)\s+(?:nahi|mat)\b"
 )
 _MINUTES = re.compile(r"\b(?:in|within|under)?\s*(\d{1,3})\s*(?:min|mins|minutes)\b")
 _SERVES = re.compile(r"\bfor\s+\d+\b")  # "for 2" is a head count, not part of a name
@@ -72,8 +87,11 @@ def parse(text: str | None) -> ParsedQuery:
         result.max_eta_minutes = int(found[1])
         rest = _MINUTES.sub(" ", rest)
     if found := _PRICE.search(rest):
-        result.max_price = int(found[1])
+        result.max_price = int(next(filter(None, found.groups())))
         rest = _PRICE.sub(" ", rest)
+    if _NOT_SPICY.search(rest):
+        result.mild = True
+        rest = _NOT_SPICY.sub(" ", rest)
     rest = _SERVES.sub(" ", rest)
     result.avoid = normalise_allergens([a or b for a, b in _AVOID.findall(rest)])
     rest = _AVOID.sub(" ", rest)
