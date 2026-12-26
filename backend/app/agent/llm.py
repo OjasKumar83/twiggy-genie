@@ -27,6 +27,7 @@ class Reply:
     tokens_in: int = 0
     tokens_out: int = 0
     model: str = ""
+    queued: float = 0  # seconds spent waiting for our own request limit
 
 
 class _Limiter:
@@ -35,7 +36,7 @@ class _Limiter:
     def __init__(self) -> None:
         self._next = 0.0
 
-    async def wait(self) -> None:
+    async def wait(self) -> float:
         gap = 60 / get_settings().llm_requests_per_minute
         now = time.monotonic()
         # Allow a short burst: a conversation needs several quick calls in a row.
@@ -43,6 +44,7 @@ class _Limiter:
         self._next = max(self._next, now - 5 * gap) + gap
         if start - now > 0:
             await asyncio.sleep(start - now)
+        return start - now
 
 
 _limiter = _Limiter()
@@ -91,7 +93,7 @@ async def stream(
         if not thinking:
             body["chat_template_kwargs"] = {"enable_thinking": False}
         try:
-            await _limiter.wait()
+            reply.queued = await _limiter.wait()
             async with (
                 httpx2.AsyncClient(timeout=SLOW if thinking else QUICK) as http,
                 http.stream(

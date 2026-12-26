@@ -499,6 +499,14 @@ def test_the_same_cards_are_not_shown_twice(model, user):
     assert "options" not in names(say(user, "what do you suggest?"))
 
 
+def test_after_closest_dishes_an_order_is_an_order(model, user):
+    sign_up(user)
+    model.steps = [order("paneer biryani"), "Closest?", order("closest paneer dish", 10), "OK?"]
+    shown = {d["dish_id"] for d in last(say(user, "10 paneer biryanis"), "options")["dishes"]}
+    bill = last(say(user, "yes, get 10 of the closest paneer dish"), "preview")
+    assert [i["quantity"] for i in bill["cart"]["items"]] == [10] and set(cart(user)) <= shown
+
+
 def test_tracking_needs_no_model_for_its_words(model, user):
     sign_up(user)
     model.steps = [order("dosa"), "OK?"]

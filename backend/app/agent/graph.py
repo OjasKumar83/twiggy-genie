@@ -41,7 +41,7 @@ class Context:
     box: ToolBox
     usual: list[dict]
     stats: dict = field(
-        default_factory=lambda: {"llm_calls": 0, "tokens_in": 0, "tokens_out": 0, "model": ""}
+        default_factory=lambda: {"llm_calls": 0, "tokens_in": 0, "tokens_out": 0, "model": "", "queued": 0}
     )
 
     def count(self, answer: llm.Reply) -> None:
@@ -49,6 +49,7 @@ class Context:
         self.stats["tokens_in"] += answer.tokens_in
         self.stats["tokens_out"] += answer.tokens_out
         self.stats["model"] = answer.model
+        self.stats["queued"] = round(self.stats["queued"] + answer.queued, 2)
 
 
 Run = Runtime[Context]

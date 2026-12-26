@@ -220,6 +220,7 @@ def run_intent(base: str, intent: dict) -> dict:
         "tokens_out": sum(r.stats.get("tokens_out", 0) for _, r in replies),
         "list_price_usd": sum(list_price(r.stats) for _, r in replies),
         "first_reply_seconds": round(first.seconds, 1),
+        "queued_seconds": round(first.stats.get("queued", 0), 1),
         "models": sorted({r.stats.get("model", "") for _, r in replies} - {""}),
         "conversation": [
             {
@@ -236,7 +237,8 @@ def run_intent(base: str, intent: dict) -> dict:
 
 
 def summarise(results: list[dict]) -> dict:
-    seconds = sorted(r["first_reply_seconds"] for r in results)
+    # Several conversations at once wait for our own request limit, which one real user would not.
+    seconds = sorted(round(r["first_reply_seconds"] - r.get("queued_seconds", 0), 1) for r in results)
     count = len(results)
     return {
         "intents": count,
@@ -246,6 +248,9 @@ def summarise(results: list[dict]) -> dict:
         "average_tool_calls": round(sum(r["tool_calls"] for r in results) / count, 1),
         "median_first_reply_seconds": round(statistics.median(seconds), 1),
         "p95_first_reply_seconds": seconds[min(count - 1, int(0.95 * count))],
+        "median_first_reply_seconds_with_queue": round(
+            statistics.median(r["first_reply_seconds"] for r in results), 1
+        ),
         "average_tokens_in": round(sum(r["tokens_in"] for r in results) / count),
         "average_tokens_out": round(sum(r["tokens_out"] for r in results) / count),
         "cost_paid_usd": 0,

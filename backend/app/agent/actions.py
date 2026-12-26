@@ -384,6 +384,11 @@ class Hands:
             if a.as_well and cart["items"] and dishes and match == "exact":
                 self._ask_to_start_again([_line(dishes[0], wish.quantity)], dishes[0])
                 return
+            # After "these are the closest", asking for one of them is an order, not a new search.
+            if match == "closest" and self.s["options"]:
+                shown = {o["dish_id"] for o in self.s["options"]}
+                dishes = [d for d in dishes if d["dish_id"] in shown] or dishes
+                match = "exact"
             if match != "exact":
                 self.s["search"] = ShowDishes(what=wish.what).model_dump(exclude_none=True)
                 await self._offer(dishes, match, wish.what, a, wish.quantity)
