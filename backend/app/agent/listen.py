@@ -1,0 +1,96 @@
+"""What plain code can understand by itself: limits, allergies, and which card the user means.
+
+Anything handled here needs no model at all, so it is instant and always works the same way.
+"""
+
+import re
+
+from app.domain import guardrails, query
+
+_ALLERGIC = re.compile(r"\ballerg(?:ic|y)\s+(?:to\s+)?([a-z]+(?:\s+nuts?)?)")
+_EACH = re.compile(r"\b(?:each|per|apiece)\b")
+_ORDINALS = {
+    1: "1 1st first one pehla pehli पहला पहली", 2: "2 2nd second doosra dusra doosri dusri दूसरा दूसरी",
+    3: "3 3rd third teesra tisra teesri तीसरा तीसरी", 4: "4 4th fourth chautha chauthi चौथा चौथी",
+}  # fmt: skip
+_NUMBER = {word: n for n, words in _ORDINALS.items() for word in words.split() if word != "one"}
+_PICK_FILLER = set(
+    "the one option number no i ll will take have want give me go with lets let s get add please pls ok okay "
+    "yes yeah sounds good looks great nice that this is to for my cart like wala wali de do dedo chahiye "
+    "वाला वाली दे दो चाहिए".split()
+)
+_BY = {
+    "cheapest": ("price", min), "cheaper": ("price", min), "sasta": ("price", min), "sabse": (None, None),
+    "mildest": ("spice_level", min), "milder": ("spice_level", min), "spiciest": ("spice_level", max),
+    "fastest": ("eta_minutes", min), "quickest": ("eta_minutes", min), "nearest": ("eta_minutes", min),
+    "best": ("rating", max), "last": ("number", max),
+}  # fmt: skip
+
+
+HINDI, HINGLISH, ENGLISH = (
+    "Hindi, in Devanagari script",
+    "Hinglish: spoken Hindi in English letters",
+    "English",
+)
+_HINGLISH = set(
+    "kuch kya hai haan nahi nahin bhai yaar mujhe mera meri mere chahiye chaiye khilao khana khane "
+    "khaana kar karo kardo do dedo wala wali wale ke ka ki mein aur bhi teekha tikha meetha mitha accha "
+    "acha sasta zyada thoda abhi jaldi mangwa mangao bhej batao dikhao kitna kitne kaunsa pehla doosra "
+    "dusra teesra theek".split()
+)
+
+
+_ENGLISH_WORDS = set(
+    "where what which how is it the i me my want show get order with for something anything do you".split()
+)
+_VAGUE = set(
+    "something anything some nice good tasty delicious yummy great food eat eating hungry i im i'm m am "
+    "want would like to get give me a an order please now really very so feed craving kuch accha acha "
+    "achha khana khane ka ko hai do dedo de chahiye bhook bhookh lagi mujhe khilao mangwao hi hey hello "
+    "genie कुछ अच्छा खाना चाहिए भूख लगी है मुझे".split()
+)
+
+
+def language(text: str, before: str = ENGLISH) -> str:
+    """The language to answer in. A short "2" or "ok" does not change it."""
+    if any("\u0900" <= c <= "\u097f" for c in text):
+        return HINDI
+    words = re.findall(r"[a-z]+", text.lower())
+    known = sum(w in _HINGLISH for w in words)
+    if known >= 2 or (known and len(words) <= 3 and words != ["do"]):
+        return HINGLISH
+    return ENGLISH if len(words) > 3 or sum(w in _ENGLISH_WORDS for w in words) >= 2 else before
+
+
+def is_vague(text: str) -> bool:
+    """ "Something nice" or "I'm hungry": nothing to search for, so the right move is to ask."""
+    words = re.findall(r"[\w'\u0900-\u097F]+", text.lower().replace("’", "'"))
+    return bool(words) and all(w in _VAGUE for w in words)
+
+
+def allergens_to_avoid(text: str) -> list[str]:
+    low = text.lower()
+    return query.parse(text).avoid + guardrails.normalise_allergens(_ALLERGIC.findall(low))
+
+
+def total_limit(text: str) -> int | None:
+    """A limit for the whole order. "Under 200 each" is about one dish, so it does not count."""
+    return None if _EACH.search(text.lower()) else query.parse(text).max_price
+
+
+def which_option(text: str, options: list[dict]) -> int | None:
+    """The card meant by "the second one" or "the cheapest". None if the message says anything more."""
+    words = re.findall(r"[a-z0-9]+|[\u0900-\u097F]+", text.lower())
+    if not options or not words or len(words) > 10:
+        return None
+    # "one" is a number only when nothing else is: "the second one".
+    numbers = {_NUMBER[w] for w in words if w in _NUMBER}
+    rules = [_BY[w] for w in words if w in _BY and _BY[w][0]]
+    rest = [w for w in words if w not in _NUMBER and w not in _BY and w not in _PICK_FILLER]
+    if rest or len(numbers) + len(rules) != 1:
+        return None
+    if numbers:
+        number = numbers.pop()
+        return number if number <= len(options) else None
+    key, best = rules[0]
+    return best(options, key=lambda o: o[key])["number"]

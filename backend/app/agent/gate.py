@@ -32,6 +32,22 @@ _CLAIM = re.compile(
 _NOT = re.compile(r"\b(?:not|n't|once|before|after|when|if|until|nahi|yet)\b|n't", re.IGNORECASE)
 
 
+_DID = re.compile(
+    r"\bi(?:'ve| have)?(?: just| now)? (?:added|swapped|removed|replaced|changed|updated|cancelled|put)\b"
+    r"|\b(?:add kar diya|jod diya|hata diya|badal diya)\b|(?:जोड़|हटा|बदल) दिया",
+    re.IGNORECASE,
+)
+_WILL = re.compile(
+    r"^\W*(?:ok\w*\W+|sure\W+)?(?:i'll|i will|let me)(?: just)? (?:check|look|find|add|get|see)\b", re.I
+)
+
+
+def claims_action(text: str) -> bool:
+    """True if words alone say something was done, or is about to be. Then the model must really do it."""
+    text = text.replace("’", "'")
+    return bool(_DID.search(text)) or any(_WILL.search(s) for s in re.split(r"[.!?\n।]+", text))
+
+
 def claims_order_placed(text: str) -> bool:
     """True if a sentence says the order went through. Used to correct the model when it did not."""
     return any(_CLAIM.search(s) and not _NOT.search(s) for s in re.split(r"[.!?\n।]+", text))

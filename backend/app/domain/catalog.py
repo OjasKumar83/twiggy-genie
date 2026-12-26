@@ -102,24 +102,28 @@ def search(
                 or (max_eta_minutes is not None and d.prep_minutes + travel[r.id] > max_eta_minutes)
                 or (min_spice is not None and d.spice_level < min_spice)
                 or (max_spice is not None and d.spice_level > max_spice)
-                or any(guardrails.contains_allergen(d, a) for a in q.avoid)
             ):
                 continue
             scored.append((queries.score(q.words, f"{d.name} {r.cuisine}", r.name), r, d))
 
+    def safe(d: Dish) -> bool:
+        return guardrails.is_safe(user, d) and not any(guardrails.contains_allergen(d, a) for a in q.avoid)
+
     exact = [(r, d) for score, r, d in scored if score == len(q.words)]
-    chosen = [(r, d) for r, d in exact if guardrails.is_safe(user, d)]
+    chosen = [(r, d) for r, d in exact if safe(d)]
     notes = [_allergen_note(user)]
+    match = "exact" if chosen else "unsafe" if exact else "none"
     if exact and not chosen:
         notes.append(
-            f"{len(exact)} dishes matched, but every one conflicts with the diet or allergies "
-            "on this profile. Try a different dish."
+            f"{len(exact)} dishes matched, but every one conflicts with the diet, the "
+            "allergies or what was asked to avoid. Try a different dish."
         )
     if not chosen and q.words:
-        near = [(score, r, d) for score, r, d in scored if score and guardrails.is_safe(user, d)]
+        near = [(score, r, d) for score, r, d in scored if score and safe(d)]
         best = max((score for score, _, _ in near), default=0)
         chosen = [(r, d) for score, r, d in near if score == best]
         if chosen:
+            match = match if match == "unsafe" else "closest"
             notes.append(
                 f"Nothing available matches '{' '.join(q.words)}' exactly. These are the closest dishes. "
                 "They are not the same dish, so check before adding one."
@@ -147,6 +151,7 @@ def search(
     return SearchResult(
         restaurants=results[:limit],
         total_restaurants=len(results),
+        match=match,
         note=" ".join(n for n in notes if n) or None,
     )
 

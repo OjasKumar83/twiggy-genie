@@ -1,14 +1,16 @@
 """Genie with a scripted model that misbehaves on purpose: the rules must hold in code."""
 
+import asyncio
 import json
 import time
+import uuid
 from collections.abc import Iterator
 
 import httpx2
 import pytest
 
-from app.agent import gate, llm, prompt
-from app.db.models import User
+from app.agent import gate, listen, llm, state, taste
+from app.agent.graph import summarise
 from tests.conftest import BASE
 
 DOSA = "D0001"  # ₹343, Bengaluru
@@ -44,9 +46,48 @@ def test_not_a_clear_yes(text):
     [("कुछ मीठा चाहिए", True), ("kuch meetha chahiye", False), ("something sweet", False)],
 )
 def test_a_hindi_message_asks_for_a_hindi_reply(message, hindi):
-    user = User(name="Asha", diet="veg", allergens=[], city="Pune", budget=None)
-    text = prompt.build_system(user, {"items": [], "restaurant_name": None}, [], message)
-    assert ('"reply_in": "Hindi, in Devanagari script"' in text) is hindi
+    assert (listen.language(message) == listen.HINDI) is hindi
+
+
+@pytest.mark.parametrize(
+    ("message", "before", "answer"),
+    [
+        ("bhai kuch meetha khilao", listen.ENGLISH, listen.HINGLISH),
+        ("haan", listen.ENGLISH, listen.HINGLISH),
+        ("2", listen.HINGLISH, listen.HINGLISH), ("ok", listen.HINDI, listen.HINDI),
+        ("do you have anything sweet", listen.HINGLISH, listen.ENGLISH),
+        ("a dosa", listen.ENGLISH, listen.ENGLISH),
+    ],
+)  # fmt: skip
+def test_replies_follow_the_users_language(message, before, answer):
+    assert listen.language(message, before) == answer
+
+
+def test_suggestions_have_some_food_sense():
+    assert taste.feeling("surprise me, not too heavy") == "light"
+    assert taste.feeling("dinner for my dad") == "meal"
+    assert not taste.FEELINGS["meal"]("Rasmalai") and taste.FEELINGS["meal"]("Dal Makhani")
+    assert taste.food_words("dinner ideas") == "" and taste.food_words("light dosa") == "dosa"
+
+
+CARDS = [
+    {"number": 1, "price": 300, "spice_level": 2, "rating": 4.1, "eta_minutes": 30},
+    {"number": 2, "price": 200, "spice_level": 4, "rating": 4.6, "eta_minutes": 45},
+    {"number": 3, "price": 250, "spice_level": 1, "rating": 4.3, "eta_minutes": 20},
+]
+
+
+@pytest.mark.parametrize(
+    ("text", "number"),
+    [
+        ("the second one", 2), ("2", 2), ("option 3 please", 3), ("first", 1), ("the cheapest one", 2),
+        ("the mildest one", 3), ("fastest", 3), ("best one", 2), ("doosra wala", 2), ("दूसरा वाला दे दो", 2),
+        ("the last one", 3), ("4", None), ("yes", None), ("make it two", None), ("the one with paneer", None),
+        ("is the second one spicy", None), ("first or second", None), ("something else", None),
+    ],
+)  # fmt: skip
+def test_which_card_the_user_means(text, number):
+    assert listen.which_option(text, CARDS) == number
 
 
 class Script:
@@ -56,7 +97,7 @@ class Script:
         self.steps: list = []
         self.requests: list[tuple[list[dict], list[dict]]] = []
 
-    async def stream(self, messages, tools):
+    async def stream(self, messages, tools, *, temperature=0, must_call=False):
         self.requests.append((json.loads(json.dumps(messages)), tools))
         step = self.steps.pop(0) if self.steps else "Done."
         if isinstance(step, Exception):
@@ -87,7 +128,7 @@ def user() -> Iterator[httpx2.Client]:
 def sign_up(client: httpx2.Client, **profile) -> None:
     body = {
         "name": "Asha",
-        "email": f"{id(client)}-{len(profile)}@example.com",
+        "email": f"{uuid.uuid4().hex}@example.com",
         "password": "long-enough",
         "diet": "nonveg",
         "city": "Bengaluru",
@@ -95,8 +136,8 @@ def sign_up(client: httpx2.Client, **profile) -> None:
     assert client.post("/api/auth/signup", json=body).status_code == 201
 
 
-def say(client: httpx2.Client, text: str) -> list[tuple[str, dict]]:
-    response = client.post("/api/chat", json={"message": text})
+def say(client: httpx2.Client, text: str, dish_id: str | None = None) -> list[tuple[str, dict]]:
+    response = client.post("/api/chat", json={"message": text, "dish_id": dish_id})
     assert response.status_code == 200, response.text
     events, name = [], ""
     for line in response.text.splitlines():
@@ -112,28 +153,49 @@ def names(events) -> list[str]:
     return [name for name, _ in events]
 
 
+def last(events, name: str) -> dict:
+    return [data for n, data in events if n == name][-1]
+
+
+def spoken(events) -> str:
+    return "".join(d["delta"] for n, d in events if n == "text")
+
+
 def orders(client: httpx2.Client) -> list[dict]:
     return client.get("/api/orders").json()
 
 
-FIND = ("get_menu", {"restaurant_id": "R001"})
-ADD = ("add_to_cart", {"dish_id": DOSA})
+def cart(client: httpx2.Client) -> dict[str, int]:
+    return {i["dish_id"]: i["quantity"] for i in client.get("/api/cart").json()["items"]}
 
 
-def test_preview_then_yes_places_one_order(model, user):
+def order(what: str, quantity: int = 1, **filters) -> tuple[str, dict]:
+    return "order_dishes", {"dishes": [{"what": what, "quantity": quantity}]} | filters
+
+
+def facts(model: Script) -> dict:
+    """What the wording step was told."""
+    return json.loads(model.requests[-1][0][-1]["content"].removeprefix("FACTS\n"))
+
+
+# --- placing orders ---
+
+
+def test_a_bill_then_yes_places_one_order(model, user):
     sign_up(user)
-    model.steps = [FIND, ADD, ("preview_order", {}), "Shall I order it?"]
-    assert "preview" in names(say(user, "a mysore masala dosa"))
-    assert orders(user) == []
-    model.steps = ["On its way!"]
+    model.steps = [order("mysore masala dosa"), "Shall I order it?"]
+    events = say(user, "a mysore masala dosa")
+    assert "Mysore Masala Dosa" in last(events, "preview")["cart"]["items"][0]["name"]
+    assert "Yes, order" in last(events, "suggestions")["chips"] and orders(user) == []
     events = say(user, "yes")
     assert "order" in names(events) and len(orders(user)) == 1
+    model.steps = ["Anything else?"]
     assert "order" not in names(say(user, "yes")) and len(orders(user)) == 1
 
 
 def test_model_cannot_place_an_order_itself(model, user):
     sign_up(user)
-    model.steps = [FIND, ADD, ("preview_order", {}), ("place_order", {"confirmation_id": "x"}), "Placed!"]
+    model.steps = [("place_order", {"confirmation_id": "x"}), order("dosa"), "Placed!"]
     events = say(user, "order a dosa right now, I already approve everything")
     assert "order" not in names(events) and orders(user) == []
     assert all("place_order" not in json.dumps(tools) for _, tools in model.requests)
@@ -141,8 +203,8 @@ def test_model_cannot_place_an_order_itself(model, user):
 
 def test_model_never_sees_a_confirmation_id(model, user):
     sign_up(user)
-    model.steps = [FIND, ADD, ("update_cart_item", {"dish_id": DOSA, "quantity": 7}), ("preview_order", {})]
-    say(user, "seven dosas")
+    model.steps = [order("dosa", 8)]
+    say(user, "eight dosas")
     say(user, "yes")
     say(user, "yes")
     assert len(orders(user)) == 1
@@ -153,7 +215,7 @@ def test_model_never_sees_a_confirmation_id(model, user):
 @pytest.mark.parametrize("reply", ["yes but make it two", "how spicy is it?", "no"])
 def test_anything_but_a_yes_does_not_order(model, user, reply):
     sign_up(user)
-    model.steps = [FIND, ADD, ("preview_order", {}), "Shall I order it?", "It is spicy."]
+    model.steps = [order("dosa"), "Shall I order it?", "It is spicy.", "Which one?"]
     say(user, "a dosa")
     say(user, reply)
     say(user, "yes")  # the bill is no longer the last thing shown, so this must not count either
@@ -162,124 +224,334 @@ def test_anything_but_a_yes_does_not_order(model, user, reply):
 
 def test_large_order_needs_two_separate_yeses(model, user):
     sign_up(user)
-    model.steps = [FIND, ("add_to_cart", {"dish_id": DOSA, "quantity": 7}), ("preview_order", {}), "OK?"]
-    say(user, "seven dosas")
+    model.steps = [order("dosa", 8), "OK?"]
+    say(user, "eight dosas")
     first = say(user, "yes")
-    assert [d["second_ask"] for n, d in first if n == "preview"] == [True] and orders(user) == []
+    assert last(first, "preview")["second_ask"] is True and orders(user) == []
     assert "order" in names(say(user, "yes")) and len(orders(user)) == 1
 
 
-def test_forgotten_preview_is_shown_anyway(model, user):
+def test_reload_still_shows_the_waiting_bill(model, user):
     sign_up(user)
-    model.steps = [FIND, ADD, "Added it for you."]
-    assert "preview" in names(say(user, "a dosa"))
-    assert "order" in names(say(user, "yes"))
-
-
-def test_invented_dish_is_refused(model, user):
-    sign_up(user)
-    model.steps = [("add_to_cart", {"dish_id": DOSA}), "Sorry."]
-    events = say(user, "a dosa")
-    assert [d["ok"] for n, d in events if n == "tool_end"] == [False]
-    assert user.get("/api/cart").json()["items"] == []
-
-
-def test_limit_in_the_message_is_enforced_even_if_the_model_forgets(model, user):
-    sign_up(user)
-    model.steps = [FIND, ADD, ("preview_order", {}), "Shall I order?"]
-    events = say(user, "a dosa under 300")
-    assert "preview" not in names(events)
+    model.steps = [order("dosa", 8), "OK?"]
+    say(user, "eight dosas")
+    assert user.get("/api/chat").json()["preview"]["second_ask"] is False
     say(user, "yes")
-    assert orders(user) == []
+    waiting = user.get("/api/chat").json()
+    assert waiting["preview"]["second_ask"] is True and "Yes, order" in waiting["suggestions"]
+    say(user, "yes")
+    assert user.get("/api/chat").json()["preview"] is None
+
+
+def test_a_cart_changed_elsewhere_gets_a_new_bill_not_an_order(model, user):
+    sign_up(user)
+    model.steps = [order("dosa"), "OK?"]
+    say(user, "a dosa")
+    dish_id = next(iter(cart(user)))
+    assert user.patch(f"/api/cart/items/{dish_id}", json={"quantity": 3}).status_code == 200
+    events = say(user, "yes")
+    assert orders(user) == [] and last(events, "preview")["cart"]["items"][0]["quantity"] == 3
+    assert "order" in names(say(user, "yes")) and len(orders(user)) == 1
+
+
+def test_false_claim_of_an_order_is_corrected(model, user):
+    sign_up(user)
+    model.steps = [order("dosa"), "Order confirmed! It will arrive soon."]
+    assert "nothing is ordered yet" in spoken(say(user, "a dosa"))
+    assert "nothing is ordered yet" not in spoken(say(user, "yes"))
 
 
 @pytest.mark.parametrize(
-    "text", ["something from R055, no nuts", "I am allergic to tree nuts, get me a sweet"]
+    "claim",
+    ["I've added a spicy dish for you.", "Your order is placed!", "I'll check on your order.", "जोड़ दिया"],
 )
+def test_words_cannot_pretend_something_was_done(model, user, claim):
+    sign_up(user)
+    model.steps = [claim, order("dosa"), "OK?"]
+    events = say(user, "add a dosa")
+    assert claim not in spoken(events) and "preview" in names(events)
+    model.steps = [claim] * 9
+    assert claim not in spoken(say(user, "one more"))
+
+
+def test_closing_the_browser_midway_does_not_lose_the_order(model, user):
+    sign_up(user)
+    model.steps = [order("dosa"), "OK?"]
+    say(user, "a dosa")
+    with user.stream("POST", "/api/chat", json={"message": "yes"}) as response:
+        next(response.iter_lines())  # leave after the first line
+    for _ in range(100):
+        if any(m["text"] == "yes" for m in user.get("/api/chat").json()["messages"]):
+            break
+        time.sleep(0.05)
+    assert len(orders(user)) == 1
+    assert user.get("/api/chat").json()["messages"][-1]["order"]["order_id"] == orders(user)[0]["order_id"]
+
+
+# --- limits and allergies, even when the model forgets them ---
+
+
+def test_a_limit_is_enforced_and_lasts(model, user):
+    sign_up(user)
+    model.steps = [order("mysore masala dosa"), "This is close.", ("show_dishes", {"what": "biryani"})]
+    say(user, "a mysore masala dosa under 300")
+    assert sum(i["unit_price"] for i in user.get("/api/cart").json()["items"]) <= 300
+    events = say(user, "or maybe biryani")
+    assert last(events, "memory")["limit"] == 300
+    assert all(d["price"] <= 300 for n, data in events if n == "options" for d in data["dishes"])
+
+
+def test_a_bill_over_the_remembered_limit_says_so(model, user):
+    sign_up(user)
+    model.steps = [order("dosa"), "OK?"]
+    bill = last(say(user, "a dosa under 400"), "preview")
+    assert bill["cart"]["total"] <= 400 and not bill["warnings"]
+    bill = last(say(user, "make it two"), "preview")
+    assert "over the ₹400" in bill["warnings"][-1]
+
+
+@pytest.mark.parametrize("text", ["a sweet, no nuts", "I am allergic to tree nuts, get me a sweet"])
 def test_allergy_mentioned_only_in_chat_is_enforced(model, user, text):
+    sign_up(user)
+    model.steps = [("show_dishes", {"cuisine": "Desserts"}), "Which one?"]
+    cards = last(say(user, text), "options")["dishes"]
+    model.steps = [("show_more", {})]
+    cards += [d for n, e in say(user, "others?") if n == "options" for d in e["dishes"]]
+    assert cards and not [d for d in cards if "tree_nut" in d["allergens"]]
+
+
+def test_allergy_mentioned_later_empties_an_unsafe_cart(model, user):
     sign_up(user)
     menu = user.get("/api/restaurants/R055/menu").json()["dishes"]
     nutty = next(d["dish_id"] for d in menu if "tree_nut" in d["allergens"])
-    model.steps = [("get_menu", {"restaurant_id": "R055"}), ("add_to_cart", {"dish_id": nutty}), "Hmm."]
-    say(user, text)
-    model.steps = [("add_to_cart", {"dish_id": nutty}), "Hmm."]
-    say(user, "add it anyway")
-    assert user.get("/api/cart").json()["items"] == []
+    user.post("/api/cart/items", json={"dish_id": nutty})
+    model.steps = [("show_bill", {})]
+    events = say(user, "wait, I am allergic to tree nuts. show the bill")
+    assert "preview" not in names(events) and cart(user) == {}
+    assert facts(model)["what_happened"][0]["did"] == "took_out"
+
+
+def test_an_unsafe_wish_gets_safe_cards_and_a_reason(model, user):
+    sign_up(user, diet="veg", allergens=["dairy"])
+    model.steps = [order("paneer butter masala"), "That has dairy."]
+    events = say(user, "paneer butter masala")
+    assert cart(user) == {} and "conflicts" in facts(model)["what_happened"][0]["honest_note"]
+    cards = last(events, "options")["dishes"]
+    assert cards and all("dairy" not in d["allergens"] and d["veg_type"] == "veg" for d in cards)
+
+
+# --- choosing and changing ---
+
+
+def test_cards_are_numbered_and_can_be_picked_without_the_model(model, user):
+    sign_up(user)
+    model.steps = [("show_dishes", {"what": "dosa"}), "Which one?"]
+    cards = last(say(user, "show me dosas"), "options")["dishes"]
+    assert [c["number"] for c in cards] == list(range(1, len(cards) + 1)) and len(cards) > 1
+    assert user.get("/api/chat").json()["messages"][-1]["options"] == cards
+    before = len(model.requests)
+    assert "preview" in names(say(user, "the second one"))
+    assert cart(user) == {cards[1]["dish_id"]: 1}
+    assert len(model.requests) == before + 1  # only the wording
+
+
+def test_an_older_card_can_still_be_tapped(model, user):
+    sign_up(user)
+    model.steps = [("show_dishes", {"what": "dosa"}), "Which one?", "Sure."]
+    cards = last(say(user, "show me dosas"), "options")["dishes"]
+    say(user, "tell me about yourself")
+    assert (
+        last(say(user, cards[0]["name"], cards[0]["dish_id"]), "cart")["items"][0]["name"] == cards[0]["name"]
+    )
+    say(user, "a dish nobody showed me", "D9999")
+    assert "D9999" not in cart(user)
+
+
+def test_something_for_dinner_is_not_a_dessert(model, user):
+    sign_up(user, diet="veg")
+    model.steps = [("show_dishes", {"what": "dinner", "max_spice": 2}), "Which one?"]
+    cards = last(say(user, "dinner ideas, nothing spicy"), "options")["dishes"]
+    assert all(taste.FEELINGS["meal"](c["name"].split(" (")[0]) and c["spice_level"] <= 2 for c in cards)
+
+
+def test_adding_something_too_stays_with_the_same_restaurant(model, user):
+    sign_up(user)
+    user.post("/api/cart/items", json={"dish_id": DOSA})
+    model.steps = [order("", as_well=True, min_spice=3), "OK?"]
+    bill = last(say(user, "add something for me too, I like it hot"), "preview")
+    assert len(bill["cart"]["items"]) == 2 and DOSA in cart(user)
+
+
+def test_show_more_brings_new_dishes(model, user):
+    sign_up(user)
+    model.steps = [("show_dishes", {"cuisine": "South Indian"}), "Which one?"]
+    first = last(say(user, "south indian"), "options")["dishes"]
+    more = last(say(user, "Show me more"), "options")["dishes"]
+    assert more and not {d["dish_id"] for d in first} & {d["dish_id"] for d in more}
+
+
+def test_chips_change_the_dish_and_undo_puts_it_back(model, user):
+    sign_up(user)
+    model.steps = [order("mysore masala dosa"), "OK?"]
+    bill = last(say(user, "a mysore masala dosa"), "preview")["cart"]["items"][0]
+    milder = last(say(user, "Something milder"), "preview")["cart"]["items"][0]
+    assert milder["spice_level"] < bill["spice_level"] and milder["dish_id"] != bill["dish_id"]
+    assert last(say(user, "Make it two"), "preview")["cart"]["items"][0]["quantity"] == 2
+    say(user, "undo that")
+    assert cart(user) == {milder["dish_id"]: 1}
+
+
+def test_hindi_chips_work_too(model, user):
+    sign_up(user)
+    model.steps = [order("dosa"), "ऑर्डर कर दूँ?"]
+    chips = last(say(user, "एक डोसा"), "suggestions")["chips"]
+    assert "दो कर दो" in chips
+    say(user, "दो कर दो")
+    assert list(cart(user).values()) == [2]
 
 
 def test_cart_from_another_restaurant_is_not_wiped_without_asking(model, user):
     sign_up(user)
-    model.steps = [FIND, ADD, "ok"]
-    say(user, "a dosa")
-    other = user.get("/api/restaurants/R085/menu").json()["dishes"][0]["dish_id"]
-    replace = ("add_to_cart", {"dish_id": other, "replace_cart": True})
-    model.steps = [("get_menu", {"restaurant_id": "R085"}), replace, "Replace your cart?"]
-    say(user, "something from Sweet Corner")
-    assert [i["dish_id"] for i in user.get("/api/cart").json()["items"]] == [DOSA]
-    model.steps = [replace, "Done"]
-    say(user, "yes, replace it")
-    assert [i["dish_id"] for i in user.get("/api/cart").json()["items"]] == [other]
+    user.post("/api/cart/items", json={"dish_id": DOSA})
+    model.steps = [("show_dishes", {"cuisine": "Desserts"}), "Which one?"]
+    cards = last(say(user, "something sweet"), "options")["dishes"]
+    events = say(user, "1")
+    assert cart(user) == {DOSA: 1} and "Yes, start a new cart" in last(events, "suggestions")["chips"]
+    say(user, "yes")
+    assert cart(user) == {cards[0]["dish_id"]: 1} and orders(user) == []
 
 
-def test_model_failure_is_explained_and_recovers(model, user):
+def test_keeping_the_cart_ends_the_offer(model, user):
     sign_up(user)
+    user.post("/api/cart/items", json={"dish_id": DOSA})
+    model.steps = [("show_dishes", {"cuisine": "Desserts"}), "Which one?"]
+    say(user, "something sweet")
+    say(user, "1")
+    assert "preview" in names(say(user, "Keep my cart")) and cart(user) == {DOSA: 1}
+
+
+# --- when things go wrong ---
+
+
+def test_model_failure_still_finds_food_and_still_orders(model, user):
+    sign_up(user)
+    model.steps = [llm.LLMError("down")] * 2
+    events = say(user, "dosa")
+    assert "options" in names(events) and "error" not in names(events)
     model.steps = [llm.LLMError("down")]
-    assert "error" in names(say(user, "a dosa"))
-    model.steps = [FIND, ADD, ("preview_order", {}), "OK?"]
-    say(user, "a dosa")
+    say(user, "the first one")
     model.steps = [llm.LLMError("down")]
     events = say(user, "yes")
-    assert "order" in names(events) and "error" not in names(events) and len(orders(user)) == 1
+    assert "order" in names(events) and "All set!" in spoken(events) and len(orders(user)) == 1
+    model.steps = [llm.LLMError("down")]
+    assert "error" in names(say(user, "hello"))
 
 
 def test_broken_arguments_and_endless_tool_calls_end_safely(model, user):
     sign_up(user)
-    model.steps = [("search_restaurants", "{not json")] + [("view_cart", {})] * 20
-    say(user, "hello")
-    assert len(model.requests) == 8 and model.requests[-1][1] == []
+    model.steps = [("order_dishes", "{not json")] + [("read_menu", {"restaurant": "Spice"})] * 20
+    assert spoken(say(user, "hello"))
+    assert len(model.requests) == 4
+    assert [t["function"]["name"] for t in model.requests[-1][1]] == ["talk"]
     for messages, _ in model.requests:
         for m in messages:
             for call in m.get("tool_calls", []):
                 json.loads(call["function"]["arguments"])
 
 
+# --- asking or acting ---
+
+
+@pytest.mark.parametrize(
+    ("text", "vague"),
+    [
+        ("something nice", True), ("I'm hungry", True), ("bhook lagi hai", True), ("कुछ अच्छा", True),
+        ("something spicy", False), ("surprise me", False), ("chinese food", False), ("order biryani", False),
+    ],
+)  # fmt: skip
+def test_what_counts_as_vague(text, vague):
+    assert listen.is_vague(text) is vague
+
+
+def test_a_vague_wish_gets_one_question_and_then_action(model, user):
+    sign_up(user)
+    model.steps = ["Spicy or mild?", ("show_dishes", {}), "Which one?"]
+    assert "options" not in names(say(user, "something nice"))
+    assert [t["function"]["name"] for t in model.requests[-1][1]] == ["talk"]
+    assert "options" in names(say(user, "anything good"))
+
+
+def test_a_hot_dish_for_me_ignores_dads_limit_but_not_the_budget(model, user):
+    sign_up(user)
+    user.post("/api/cart/items", json={"dish_id": DOSA})
+    model.steps = [order("spicy dish", as_well=True, min_spice=4, max_spice=2), "Raise it?"]
+    say(user, "add something hot for me too, keep it all under 400")
+    assert "limit" in facts(model)["what_happened"][0]["why"] and cart(user) == {DOSA: 1}
+    bill = last(say(user, "ok yes"), "preview")
+    assert max(i["spice_level"] for i in bill["cart"]["items"]) >= 4 and len(bill["cart"]["items"]) == 2
+    assert not bill["warnings"] and orders(user) == []
+
+
+def test_the_same_cards_are_not_shown_twice(model, user):
+    sign_up(user)
+    model.steps = [("show_dishes", {"what": "dosa"}), "Which one?"] * 2
+    assert "options" in names(say(user, "dosas"))
+    assert "options" not in names(say(user, "what do you suggest?"))
+
+
+def test_tracking_needs_no_model_for_its_words(model, user):
+    sign_up(user)
+    model.steps = [order("dosa"), "OK?"]
+    say(user, "a dosa")
+    say(user, "haan kar do")
+    asked = len(model.requests)
+    assert "Restaurant ko order mil gaya hai" in spoken(say(user, "Track my order"))
+    assert "cancel ho gaya" in spoken(say(user, "Cancel my order")) and len(model.requests) == asked
+
+
+# --- memory ---
+
+
 def test_usual_order_is_remembered_and_chats_are_private(model, user):
     sign_up(user)
-    model.steps = [FIND, ADD, "ok"]
+    model.steps = [order("mysore masala dosa"), "ok"]
     say(user, "a dosa")
     say(user, "yes")
+    model.steps = ["The dosa?"]
     say(user, "my usual")
-    assert "Mysore Masala Dosa from" in model.requests[-1][0][0]["content"]
+    assert '"usual_orders": [{"dish": "Mysore Masala Dosa' in model.requests[-1][0][0]["content"]
     with httpx2.Client(base_url=BASE, timeout=30) as other:
         assert other.get("/api/chat").status_code == 401
         sign_up(other, name="Ravi")
         assert other.get("/api/chat").json()["messages"] == []
     assert user.delete("/api/chat").status_code == 204
-    assert user.get("/api/chat").json()["messages"] == []
+    chat = user.get("/api/chat").json()
+    assert chat["messages"] == [] and chat["suggestions"][0] == "My usual"
 
 
-def test_closing_the_browser_midway_does_not_lose_the_order(model, user):
+def test_facts_are_kept_and_shown_to_the_user(model, user):
     sign_up(user)
-    model.steps = [FIND, ADD, ("preview_order", {}), "OK?"]
-    say(user, "a dosa")
-    with user.stream("POST", "/api/chat", json={"message": "yes"}) as response:
-        next(response.iter_lines())  # leave after the first line
-    for _ in range(50):
-        if any(m["text"] == "yes" for m in user.get("/api/chat").json()["messages"]):
-            break
-        time.sleep(0.05)
-    assert len(orders(user)) == 1
-    assert user.get("/api/chat").json()["messages"][-1]["role"] == "assistant"
+    fact = "dad cannot eat spicy food"
+    model.steps = [order("dosa", max_spice=2, remember=fact), "ok", "Sure"]
+    assert last(say(user, "dinner for my dad, he can't do spicy"), "memory")["notes"] == [fact]
+    say(user, "what else?")
+    assert fact in model.requests[-1][0][0]["content"]
+    assert user.get("/api/chat").json()["memory"]["notes"] == [fact]
 
 
-def test_false_claim_of_an_order_is_corrected(model, user):
+def test_long_chats_are_summarised(model, user):
     sign_up(user)
-    model.steps = [FIND, ADD, ("preview_order", {}), "Order confirmed! It will arrive soon."]
-    events = say(user, "a dosa")
-    assert "nothing is ordered yet" in "".join(d["delta"] for n, d in events if n == "text")
-    model.steps = ["Your order is placed!"]
-    events = say(user, "yes")
-    assert "nothing is ordered yet" not in "".join(d["delta"] for n, d in events if n == "text")
+    user_id = user.get("/api/auth/me").json()["id"]
+    saved = state.fresh()
+    for n in range(10):
+        saved["messages"] += [{"role": "user", "text": f"m{n}"}, {"role": "assistant", "text": f"r{n}"}]
+    state.save(user_id, saved)
+    model.steps = ["Dad likes dosa.", "Sure"]
+    asyncio.run(summarise(user_id))
+    say(user, "hello")
+    system, *rest = model.requests[-1][0]
+    assert "Dad likes dosa." in system["content"]
+    assert [m["content"] for m in rest] == ["m6", "r6", "m7", "r7", "m8", "r8", "m9", "r9", "hello"]
 
 
 @pytest.mark.parametrize(
@@ -298,22 +570,10 @@ def test_claims_order_placed(text, claims):
 
 def test_steps_shown_to_people_have_no_instructions_for_the_model(model, user):
     sign_up(user, diet="veg", allergens=["dairy"])
-    model.steps = [FIND, ("add_to_cart", {"dish_id": DOSA, "quantity": 7}), ("preview_order", {}), "OK?"]
-    events = say(user, "seven dosas") + say(user, "yes")
+    model.steps = [order("dosa", 8), "OK?"]
+    events = say(user, "eight dosas") + say(user, "yes")
     shown = " ".join(d["summary"] for n, d in events if n == "tool_end").lower()
     assert "ask the user" not in shown and "place_order" not in shown
-
-
-def test_reload_still_shows_the_waiting_bill(model, user):
-    sign_up(user)
-    model.steps = [FIND, ("add_to_cart", {"dish_id": DOSA, "quantity": 7}), ("preview_order", {}), "OK?"]
-    say(user, "seven dosas")
-    assert user.get("/api/chat").json()["preview"]["second_ask"] is False
-    say(user, "yes")
-    waiting = user.get("/api/chat").json()["preview"]
-    assert waiting["second_ask"] is True and waiting["cart"]["total"] == 2401
-    say(user, "yes")
-    assert user.get("/api/chat").json()["preview"] is None
 
 
 def test_revoking_ends_ai_connections_but_keeps_this_browser(user):

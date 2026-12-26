@@ -12,7 +12,8 @@ import httpx2
 from app.config import get_settings
 
 log = logging.getLogger(__name__)
-TIMEOUT = httpx2.Timeout(30, connect=5)  # 30 s without a single byte means the model is stuck
+# This long without a single byte means the model is stuck, so try the other one.
+QUICK, SLOW = httpx2.Timeout(12, connect=5), httpx2.Timeout(30, connect=5)
 
 
 class LLMError(Exception):
@@ -66,27 +67,33 @@ def _merge_tool_call(calls: list[dict], delta: dict) -> None:
     call["function"]["arguments"] += function.get("arguments") or ""
 
 
-async def stream(messages: list[dict], tools: list[dict]) -> AsyncIterator[str | Reply]:
+async def stream(
+    messages: list[dict], tools: list[dict], *, temperature: float = 0, must_call: bool = False
+) -> AsyncIterator[str | Reply]:
     """Yield text as it arrives, then one Reply. Falls back only if nothing was shown yet."""
     problem = "no model configured"
-    for base, key, model in _targets():
+    for number, (base, key, model) in enumerate(_targets()):
         reply = Reply(model=model)
         body = {
             "model": model,
             "messages": messages,
-            "temperature": 0,
+            "temperature": temperature,
             "max_tokens": 2048,
             "stream": True,
             "stream_options": {"include_usage": True},
         }
         if tools:
             body["tools"] = tools
-        if not get_settings().llm_thinking:
+            body["tool_choice"] = "required" if must_call else "auto"
+        # The main model decides as well without hidden reasoning and answers in about 1 second, not 7.
+        # The small fallback picks the wrong tool without it, so it may think when it has a choice to make.
+        thinking = get_settings().llm_thinking or (number > 0 and bool(tools))
+        if not thinking:
             body["chat_template_kwargs"] = {"enable_thinking": False}
         try:
             await _limiter.wait()
             async with (
-                httpx2.AsyncClient(timeout=TIMEOUT) as http,
+                httpx2.AsyncClient(timeout=SLOW if thinking else QUICK) as http,
                 http.stream(
                     "POST",
                     f"{base.rstrip('/')}/chat/completions",

@@ -8,11 +8,13 @@ from typing import Annotated
 from anyio import to_thread
 from fastapi import APIRouter
 from fastapi.sse import EventSourceResponse, ServerSentEvent
-from pydantic import BaseModel, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints
 
-from app.agent import memory
-from app.agent.loop import Event, Turn
+from app.agent import chips, llm
+from app.agent import state as memory
+from app.agent.graph import Event, run_turn, summarise
 from app.api.deps import CurrentUser
+from app.db.models import User
 
 router = APIRouter(prefix="/api/chat", tags=["chat"])
 log = logging.getLogger(__name__)
@@ -22,21 +24,34 @@ _running: set[asyncio.Task] = set()  # asyncio keeps only weak references to tas
 
 class MessageIn(BaseModel):
     message: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
+    dish_id: str | None = Field(None, max_length=20, description="Set when the user tapped a dish card")
 
 
 class MessageOut(BaseModel):
     role: str
     text: str
+    options: list[dict] = []
+    order: dict | None = None
+
+
+class MemoryOut(BaseModel):
+    """What Genie keeps in mind, shown to the user so nothing is hidden."""
+
+    limit: int | None
+    avoid: list[str]
+    notes: list[str]
 
 
 class HistoryOut(BaseModel):
     messages: list[MessageOut]
     preview: dict | None = None  # the bill still waiting for a yes, so a reload can show it again
+    suggestions: list[str]
+    memory: MemoryOut
 
 
-async def _run(turn: Turn, events: asyncio.Queue[Event | None]) -> None:
+async def _run(user: User, body: MessageIn, events: asyncio.Queue[Event | None]) -> None:
     try:
-        async for event in turn.run():
+        async for event in run_turn(user, body.message, body.dish_id):
             events.put_nowait(event)
     except Exception:
         log.exception("Genie turn failed")
@@ -45,8 +60,12 @@ async def _run(turn: Turn, events: asyncio.Queue[Event | None]) -> None:
         )
         events.put_nowait(("done", {}))
     finally:
-        _busy.discard(turn.user.id)
+        _busy.discard(user.id)
         events.put_nowait(None)
+    try:
+        await summarise(user.id)
+    except llm.LLMError:
+        log.warning("Could not summarise the chat; it will be tried again after the next message")
 
 
 @router.post("", response_class=EventSourceResponse)
@@ -59,7 +78,7 @@ async def send(body: MessageIn, user: CurrentUser) -> AsyncIterator[ServerSentEv
     # order could be placed without the conversation remembering it.
     events: asyncio.Queue[Event | None] = asyncio.Queue()
     _busy.add(user.id)
-    task = asyncio.create_task(_run(Turn(user, body.message), events))
+    task = asyncio.create_task(_run(user, body, events))
     _running.add(task)
     task.add_done_callback(_running.discard)
     while (event := await events.get()) is not None:
@@ -69,13 +88,12 @@ async def send(body: MessageIn, user: CurrentUser) -> AsyncIterator[ServerSentEv
 @router.get("")
 async def history(user: CurrentUser) -> HistoryOut:
     saved = await to_thread.run_sync(memory.load, user.id)
+    usual = [] if saved["messages"] else await to_thread.run_sync(memory.usual_orders, user)
     return HistoryOut(
-        preview=saved.pending and saved.pending["preview"],
-        messages=[
-            MessageOut(role=m["role"], text=m["content"])
-            for m in saved.messages
-            if m["role"] in ("user", "assistant") and m["content"]
-        ],
+        messages=saved["messages"],
+        preview=saved["bill"] and saved["bill"]["preview"],
+        suggestions=saved["suggestions"] or chips.to_begin(usual),
+        memory={k: saved[k] for k in ("limit", "avoid", "notes")},
     )
 
 

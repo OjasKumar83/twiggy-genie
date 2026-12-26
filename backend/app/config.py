@@ -9,7 +9,9 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=BACKEND_DIR / ".env", extra="ignore")
+    model_config = SettingsConfigDict(
+        hide_input_in_errors=True, env_file=BACKEND_DIR / ".env", extra="ignore"
+    )
 
     database_url: str
     jwt_secret: str
@@ -30,8 +32,8 @@ class Settings(BaseSettings):
     llm_fallback_api_key: str = ""
     # Steady rate. A burst can add 5 more in the first minute, and NVIDIA's free tier stops at about 40.
     llm_requests_per_minute: int = 30
-    # Hidden reasoning before each reply. Off is faster; models served by NVIDIA accept the switch.
-    llm_thinking: bool = True
+    # Hidden reasoning before each reply. Off by default: our code makes the careful choices.
+    llm_thinking: bool = False
 
 
 @lru_cache

@@ -41,6 +41,8 @@ class RestaurantMatch(RestaurantOut):
 class SearchResult(BaseModel):
     restaurants: list[RestaurantMatch]
     total_restaurants: int
+    # closest: similar dishes, not what was asked for. unsafe: it exists, but not for this diet or allergy.
+    match: Literal["exact", "closest", "unsafe", "none"] = "exact"
     note: str | None = None
 
 
@@ -58,6 +60,7 @@ class CartLine(BaseModel):
     quantity: int
     line_total: int
     spice_level: int | None = None
+    allergens: list[str] = []
 
 
 class CartOut(BaseModel):
