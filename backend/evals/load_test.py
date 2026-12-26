@@ -22,6 +22,8 @@ import httpx2
 
 CITIES = ("Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune")
 WISHES = ("dosa", "paneer", "spicy veg under 400", "biryani", "something sweet", "noodles", "thali", None)
+HOME = ("/auth/me", "/cart", "/saved", "/offers", "/orders", "/restaurants?limit=100&include_closed=true")
+WHOLE_PAGE = "web home page"  # how long all of HOME took together
 Times = dict[str, list[float]]
 Result = tuple[Times, dict[str, int]]
 
@@ -38,6 +40,11 @@ class Person:
         self.headers: dict[str, str] = {}
 
     async def ask(self, name: str, method: str, path: str, **args) -> dict | list | None:
+        answer = await self.send(name, method, path, **args)
+        await self.pause()
+        return answer
+
+    async def send(self, name: str, method: str, path: str, **args) -> dict | list | None:
         """One timed request. A rule saying no (409) is an answer; a 5xx or a timeout is an error."""
         started = time.perf_counter()
         try:
@@ -49,7 +56,6 @@ class Person:
         self.times[name].append(time.perf_counter() - started)
         if failed:
             self.errors[f"{name}: {why}"] += 1
-        await self.pause()
         return None if failed else response.json()
 
     async def pause(self) -> None:
@@ -71,8 +77,15 @@ class Visitor(Person):
         token = await self.ask("web sign-in", "POST", "/api/auth/token", json=login)
         self.headers = {"Authorization": f"Bearer {token['access_token']}"} if token else {}
 
+    async def open_home(self) -> None:
+        """The website asks for everything on its home page at once."""
+        started = time.perf_counter()
+        await asyncio.gather(*(self.send("web home requests", "GET", f"/api{path}") for path in HOME))
+        self.times[WHOLE_PAGE].append(time.perf_counter() - started)
+        await self.pause()
+
     async def order(self) -> None:
-        await self.ask("web home page", "GET", "/api/restaurants", params={"limit": 100})
+        await self.open_home()
         wish = random.choice(WISHES)
         found = await self.ask(
             "web search", "GET", "/api/restaurants", params={"query": wish} if wish else {}
@@ -163,7 +176,8 @@ async def _crowd(
 ) -> tuple[Times, dict[str, int]]:
     times: Times = defaultdict(list)
     errors: dict[str, int] = defaultdict(int)
-    limits = httpx2.Limits(max_connections=people, max_keepalive_connections=people)
+    most = people * len(HOME)
+    limits = httpx2.Limits(max_connections=most, max_keepalive_connections=most)
     async with httpx2.AsyncClient(base_url=url, timeout=30, limits=limits) as http:
         end = time.monotonic() + seconds
 
@@ -215,7 +229,7 @@ def main() -> None:
         at = [values[min(len(values) - 1, int(len(values) * p))] * 1000 for p in (0.5, 0.95, 0.99)]
         return f"{name:24}{len(values):8}" + "".join(f"{ms:9.0f}" for ms in at)
 
-    everything = [t for values in times.values() for t in values]
+    everything = [t for name, values in times.items() if name != WHOLE_PAGE for t in values]
     print(f"{a.users} people, {a.think:g} s between steps, {a.seconds:g} s")
     print(f"{'milliseconds':24}{'count':>8}{'median':>9}{'95%':>9}{'99%':>9}")
     for name in sorted(times):

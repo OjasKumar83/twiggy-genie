@@ -26,7 +26,13 @@
 		root * /srv/twiggy/{args[0]}/frontend/dist
 		@hashed path /assets/*
 		header @hashed Cache-Control "public, max-age=31536000, immutable"
-		@page not path /assets/* /food/*
+		# Photos keep their names, so check for new ones weekly. A missing photo must not cache index.html in its place.
+		@photos {
+			path /food/* /plates/*
+			file
+		}
+		header @photos Cache-Control "public, max-age=604800"
+		@page not path /assets/* /food/* /plates/*
 		header @page Cache-Control no-cache
 		try_files {path} /index.html
 		file_server
