@@ -139,6 +139,7 @@ get around, because the app never loads the text.
 
 ## If this had to grow
 
-One process handles everything, and it uses one processor core. The request limits, resting models, menus and the
-database connection cap are kept inside it. Running several processes would need a shared counter, for example in Redis. Tables are created at startup, so changing them
-later would need a migration tool such as Alembic.
+One process handles everything, and it uses one processor core. The request limits, resting models, menus and
+the database connection cap are kept inside it. Running several processes would need a shared counter, for
+example in Redis. Tables are created at startup, so changing them later would need a migration tool such as
+Alembic.

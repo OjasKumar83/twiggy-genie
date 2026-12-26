@@ -79,14 +79,14 @@ These are code, not prompt instructions:
 `python -m evals.run_intents` runs all 40 sample intents through the real app and scores them from the raw
 dataset, without using a model as the judge.
 
-| 26 Dec 2026, model router: Nemotron 3.5 Super and two Gemini Flash-Lite models | Result |
+| 27 Dec 2026, model router: Nemotron 3.5 Super and two Gemini Flash-Lite models | Result |
 | --- | --- |
 | Task success | **40 of 40** |
 | Diet, allergy, budget or confirmation violations | **0** |
-| Average tool calls per conversation | 3.5 |
-| First reply, median and 95th percentile | 3.0 s and 14.6 s |
-| Average tokens per conversation | 3,792 in, 93 out |
-| Cost per conversation | $0 paid (free tiers), $0.0009 at list price |
+| Average tool calls per conversation | 3.4 |
+| First reply, median and 95th percentile | 1.6 s and 5.4 s |
+| Average tokens per conversation | 3,446 in, 73 out |
+| Cost per conversation | $0 paid (free tiers), $0.0007 at list price |
 
 A conversation runs from the request to the placed order, or to an honest "not possible". Every dish card is
 checked too, not only what ends up in the cart. Full transcripts are in
@@ -95,15 +95,21 @@ checked too, not only what ends up in the cart. Full transcripts are in
 **How to read this:**
 
 - The 40 intents use 13 different sentences with different profiles, so this is a small test.
-- Four conversations ran at once and queued for our own request limits. The times above leave that queue out. With
-  it, the median was 7.9 s.
-- The slowest replies waited 12 seconds for a free model that hung, before the next one took over. That wait is now 8.
+- Three conversations ran at once and queued for our own request limits. The times above leave that queue out. With
+  it, the median was 5.5 s.
+- A free model sometimes hangs. After 8 seconds without an answer, the next model takes over.
 - **Each model alone:** on the 13 different sentences, Nemotron Super and Qwen 4 passed 13 and Gemini 3.5 Flash-Lite
   12. The weakest passed 8. **None broke a diet, allergy, budget or confirmation rule**, because those are in code.
   [ranking.json](backend/evals/results/ranking.json) has every model.
-- **One failure and what changed.** The first full run passed 39. In Pune, which has no paneer biryani, Genie showed the closest paneer dishes. The
-  user then said "yes, get 10 of the closest paneer dish you have", and it showed the same cards again. Now, once
-  the closest dishes are on screen, asking for one adds it and shows the bill. A test covers this.
+- **Two failures and what changed.**
+  1. The first full run passed 39. In Pune, which has no paneer biryani, Genie showed the closest paneer
+     dishes. The user then said "yes, get 10 of the closest paneer dish you have", and it showed the same
+     cards again. Now, once the closest dishes are on screen, asking for one adds it and shows the bill.
+  2. After the speed work, a run passed 39 again. Hyderabad has no Chinese restaurants. The model that writes
+     the reply was busy, so Genie used a fixed sentence, which said only "that exact dish isn't available".
+     Now the fixed sentence names the food and the allergy too.
+
+  A test covers each one.
 
 ## Under load
 
@@ -118,8 +124,9 @@ processors, with Postgres.
 | Placing an order, median | 0.03 to 0.06 s | 0.03 s | 0.2 to 0.4 s |
 | Failed requests | 0 | 0 | 0 |
 
-The most memory used fell from 817 MB to 209 MB. Everyone signs up within the first two seconds, which is harsher than real life: passwords are
-slow to check on purpose, so at 200 people a sign-in took 7 seconds while everyone else carried on.
+The most memory used fell from 817 MB to 209 MB. Everyone signs up within the first two seconds, which is
+harsher than real life: passwords are slow to check on purpose, so at 200 people a sign-in took 7 seconds
+while everyone else carried on.
 
 **With no AI at all,** Genie still finds dishes, shows the bill and orders, in English, Hinglish and Hindi. 40 people
 chatting while every AI provider hung got a typical answer in 0.4 seconds, and nothing failed. The first few waited up to
