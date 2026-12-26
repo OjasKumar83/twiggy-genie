@@ -24,7 +24,7 @@ class PreviewIn(BaseModel):
 
 @router.get("/cart")
 def view_cart(user: CurrentUser, db: Db) -> CartOut:
-    return cart.to_out(cart.load_cart(db, user))
+    return cart.view(db, user)
 
 
 @router.post("/cart/items")
@@ -38,8 +38,8 @@ def set_quantity(dish_id: str, body: QuantityIn, user: CurrentUser, db: Db) -> C
 
 
 @router.get("/offers")
-def list_offers(user: CurrentUser, db: Db) -> list[OfferOut]:
-    return offers.in_city(db, user)
+def list_offers(user: CurrentUser) -> list[OfferOut]:
+    return offers.in_city(user)
 
 
 @router.get("/cart/offer")

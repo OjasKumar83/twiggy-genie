@@ -1,3 +1,4 @@
+import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -10,6 +11,7 @@ from app.api import eval as eval_api
 from app.api.middleware import BodyLimit, McpDispatch, SecurityHeaders, UnexpectedErrors
 from app.config import get_settings
 from app.db.seed import seed
+from app.domain import menus
 from app.domain.errors import FOR_PEOPLE, DomainError
 from app.mcp.server import build_mcp_app
 
@@ -40,6 +42,10 @@ _STATUS = {
 }
 
 
+# One log line for each call Genie makes to our own server would drown everything else.
+logging.getLogger("httpx2").setLevel(logging.WARNING)
+
+
 def create_app() -> FastAPI:
     settings = get_settings()
     mcp_app = build_mcp_app()
@@ -47,6 +53,7 @@ def create_app() -> FastAPI:
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         seed()
+        menus.warm_up()
         async with mcp_app.router.lifespan_context(mcp_app):
             yield
 

@@ -1,5 +1,6 @@
 """What must hold for every endpoint, whoever calls it."""
 
+import contextlib
 import uuid
 from datetime import timedelta
 
@@ -147,10 +148,8 @@ def test_huge_requests_are_refused():
     def pieces():  # sent without saying how long it is
         yield from (big, big)
 
-    try:
+    with contextlib.suppress(httpx2.TransportError):  # hanging up is fine too
         assert httpx2.post(f"{BASE}/api/auth/login", content=pieces()).status_code >= 400
-    except httpx2.TransportError:
-        pass  # hanging up is fine too
 
 
 def test_a_crash_shows_no_details_and_can_be_read_by_our_website(monkeypatch, signed_in):

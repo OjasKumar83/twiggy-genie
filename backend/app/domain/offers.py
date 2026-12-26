@@ -5,10 +5,8 @@ Offers are our own addition, not part of the dataset. MCP totals stay at menu pr
 
 from dataclasses import dataclass
 
-from sqlalchemy import select
-from sqlalchemy.orm import Session
-
-from app.db.models import Basket, Restaurant, User
+from app.db.models import Basket, User
+from app.domain import menus
 from app.domain.errors import DomainError
 from app.domain.schemas import CartOfferOut, OfferOut
 
@@ -71,7 +69,6 @@ def set_applied(cart: Basket, subtotal: int, applied: bool) -> None:
     cart.offer_applied = applied
 
 
-def in_city(db: Session, user: User) -> list[OfferOut]:
-    ids = db.scalars(select(Restaurant.id).where(Restaurant.city == user.city).order_by(Restaurant.id))
-    offers = ((i, for_restaurant(i)) for i in ids)
+def in_city(user: User) -> list[OfferOut]:
+    offers = ((r.id, for_restaurant(r.id)) for r in menus.in_city(user.city))
     return [OfferOut(restaurant_id=i, title=o.title, min_subtotal=o.min_subtotal) for i, o in offers]

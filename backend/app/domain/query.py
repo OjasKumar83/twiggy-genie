@@ -6,6 +6,7 @@ dish is called spicy.
 
 import re
 from dataclasses import dataclass, field
+from functools import lru_cache
 
 from app.domain.guardrails import normalise_allergens
 
@@ -13,7 +14,17 @@ _SPICY = {"spicy", "hot", "teekha", "tikha", "teekhi", "masaledar"}
 _MILD = {"mild", "bland"}
 _VEG = {"veg", "vegetarian", "veggie", "shakahari"}
 _NONVEG = {"nonveg", "nonvegetarian"}
-_SYNONYMS = {"sweet": "dessert", "meetha": "dessert", "mithai": "dessert"}
+SYNONYMS = {"sweet": "dessert", "meetha": "dessert", "mithai": "dessert"}
+# Menus are in English letters, so a request in Hindi script is read as these.
+_FROM_HINDI = {
+    "मीठा": "meetha", "मीठी": "meetha", "मिठाई": "mithai", "तीखा": "teekha", "तीखी": "teekha",
+    "मसालेदार": "spicy", "मसाला": "masala", "डोसा": "dosa", "इडली": "idli", "वड़ा": "vada", "उपमा": "upma",
+    "बिरयानी": "biryani", "पनीर": "paneer", "चिकन": "chicken", "मटन": "mutton", "मछली": "fish",
+    "झींगा": "prawn", "अंडा": "egg", "दाल": "dal", "चावल": "rice", "छोले": "chole", "पाव": "pav",
+    "भाजी": "bhaji", "पुरी": "puri", "पराठा": "paratha", "खिचड़ी": "khichdi", "थाली": "thali",
+    "नूडल्स": "noodles", "सलाद": "salad", "गुलाब": "gulab", "जामुन": "jamun", "रसमलाई": "rasmalai",
+    "शाकाहारी": "veg", "वेज": "veg", "जैन": "jain",
+}  # fmt: skip
 _FILLER = set(
     "a an and any the of for from in on at to with me my i want get give order find some something food dish "
     "meal item restaurant place near nearby best good nice tasty top please lunch dinner breakfast snack "
@@ -66,13 +77,15 @@ def _singular(word: str) -> str:
     return word[:-1] if len(word) > 3 and word.endswith("s") and not word.endswith("ss") else word
 
 
-def tokens(text: str) -> set[str]:
-    return {_singular(t) for t in re.findall(r"[a-z0-9]+", text.lower())}
+@lru_cache(maxsize=8192)
+def tokens(text: str) -> frozenset[str]:
+    """The words of a name. Remembered, because every search compares the same few thousand names."""
+    return frozenset({_singular(t) for t in re.findall(r"[a-z0-9]+", text.lower())})
 
 
-def matches(word: str, name_tokens: set[str]) -> bool:
+def matches(word: str, name_tokens: frozenset[str]) -> bool:
     """Whole words, or the start of one. Numbers must match exactly: "7" is not "77"."""
-    if word in name_tokens or _SYNONYMS.get(word) in name_tokens:
+    if word in name_tokens or SYNONYMS.get(word) in name_tokens:
         return True
     return len(word) >= 3 and not word.isdigit() and any(t.startswith(word) for t in name_tokens)
 
@@ -87,7 +100,8 @@ def score(words: list[str], dish_and_cuisine: str, restaurant: str) -> int:
 
 def parse(text: str | None) -> ParsedQuery:
     result = ParsedQuery()
-    rest = re.sub(r"\bnon[\s-]?veg", "nonveg", (text or "").lower().replace("’", "'"))
+    text = re.sub(r"[\u0900-\u0963]+", lambda m: _FROM_HINDI.get(m[0], m[0]), text or "")
+    rest = re.sub(r"\bnon[\s-]?veg", "nonveg", text.lower().replace("’", "'"))
     if found := _MINUTES.search(rest):
         result.max_eta_minutes = int(found[1])
         rest = _MINUTES.sub(" ", rest)

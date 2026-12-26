@@ -1,0 +1,146 @@
+"""What Genie says without a model: good news, reasons that matter, and everything while the AI is down."""
+
+from app.agent.listen import ENGLISH, HINDI, HINGLISH
+from app.agent.state import State
+
+STATUS = {
+    ENGLISH: {
+        "placed": "The restaurant has your order and should accept it any moment now.",
+        "accepted": "The restaurant accepted your order and will start cooking soon.",
+        "preparing": "Your food is being cooked right now.",
+        "out for delivery": "Your food is on its way to you!",
+        "delivered": "Your order was delivered. Enjoy your meal!",
+        "cancelled": "Your order is cancelled.",
+    },
+    HINGLISH: {
+        "placed": "Restaurant ko order mil gaya hai, bas accept hone wala hai.",
+        "accepted": "Restaurant ne order accept kar liya hai, jaldi banna shuru hoga.",
+        "preparing": "Aapka khana ban raha hai.",
+        "out for delivery": "Aapka khana raste mein hai!",
+        "delivered": "Order pahunch gaya. Khane ka maza lijiye!",
+        "cancelled": "Aapka order cancel ho gaya hai.",
+    },
+    HINDI: {
+        "placed": "रेस्टोरेंट को आपका ऑर्डर मिल गया है, बस स्वीकार होने वाला है।",
+        "accepted": "रेस्टोरेंट ने ऑर्डर स्वीकार कर लिया है, जल्दी ही बनना शुरू होगा।",
+        "preparing": "आपका खाना बन रहा है।",
+        "out for delivery": "आपका खाना रास्ते में है!",
+        "delivered": "ऑर्डर पहुँच गया। खाने का मज़ा लीजिए!",
+        "cancelled": "आपका ऑर्डर कैंसल हो गया है।",
+    },
+}
+
+
+def placed(order: dict, language: str) -> str:
+    dishes = ", ".join(f"{i['quantity']} x {i['name']}" for i in order["items"])
+    place, minutes = order["restaurant_name"], order["eta_minutes"]
+    if language == HINDI:
+        return f"हो गया! {place} से {dishes} लगभग {minutes} मिनट में पहुँच जाएगा।"
+    if language == HINGLISH:
+        return f"Ho gaya! {place} se {dishes} lagbhag {minutes} minute mein pahunch jayega."
+    return f"All set! {dishes} from {place} will reach you in about {minutes} minutes."
+
+
+def group(order: dict, language: str) -> str:
+    place, link, total = order["restaurant_name"], order["link"], order["total"]
+    people = sum(bool(p["items"]) for p in order["people"])
+    if language == HINDI:
+        so_far = f"अब तक {people} लोगों ने ₹{total} का खाना चुना है। " if people else ""
+        return f"{place} का ग्रुप ऑर्डर खुला है। {so_far}यह लिंक दोस्तों को भेजिए, सब अपना खाना खुद चुनेंगे: {link}"
+    if language == HINGLISH:
+        so_far = f"Ab tak {people} logon ne ₹{total} ka khana chuna hai. " if people else ""
+        return (
+            f"{place} ka group order khula hai. {so_far}Yeh link doston ko bhejiye, sab apna khana khud "
+            f"chunenge: {link}"
+        )
+    who = "1 person has" if people == 1 else f"{people} people have"
+    so_far = f"{who} added dishes so far, ₹{total} in all. " if people else ""
+    return (
+        f"Your group order at {place} is open. {so_far}Share this link so everyone can add their own dishes. "
+        f"Only you can place the order: {link}"
+    )
+
+
+def left_out(dish: str, diet: str, avoid: list[str], language: str) -> str:
+    """Tell the user that their wish exists but is not for them, and why."""
+    allergy = ", ".join(a.replace("_", " ") for a in avoid)
+    diet = "" if diet == "nonveg" else diet
+    if language == HINDI:
+        reason = " या ".join([f"{diet} डाइट"] * bool(diet) + [f"{allergy} एलर्जी"] * bool(allergy))
+        return f"{dish or 'यह'} आपकी {reason} के हिसाब से ठीक नहीं है, इसलिए ये डिश चुनी हैं। कौन सी चाहिए?"
+    reason = " or ".join([f"{diet} diet"] * bool(diet) + [f"{allergy} allergy"] * bool(allergy))
+    if language == HINGLISH:
+        reason = reason.replace(" or ", " ya ")
+        return (
+            f"{dish or 'Yeh'} aapki {reason} ke hisaab se safe nahi hai, isliye yeh options chune hain. "
+            "Kaun sa chahiye?"
+        )
+    dish = f"{dish[:1].upper()}{dish[1:]}" if dish else "That"
+    return f"{dish} isn't safe for your {reason}, so I picked dishes that fit. Which one would you like?"
+
+
+_PLAIN = {
+    ENGLISH: {
+        "closest": "That exact dish isn't available for you, so these are the closest.",
+        "took_out": "I took out {dishes}, because you avoid {avoid}.",
+        "bill": "Here is your bill: ₹{total}. Shall I place the order?",
+        "second_yes": "₹{total} is a big order, so please say yes once more.",
+        "raise": "That brings the total to ₹{total}. Shall I raise your limit?",
+        "new_cart": "That is from {place}. Shall I start a new cart?",
+        "cards": "Here is what I found. Which one would you like?",
+        "sorry": "I could not do that. Could you say it another way?",
+        "simple": "I can only do simple things right now. Tell me a dish, such as masala dosa under 200, and "
+        "I will find it. Your cart is safe.",
+    },
+    HINGLISH: {
+        "closest": "Exactly wahi dish aapke liye available nahi hai, yeh sabse milti-julti hain.",
+        "took_out": "Maine {dishes} hata diya, kyunki aap {avoid} nahi lete.",
+        "bill": "Yeh raha aapka bill: ₹{total}. Order kar doon?",
+        "second_yes": "₹{total} ka bada order hai, isliye ek baar aur haan bol dijiye.",
+        "raise": "Isse total ₹{total} ho jayega. Limit badha doon?",
+        "new_cart": "Yeh {place} se hai. Naya cart shuru karoon?",
+        "cards": "Yeh options mile. Kaun sa chahiye?",
+        "sorry": "Yeh nahi ho paya. Ek baar alag tarah se bataiye?",
+        "simple": "Abhi sirf simple kaam ho sakte hain. Dish ka naam batao, jaise masala dosa under 200. "
+        "Aapka cart safe hai.",
+    },
+    HINDI: {
+        "closest": "ठीक वही डिश आपके लिए उपलब्ध नहीं है, ये सबसे मिलती-जुलती हैं।",
+        "took_out": "मैंने {dishes} हटा दिया, क्योंकि आप {avoid} नहीं लेते।",
+        "bill": "यह रहा आपका बिल: ₹{total}। ऑर्डर कर दूँ?",
+        "second_yes": "₹{total} का बड़ा ऑर्डर है, इसलिए एक बार और हाँ कहिए।",
+        "raise": "इससे कुल ₹{total} हो जाएगा। लिमिट बढ़ा दूँ?",
+        "new_cart": "यह {place} से है। नया कार्ट शुरू करूँ?",
+        "cards": "ये विकल्प मिले। कौन सा चाहिए?",
+        "sorry": "यह नहीं हो पाया। एक बार दूसरे तरीके से बताइए?",
+        "simple": "अभी सिर्फ़ आसान काम हो सकते हैं। डिश का नाम बताइए, जैसे masala dosa under 200। "
+        "आपका कार्ट सुरक्षित है।",
+    },
+}
+
+
+def simple_only(language: str) -> str:
+    return _PLAIN[language]["simple"]
+
+
+def plain(state: State) -> str:
+    """The same facts a model would put into nicer words."""
+    say, parts = _PLAIN[state["reply_in"]], []
+    for done in state["outcome"]:
+        if done["did"] == "took_out":
+            parts.append(
+                say["took_out"].format(dishes=", ".join(done["dishes"]), avoid=", ".join(state["avoid"]))
+            )
+        elif done.get("honest_note"):
+            parts.append(say["closest"])
+    if state["bill"]:
+        preview = state["bill"]["preview"]
+        total = preview["cart"]["total"]
+        parts.append(say["second_yes" if preview["second_ask"] else "bill"].format(total=total))
+    elif state["offer"] and "new_limit" in state["offer"]:
+        parts.append(say["raise"].format(total=state["offer"]["new_limit"]))
+    elif state["offer"]:
+        parts.append(say["new_cart"].format(place=state["offer"]["restaurant"]))
+    elif state["options"]:
+        parts.append(say["cards"])
+    return " ".join(parts) or say["sorry"]

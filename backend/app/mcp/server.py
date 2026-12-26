@@ -12,7 +12,7 @@ from mcp.server.auth.settings import AuthSettings
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.transport_security import TransportSecuritySettings
 from mcp.types import ToolAnnotations
-from pydantic import BeforeValidator, Field
+from pydantic import BeforeValidator, ConfigDict, Field
 from sqlalchemy.orm import Session
 from starlette.applications import Starlette
 
@@ -56,12 +56,19 @@ Blank = _blank()
 DishId = Annotated[str, Field(description="Dish id, for example D0001")]
 
 
+class UserToken(AccessToken):
+    """Carries the user we just looked up, so that the tool does not have to look again."""
+
+    model_config = ConfigDict(arbitrary_types_allowed=True)
+    user: User = Field(repr=False, exclude=True)
+
+
 class JwtVerifier:
     async def verify_token(self, token: str) -> AccessToken | None:
         def check() -> AccessToken | None:
             with session_scope() as db:
                 user = accounts.user_from_token(db, token, "twiggy-mcp")
-                return user and AccessToken(token=token, client_id=user.id, subject=user.id, scopes=[])
+                return user and UserToken(token=token, client_id=user.id, scopes=[], user=user)
 
         return await to_thread.run_sync(check)
 
@@ -70,14 +77,12 @@ class JwtVerifier:
 def _request() -> Iterator[tuple[Session, User]]:
     """Open a transaction for the authenticated user and turn rule violations into tool errors."""
     access = get_access_token()
-    if access is None or access.subject is None:
+    if not isinstance(access, UserToken):
         raise ToolError("UNAUTHENTICATED: A bearer token is required.")
     try:
         with session_scope() as db:
-            user = db.get(User, access.subject)
-            if user is None:
-                raise ToolError("UNAUTHENTICATED: This user no longer exists.")
-            yield db, user
+            db.add(access.user)
+            yield db, access.user
     except DomainError as error:
         raise ToolError(str(error)) from error
 
@@ -128,9 +133,8 @@ def build_mcp() -> MCPServer:
         limit: Annotated[int, Field(ge=1, le=20), _blank(8)] = 8,
     ) -> SearchResult:
         """Find restaurants in the user's city, each with matching dishes that are safe for their profile."""
-        with _request() as (db, user):
+        with _request() as (_, user):
             return catalog.search(
-                db,
                 user,
                 query=query,
                 cuisine=cuisine,
@@ -149,8 +153,8 @@ def build_mcp() -> MCPServer:
         restaurant_id: Annotated[str, Field(description="Restaurant id, for example R001")],
     ) -> MenuResult:
         """Get a restaurant's menu. Dishes that conflict with the user's diet or allergies are left out."""
-        with _request() as (db, user):
-            return catalog.get_menu(db, user, restaurant_id)
+        with _request() as (_, user):
+            return catalog.get_menu(user, restaurant_id)
 
     @mcp.tool(annotations=WRITE)
     def add_to_cart(
@@ -177,7 +181,7 @@ def build_mcp() -> MCPServer:
     def view_cart() -> CartOut:
         """Show the current cart and total."""
         with _request() as (db, user):
-            return cart.to_out(cart.load_cart(db, user))
+            return cart.view(db, user)
 
     @mcp.tool(annotations=WRITE)
     def preview_order(

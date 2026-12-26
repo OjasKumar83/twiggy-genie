@@ -15,7 +15,6 @@ FOR_PEOPLE = {
     "DIFFERENT_RESTAURANT": "Your cart has food from another restaurant",
     "OUT_OF_DELIVERY_AREA": "This restaurant does not deliver to you",
     "OVER_REQUEST_LIMIT": "Over the limit you set, so looking again",
-    "UNKNOWN_DISH": "Checking the menu first",
     "CART_EMPTY": "Your cart is empty",
     "CART_CHANGED": "Your cart changed, so here is a new bill",
     "CONFIRMATION_EXPIRED": "That bill expired, so here is a new one",

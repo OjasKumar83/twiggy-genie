@@ -18,8 +18,8 @@ DAY = 24 * 60 * 60
 FIRST_REST, LONGEST_REST = 60, 60 * 60
 # Waiting this long for a better model is worth it; longer is not.
 PATIENCE_SECONDS = 1.0
-# If every model is busy or resting, the user still waits no longer than this for one of them.
-LONGEST_QUEUE_SECONDS = 20
+# When every model is resting, one message at a time tries again. The others get simple answers at once.
+PROBE_SECONDS = 5
 # These say "your account", not "this model": a wrong key, no credit left, or too many requests.
 ACCOUNT_PROBLEMS = {401, 402, 403, 429}
 
@@ -69,6 +69,7 @@ class Router:
         self.models = models
         self._budgets: dict[str, Budget] = {}
         self._rests: dict[str, tuple[int, float]] = {}  # model or group: failures in a row, resting until
+        self._next_probe = 0.0
 
     def _budget(self, model: Model) -> Budget:
         return self._budgets.setdefault(model.limit_group, Budget(model.per_minute, model.per_day))
@@ -77,23 +78,33 @@ class Router:
     def _own(model: Model) -> str:
         return f"{model.provider}:{model.name}"
 
-    def delay(self, model: Model, now: float) -> float:
-        """Seconds until this model can answer: because it is resting, or its limit is used up."""
-        rest = max(self._rests.get(k, (0, 0.0))[1] - now for k in (self._own(model), model.limit_group))
-        return max(rest, self._budget(model).wait(now))
+    def rest(self, model: Model, now: float) -> float:
+        """Seconds until this model, or the account it belongs to, has rested after a failure."""
+        return max(
+            0.0, *(self._rests.get(k, (0, 0.0))[1] - now for k in (self._own(model), model.limit_group))
+        )
 
-    def choose(self, tried: set[Model]) -> Model | None:
-        """The best model that is free. If none is, the one that will be free first, even if it is resting."""
+    def is_resting(self, model: Model) -> bool:
+        return self.rest(model, time.monotonic()) > PATIENCE_SECONDS
+
+    def choose(self, tried: set[Model], longest_queue: float = 8) -> Model | None:
+        """The best model that is free, or else the one with the shortest queue. None if that is too long."""
         now = time.monotonic()
-        waiting = [
-            (self.delay(m, now), m)
+        open_to_us = [
+            (self._budget(m).wait(now), m)
             for m in self.models
-            if m not in tried and self._budget(m).wait(now) <= LONGEST_QUEUE_SECONDS
+            if m not in tried and self._budget(m).wait(now) <= longest_queue
         ]
-        for delay, model in waiting:
-            if delay <= PATIENCE_SECONDS:
+        awake = [(wait, m) for wait, m in open_to_us if not self.is_resting(m)]
+        for wait, model in awake:
+            if wait <= PATIENCE_SECONDS:
                 return model
-        return min(waiting, key=lambda w: w[0])[1] if waiting else None
+        if awake:
+            return min(awake, key=lambda w: w[0])[1]
+        if open_to_us and now >= self._next_probe:
+            self._next_probe = now + PROBE_SECONDS
+            return min((self.rest(m, now), n, m) for n, (_, m) in enumerate(open_to_us))[2]
+        return None
 
     def start(self, model: Model) -> float:
         """Count one request and return how long to wait before sending it."""

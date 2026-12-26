@@ -6,7 +6,7 @@ restart or deploy can never leave an order stuck.
 
 from datetime import datetime, timedelta
 
-from app.db.models import Order
+from app.db.models import Order, utcnow
 from app.domain.schemas import OrderStatus
 
 # Seconds after placing at which each status begins (compressed so a demo finishes in minutes).
@@ -26,3 +26,8 @@ def status_at(order: Order, now: datetime) -> OrderStatus:
         return "CANCELLED"
     elapsed = (now - order.placed_at).total_seconds()
     return next((status for start, status in reversed(TIMELINE) if elapsed >= start), "PLACED")
+
+
+def seconds_to_next_status(placed_at: datetime) -> float:
+    elapsed = (utcnow() - placed_at).total_seconds()
+    return next((start - elapsed for start, _ in TIMELINE if start > elapsed), 0.0)

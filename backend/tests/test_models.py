@@ -57,7 +57,7 @@ def refused(status: int, **headers) -> httpx2.HTTPStatusError:
     return httpx2.HTTPStatusError("no", request=request, response=httpx2.Response(status, headers=headers))
 
 
-def test_the_best_model_answers_and_a_failed_one_rests(ask):
+def test_the_best_model_answers_and_a_failed_one_rests(ask, monkeypatch):
     chain = Router([model("a"), model("b"), model("c")])
     assert ask(chain) == "a"
     ask.down["a"] = httpx2.ConnectError("down")
@@ -68,6 +68,7 @@ def test_the_best_model_answers_and_a_failed_one_rests(ask):
     with pytest.raises(llm.LLMError):
         ask(chain)
     ask.down.clear()
+    monkeypatch.setattr(chain, "_next_probe", 0)  # a few seconds later
     assert ask(chain)  # all are resting, and one is still tried
 
 
@@ -118,10 +119,10 @@ def test_repeated_failures_rest_longer_and_success_clears_them(clock):
     only, rests = chain.models[0], []
     for _ in range(8):
         chain.failed(only)
-        rests.append(chain.delay(only, clock[0]))
+        rests.append(chain.rest(only, clock[0]))
     assert rests == [60, 120, 240, 480, 960, 1920, 3600, 3600]
     chain.worked(only)
-    assert chain.delay(only, clock[0]) == 0
+    assert chain.rest(only, clock[0]) == 0
 
 
 def test_each_provider_gets_only_what_it_understands(ask):

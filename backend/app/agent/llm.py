@@ -6,16 +6,18 @@ import logging
 import time
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
+from functools import lru_cache
 
 import httpx2
 
 from app.agent.router import Model, get_router
+from app.config import get_settings
 
 log = logging.getLogger(__name__)
 # This long without a single byte means the model is stuck, so try another one.
-QUICK, SLOW = httpx2.Timeout(8, connect=5), httpx2.Timeout(30, connect=5)
-# Nobody waits longer than this for another model to be tried.
-GIVE_UP_SECONDS = 40
+QUICK, SLOW = 8, 30
+# Nobody waits longer than this for a first word, however many models are tried.
+GIVE_UP_SECONDS = 15
 
 
 class LLMError(Exception):
@@ -50,17 +52,17 @@ def _for_provider(messages: list[dict], model: Model) -> list[dict]:
     return ready
 
 
-async def _post(model: Model, body: dict, timeout: httpx2.Timeout) -> AsyncIterator[str]:
+@lru_cache
+def _client() -> httpx2.AsyncClient:
+    """One client for all requests: it keeps connections open, and starting one takes 14 ms."""
+    return httpx2.AsyncClient(limits=httpx2.Limits(max_connections=200, keepalive_expiry=30))
+
+
+async def _post(model: Model, body: dict, silence: float) -> AsyncIterator[str]:
     """Send one request and yield the lines of the streamed answer."""
-    async with (
-        httpx2.AsyncClient(timeout=timeout) as http,
-        http.stream(
-            "POST",
-            f"{model.url}/chat/completions",
-            json=body,
-            headers={"Authorization": f"Bearer {model.key}"},
-        ) as response,
-    ):
+    timeout = httpx2.Timeout(silence, connect=min(silence, 5))
+    url, headers = f"{model.url}/chat/completions", {"Authorization": f"Bearer {model.key}"}
+    async with _client().stream("POST", url, json=body, headers=headers, timeout=timeout) as response:
         response.raise_for_status()
         async for line in response.aiter_lines():
             yield line
@@ -79,12 +81,18 @@ def _merge_tool_call(calls: list[dict], delta: dict) -> None:
 
 
 async def stream(
-    messages: list[dict], tools: list[dict], *, temperature: float = 0, must_call: bool = False
+    messages: list[dict],
+    tools: list[dict],
+    *,
+    temperature: float = 0,
+    must_call: bool = False,
+    longest_queue: float | None = None,
 ) -> AsyncIterator[str | Reply]:
     """Yield text as it arrives, then one Reply. Falls back only if nothing was shown yet."""
     problem = "no model configured"
     router, tried, began = get_router(), set(), time.monotonic()
-    while time.monotonic() - began < GIVE_UP_SECONDS and (model := router.choose(tried)):
+    queue = get_settings().llm_queue_seconds if longest_queue is None else longest_queue
+    while (left := began + GIVE_UP_SECONDS - time.monotonic()) > 1 and (model := router.choose(tried, queue)):
         tried.add(model)
         reply = Reply(model=model.name)
         thinking = model.thinks and bool(tools)
@@ -102,9 +110,15 @@ async def stream(
             # The best model decides as well without it, and answers in about 1 second, not 7.
             body |= model.options
         try:
-            reply.queued = router.start(model)
-            await asyncio.sleep(reply.queued)
-            async for line in _post(model, body, SLOW if thinking else QUICK):
+            awake, reply.queued = not router.is_resting(model), router.start(model)
+            if reply.queued:
+                await asyncio.sleep(reply.queued)
+                queue, began = queue - reply.queued, began + reply.queued
+                if awake and router.is_resting(model):  # it failed for somebody else while we queued
+                    continue
+            # A model that thinks may be silent for long, but only if it is the first one we ask.
+            silence = SLOW if thinking and len(tried) == 1 else min(QUICK, left)
+            async for line in _post(model, body, silence):
                 if not line.startswith("data:") or line[5:].strip() == "[DONE]":
                     continue
                 chunk = json.loads(line[5:])

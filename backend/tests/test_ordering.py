@@ -19,7 +19,7 @@ TOOLS = {
 async def test_contract_tools_have_schemas():
     async with connect(make_token()) as c:
         tools = {t.name: t for t in (await c.session.list_tools()).tools}
-        assert TOOLS <= tools.keys()
+        assert tools.keys() >= TOOLS
         assert all(t.input_schema and t.output_schema for t in tools.values())
 
 

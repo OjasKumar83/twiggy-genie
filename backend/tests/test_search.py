@@ -8,11 +8,6 @@ from tests.conftest import connect, make_token
 pytestmark = pytest.mark.anyio
 
 
-@pytest.fixture
-def anyio_backend():
-    return "asyncio"
-
-
 def dishes(result: dict) -> list[dict]:
     return [d for r in result["restaurants"] for d in r["matching_dishes"]]
 
@@ -137,3 +132,10 @@ def test_zyada_spicy_still_means_spicy():
 )  # fmt: skip
 def test_price_limits_in_plain_words(text, price):
     assert query.parse(text).max_price == price
+
+
+async def test_hindi_script_finds_dishes():
+    async with connect(make_token(city="Hyderabad")) as c:
+        found = await c.ok("search_restaurants", query="चिकन बिरयानी चाहिए")
+        assert found["match"] == "exact" and all("Chicken Biryani" in d["name"] for d in dishes(found))
+        assert all(d["spice_level"] >= 4 for d in dishes(await c.ok("search_restaurants", query="कुछ तीखा")))

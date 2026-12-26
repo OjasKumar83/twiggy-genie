@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 from uuid import uuid4
 
-from sqlalchemy import JSON, CheckConstraint, DateTime, ForeignKey, String, Text, UniqueConstraint
+from sqlalchemy import JSON, CheckConstraint, DateTime, ForeignKey, Index, String, Text, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 from sqlalchemy.types import TypeDecorator
 
@@ -49,8 +49,8 @@ class Restaurant(Base):
     __tablename__ = "restaurants"
     id: Mapped[str] = mapped_column(String(8), primary_key=True)
     name: Mapped[str] = mapped_column(String(200))
-    city: Mapped[str] = mapped_column(String(64), index=True)
-    cuisine: Mapped[str] = mapped_column(String(64), index=True)
+    city: Mapped[str] = mapped_column(String(64))
+    cuisine: Mapped[str] = mapped_column(String(64))
     # UNTRUSTED: contains prompt injections. Never send to a model; use guardrails.safe_summary().
     raw_description: Mapped[str] = mapped_column(Text)
     lat: Mapped[float]
@@ -93,7 +93,7 @@ class CartItem(Base):
         CheckConstraint("quantity between 1 and 50"),
     )
     id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[str] = mapped_column(ForeignKey("carts.user_id"), index=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("carts.user_id"))
     dish_id: Mapped[str] = mapped_column(ForeignKey("dishes.id"))
     quantity: Mapped[int]
     dish: Mapped[Dish] = relationship()
@@ -111,7 +111,10 @@ class GroupOrder(Base):
     offer_applied: Mapped[bool] = mapped_column(default=False)
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
     closed_at: Mapped[datetime | None]
-    order_id: Mapped[str | None] = mapped_column(ForeignKey("orders.id"))
+    order_id: Mapped[str | None] = mapped_column(
+        # Orders lead back to groups through the confirmation, so this link is added after the tables exist.
+        ForeignKey("orders.id", name="fk_group_orders_order", use_alter=True)
+    )
     host: Mapped[User] = relationship()
     restaurant: Mapped[Restaurant] = relationship()
     order: Mapped["Order | None"] = relationship()
@@ -168,7 +171,7 @@ class EndedToken(Base):
 
 
 class ChatState(Base):
-    """Genie's memory of one user's conversation. See app/agent/memory.py for its shape."""
+    """Genie's memory of one user's conversation. See app/agent/state.py for its shape."""
 
     __tablename__ = "chat_states"
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), primary_key=True)
@@ -177,8 +180,11 @@ class ChatState(Base):
 
 class Order(Base):
     __tablename__ = "orders"
+    __table_args__ = (
+        Index("ix_orders_user_newest", "user_id", "placed_at"),
+    )  # "my latest order", without a sort
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
-    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
     confirmation_id: Mapped[str] = mapped_column(ForeignKey("confirmations.id"), unique=True)
     restaurant_id: Mapped[str] = mapped_column(ForeignKey("restaurants.id"))
     items: Mapped[list]

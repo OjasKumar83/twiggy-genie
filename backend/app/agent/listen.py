@@ -62,6 +62,12 @@ def language(text: str, before: str = ENGLISH) -> str:
     return ENGLISH if len(words) > 3 or sum(w in _ENGLISH_WORDS for w in words) >= 2 else before
 
 
+def food_words(text: str) -> str:
+    """The food in a message, for when no model can read it: "bhai kuch biryani khilao" is "biryani"."""
+    chatter = (_VAGUE | _HINGLISH) - query.SYNONYMS.keys()
+    return " ".join(w for w in query.parse(text).words if w not in chatter)
+
+
 def is_vague(text: str) -> bool:
     """ "Something nice" or "I'm hungry": nothing to search for, so the right move is to ask."""
     words = re.findall(r"[\w'\u0900-\u097F]+", text.lower().replace("’", "'"))

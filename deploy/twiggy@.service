@@ -10,7 +10,10 @@ WorkingDirectory=/srv/twiggy/%i/backend
 # PORT comes from here; every other setting is read from backend/.env by the app.
 EnvironmentFile=/etc/twiggy/%i.port
 # One process on purpose: the LLM request limit is counted in memory.
-ExecStart=/srv/twiggy/%i/backend/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port ${PORT} --proxy-headers
+# Caddy keeps idle connections for 2 minutes. We must keep them longer, or it may use one that we just closed.
+ExecStart=/srv/twiggy/%i/backend/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port ${PORT} --proxy-headers --no-access-log --timeout-keep-alive 130
+# Every open tracking page and chat is a file for Linux, and its default of 1024 is low.
+LimitNOFILE=65536
 Restart=always
 RestartSec=3
 # Open tracking streams would otherwise hold up a restart.

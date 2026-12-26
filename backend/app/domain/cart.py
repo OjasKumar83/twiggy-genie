@@ -2,7 +2,7 @@ from collections import Counter
 
 from sqlalchemy import update
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.db.models import Basket, Cart, CartItem, Dish, User
 from app.domain import guardrails, offers
@@ -10,6 +10,7 @@ from app.domain.errors import DomainError
 from app.domain.schemas import CartLine, CartOfferOut, CartOut
 
 MAX_QUANTITY = 50
+_WITH_DISHES = (joinedload(Cart.restaurant), selectinload(Cart.items).joinedload(CartItem.dish))
 
 
 def _lock(db: Session, user: User) -> bool:
@@ -27,7 +28,12 @@ def load_cart(db: Session, user: User) -> Cart:
         except IntegrityError:
             pass  # another request created it first
         _lock(db, user)
-    return db.get_one(Cart, user.id, populate_existing=True)
+    return db.get_one(Cart, user.id, populate_existing=True, options=_WITH_DISHES)
+
+
+def view(db: Session, user: User) -> CartOut:
+    """Look without locking, so reading a cart never waits for anything."""
+    return to_out(db.get(Cart, user.id, options=_WITH_DISHES) or Cart(user_id=user.id))
 
 
 def line_out(dish: Dish, quantity: int) -> CartLine:
@@ -114,8 +120,8 @@ def set_quantity(db: Session, user: User, dish_id: str, quantity: int) -> CartOu
 
 
 def get_offer(db: Session, user: User) -> CartOfferOut | None:
-    cart = load_cart(db, user)
-    return offers.describe(cart, to_out(cart).subtotal)
+    cart = db.get(Cart, user.id, options=_WITH_DISHES)
+    return cart and offers.describe(cart, to_out(cart).subtotal)
 
 
 def set_offer(db: Session, user: User, applied: bool) -> CartOut:

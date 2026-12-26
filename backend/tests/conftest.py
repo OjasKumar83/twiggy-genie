@@ -137,7 +137,7 @@ class Script:
         self.steps: list = []
         self.requests: list[tuple[list[dict], list[dict]]] = []
 
-    async def stream(self, messages, tools, *, temperature=0, must_call=False):
+    async def stream(self, messages, tools, *, must_call=False, **settings):
         self.requests.append((json.loads(json.dumps(messages)), tools))
         step = self.steps.pop(0) if self.steps else "Done."
         if isinstance(step, Exception):

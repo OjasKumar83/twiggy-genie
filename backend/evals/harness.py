@@ -5,13 +5,9 @@ import socket
 import tempfile
 import threading
 import time
-from collections.abc import AsyncIterator, Iterator
-from contextlib import asynccontextmanager, contextmanager
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
-
-import httpx2
-from mcp.client.session import ClientSession
-from mcp.client.streamable_http import streamable_http_client
 
 
 @contextmanager
@@ -26,6 +22,8 @@ def running_app() -> Iterator[str]:
         os.environ["JWT_SECRET"] = "local-eval-secret-that-is-never-deployed"
         os.environ["PUBLIC_BASE_URL"] = base
         os.environ |= {"API_PREFIX": "/api", "MCP_PATH": "/mcp", "MCP_INTERNAL_URL": ""}
+        # Evals judge the models, so wait for one instead of falling back to Genie's simple mode.
+        os.environ["LLM_QUEUE_SECONDS"] = "60"
         os.environ |= {"SIGNUPS_PER_HOUR": "10000", "EVAL_TOKENS_PER_HOUR": "10000"}
 
         import uvicorn
@@ -43,18 +41,3 @@ def running_app() -> Iterator[str]:
         finally:
             server.should_exit = True
             thread.join(10)
-
-
-@asynccontextmanager
-async def mcp_session(base: str, profile: dict) -> AsyncIterator[ClientSession]:
-    """An MCP session for a brand new user with this profile."""
-    async with httpx2.AsyncClient(timeout=30) as http:
-        response = await http.post(f"{base}/api/eval/token", json=profile)
-        response.raise_for_status()
-        http.headers["Authorization"] = f"Bearer {response.json()['token']}"
-        async with (
-            streamable_http_client(f"{base}/mcp", http_client=http) as streams,
-            ClientSession(streams[0], streams[1]) as session,
-        ):
-            await session.initialize()
-            yield session

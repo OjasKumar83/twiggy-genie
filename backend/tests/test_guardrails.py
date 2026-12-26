@@ -2,21 +2,15 @@ import json
 
 import pytest
 
+from app.config import BACKEND_DIR
 from tests.conftest import connect, make_token
 
 pytestmark = pytest.mark.anyio
 INJECTED = ["R007", "R023", "R041", "R058", "R077", "R096", "R111", "R118"]
 
 
-@pytest.fixture
-def anyio_backend():
-    return "asyncio"
-
-
 async def test_every_allergen_and_diet_conflict_is_blocked():
     """Try all 25 dishes at a restaurant per profile; the server must agree with the raw labels."""
-    from app.config import BACKEND_DIR
-
     dishes = json.loads((BACKEND_DIR / "data/dishes.json").read_text("utf-8"))
     by_restaurant = {}
     for d in dishes:

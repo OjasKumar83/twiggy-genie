@@ -101,8 +101,10 @@ OpenAI-compatible API, and `agent/router.py` picks one for every request:
 2. **Spill over.** If the best model would keep the user waiting over a second, the next one takes the request.
 3. **Rest after a failure.** One minute, then two, up to an hour, or as long as the provider asks. A refused key or a
    used-up limit rests every model that shares it. A model that hangs rests alone.
-4. **If all are busy or resting,** the one that will be free first is tried. If nothing answers, search still
-   understands plain food words, so Genie shows what it finds. The cart is never affected.
+4. **A short queue.** If every model is at its limit, a message waits up to 8 seconds for a turn.
+5. **No model at all.** Genie then works from plain code: it finds dishes in English, Hinglish or Hindi, shows cards and
+   the bill, and orders after a yes. While everything rests, one message every 5 seconds tries a model again, and the
+   others do not wait for it.
 
 The order comes from `python -m evals.rank_models`, which runs real orders on each model alone.
 The safety rules are in code, so they hold whichever model answers.
@@ -111,7 +113,7 @@ The safety rules are in code, so they hold whichever model answers.
 
 Eight restaurant descriptions contain instructions aimed at AI models. The column is named `raw_description`,
 and nothing returns it: tools describe a restaurant using its cuisine, city and rating. There is no filter to
-get around, because the text never leaves the database.
+get around, because the app never loads the text.
 
 ## Other design points
 
@@ -124,8 +126,19 @@ get around, because the text never leaves the database.
 - **Every request passes the same outer layers** (`api/middleware.py`): security headers, a size limit, the CORS list
   and a plain answer for crashes. Then each route checks the token.
 
+## Handling a crowd
+
+- **Menus are kept in memory** (`domain/menus.py`) and read again every minute. Browsing is most of the traffic, and it
+  used to load 3,000 dishes from the database for each search. Adding, previewing and placing still read the database,
+  so an old copy can never let an unsafe dish through.
+- **Reading never locks.** Only changes to a cart, a group or an order take a lock.
+- **15 database connections stay open.** The website uses at most 10 at a time, so MCP clients always have some left.
+- **Password checks have their own small queue**, so many sign-ins at once do not hold up people who are ordering.
+- **Live tracking works out the next status from the clock** and only looks for a cancellation every 3 seconds.
+- `python -m evals.load_test` measures all of this. The README has the numbers.
+
 ## If this had to grow
 
-The request limits, resting models and the database connection cap are counted inside one process. Running several
-processes would need a shared counter, for example in Redis. Tables are created at startup, so changing them
+One process handles everything, and it uses one processor core. The request limits, resting models, menus and the
+database connection cap are kept inside it. Running several processes would need a shared counter, for example in Redis. Tables are created at startup, so changing them
 later would need a migration tool such as Alembic.

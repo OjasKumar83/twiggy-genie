@@ -52,6 +52,8 @@ Why Twiggy Genie works the way it does. Newest decisions go at the bottom of eac
 - **Stateless Streamable HTTP with JSON responses**, so any instance can serve any request.
 - **Separate token audiences** for the website and MCP: one cannot be used as the other.
 - **One extra tool, `update_cart_item`**, because "make it two" and swaps need an exact quantity.
+- **Group tools are shown to Genie's model only when the user talks about a group.** In a live test it opened a group order
+  for "get me a chicken biryani". Words in the prompt are a hint; a tool it cannot see is a rule.
 - **Two more tools for group orders.** Genie is a normal MCP client, so it needs them too. Their descriptions say when
   not to use them, so a model ordering for four people itself still uses the cart. `place_order` did not change.
 
@@ -101,6 +103,17 @@ Why Twiggy Genie works the way it does. Newest decisions go at the bottom of eac
 
 ## Running it
 - **One process for each copy.** The model limits are counted in memory, so two processes would double it.
+- **We measured before optimising.** `evals/load_test.py` showed that 100 people signing in and browsing waited 2.4
+  seconds for the home page and used 817 MB, on a server with 2 GB. The causes were reading every dish from the
+  database for each search, opening new database connections in a rush, and password hashing at 64 MB each.
+- **Menus may be one minute old in search, never at checkout.** That is the trade we accept for speed.
+- **Passwords use OWASP's recommended Argon2id cost** (19 MB, 2 passes), not the library's default of 64 MB on 4 threads.
+- **The number of threads made no difference** when we tried 8, 16 and 40, so we left the default.
+- **Genie must work without AI.** Free limits run out, and a load test must not need a paid key. We tested it with no
+  keys, and with providers that accept a request and never answer. The second test found waits of 50 seconds. One message now
+  spends at most 15 seconds on failing models, and skips a model that failed for somebody else while it queued.
+- **Genie does not check our own MCP answers a second time.** That check downloaded every tool's schema for each
+  message and took more than a quarter of the processor time.
 - **NVIDIA's limit is set to 30 requests a minute, not 40.** Our limiter lets a conversation burst by 5, so a setting of 35
   could reach exactly 40 in the first minute, NVIDIA's reported limit.
 - **Our website, API and MCP share one address on the server**, so the login cookie needs no cross-site exceptions.

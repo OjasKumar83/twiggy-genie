@@ -105,6 +105,28 @@ checked too, not only what ends up in the cart. Full transcripts are in
   user then said "yes, get 10 of the closest paneer dish you have", and it showed the same cards again. Now, once
   the closest dishes are on screen, asking for one adds it and shows the bill. A test covers this.
 
+## Under load
+
+`python -m evals.load_test` sends in a crowd: half use the website and half are MCP clients. Everyone signs up, searches,
+fills a cart and orders, pausing about a second between steps. The server had one process on two logical
+processors, with Postgres.
+
+| | Before tuning, 100 people | Now, 100 people | Now, 200 people |
+| --- | --- | --- | --- |
+| Home page, median | 2.4 s | 0.02 s | 0.3 s |
+| MCP search, median | 0.4 s | 0.02 s | 0.15 s |
+| Placing an order, median | 0.03 to 0.06 s | 0.03 s | 0.2 to 0.4 s |
+| Failed requests | 0 | 0 | 0 |
+
+The most memory used fell from 817 MB to 209 MB. Everyone signs up within the first two seconds, which is harsher than real life: passwords are
+slow to check on purpose, so at 200 people a sign-in took 7 seconds while everyone else carried on.
+
+**With no AI at all,** Genie still finds dishes, shows the bill and orders, in English, Hinglish and Hindi. 40 people
+chatting while every AI provider hung got a typical answer in 0.4 seconds, and nothing failed. The first few waited up to
+23 seconds, until Genie noticed.
+
+These numbers are from a laptop, limited to two logical processors. The small server will be slower.
+
 ## Run it locally
 
 You need Python 3.11 or newer and Node 24.

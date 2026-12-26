@@ -18,7 +18,9 @@ from app.domain.guardrails import normalise_allergens, normalise_diet
 
 Audience = Literal["twiggy-web", "twiggy-mcp"]
 ISSUER = "twiggy"
-_hasher = PasswordHasher()
+# OWASP's recommended Argon2id cost. The library's default needs 64 MB and 4 threads for each password, so ten
+# people signing in at once would take a third of a small server's memory.
+_hasher = PasswordHasher(time_cost=2, memory_cost=19 * 1024, parallelism=1)
 _DUMMY_HASH = _hasher.hash("timing-equaliser")
 
 
@@ -107,9 +109,10 @@ def end_token(db: Session, token: str, audience: Audience) -> None:
 
 def user_from_token(db: Session, token: str, audience: Audience) -> User | None:
     claims = _read_token(token, audience)
-    if claims is None or db.get(EndedToken, claims["jti"]):
+    if claims is None:
         return None
-    user = db.get(User, claims["sub"])
+    ended = select(EndedToken.jti).where(EndedToken.jti == claims["jti"]).exists()
+    user = db.scalar(select(User).where(User.id == claims["sub"], ~ended))
     return user if user and user.token_version == claims.get("ver") else None
 
 

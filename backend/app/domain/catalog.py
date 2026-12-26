@@ -1,10 +1,7 @@
 """Restaurant search and menus. Results only ever contain dishes that are safe for the user."""
 
-from sqlalchemy import select
-from sqlalchemy.orm import Session, selectinload
-
 from app.db.models import Dish, Restaurant, User
-from app.domain import guardrails
+from app.domain import guardrails, menus
 from app.domain import query as queries
 from app.domain.delivery import travel_minutes
 from app.domain.errors import DomainError
@@ -56,7 +53,6 @@ def _allergen_note(user: User) -> str | None:
 
 
 def search(
-    db: Session,
     user: User,
     *,
     query: str | None = None,
@@ -80,18 +76,17 @@ def search(
     max_price = max_price if max_price is not None else q.max_price
     max_eta_minutes = max_eta_minutes or q.max_eta_minutes
 
-    stmt = select(Restaurant).where(Restaurant.city == user.city).options(selectinload(Restaurant.dishes))
-    if not include_closed:
-        stmt = stmt.where(Restaurant.is_open)
-    if known_cuisine:
-        stmt = stmt.where(Restaurant.cuisine == known_cuisine)
-    if min_rating is not None:
-        stmt = stmt.where(Restaurant.rating >= min_rating)
-
+    restaurants = [
+        r
+        for r in menus.in_city(user.city)
+        if (include_closed or r.is_open)
+        and (not known_cuisine or r.cuisine == known_cuisine)
+        and (min_rating is None or r.rating >= min_rating)
+    ]
     # Every dish that passes the filters, with how many of the words its names contain.
     scored: list[tuple[int, Restaurant, Dish]] = []
     travel: dict[str, int] = {}
-    for r in db.scalars(stmt):
+    for r in restaurants:
         travel[r.id] = travel_minutes(user, r)
         for d in r.dishes:
             if (
@@ -136,6 +131,7 @@ def search(
     by_restaurant: dict[str, tuple[Restaurant, list[Dish]]] = {}
     for r, d in chosen:
         by_restaurant.setdefault(r.id, (r, []))[1].append(d)
+    best_first = sorted(by_restaurant.values(), key=lambda m: (-m[0].rating, m[0].id))
     results = [
         RestaurantMatch(
             **_restaurant_fields(r),
@@ -145,19 +141,18 @@ def search(
             ],
             total_matching_dishes=len(dishes),
         )
-        for r, dishes in by_restaurant.values()
+        for r, dishes in best_first[:limit]
     ]
-    results.sort(key=lambda m: (-m.rating, m.restaurant_id))
     return SearchResult(
-        restaurants=results[:limit],
-        total_restaurants=len(results),
+        restaurants=results,
+        total_restaurants=len(by_restaurant),
         match=match,
         note=" ".join(n for n in notes if n) or None,
     )
 
 
-def get_menu(db: Session, user: User, restaurant_id: str) -> MenuResult:
-    r = db.get(Restaurant, restaurant_id.strip().upper(), options=[selectinload(Restaurant.dishes)])
+def get_menu(user: User, restaurant_id: str) -> MenuResult:
+    r = menus.restaurant(restaurant_id.strip().upper())
     if r is None:
         raise DomainError("RESTAURANT_NOT_FOUND", f"No restaurant has the id {restaurant_id!r}.")
     travel = travel_minutes(user, r)

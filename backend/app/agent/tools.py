@@ -16,6 +16,7 @@ from app.domain.errors import FOR_PEOPLE
 
 Emit = Callable[[tuple[str, dict]], None]
 _ids = itertools.count(1)
+_TLS = httpx2.create_ssl_context()  # loading certificates takes 14 ms, so do it once
 
 
 class ToolError(Exception):
@@ -85,9 +86,10 @@ async def open_toolbox(user: User) -> AsyncIterator[ToolBox]:
     url = get_settings().mcp_internal_url or get_settings().mcp_url
     token = accounts.issue_token(user, "twiggy-mcp", timedelta(minutes=5))
     async with (
-        httpx2.AsyncClient(headers={"Authorization": f"Bearer {token}"}, timeout=30) as http,
+        httpx2.AsyncClient(headers={"Authorization": f"Bearer {token}"}, timeout=30, verify=_TLS) as http,
         streamable_http_client(url, http_client=http) as streams,
-        ClientSession(streams[0], streams[1]) as session,
+        # Our own server checked its answer already. Checking again would download every schema each time.
+        ClientSession(streams[0], streams[1], validate_tool_results=False) as session,
     ):
         await session.initialize()
         yield ToolBox(session)

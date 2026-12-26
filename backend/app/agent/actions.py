@@ -172,7 +172,7 @@ def _simplify(node: Any, defs: dict) -> Any:
     return {
         k: _simplify(v, defs)
         for k, v in node.items()
-        if k not in dropped or isinstance(v, dict) and k != "$defs"
+        if k not in dropped or (isinstance(v, dict) and k != "$defs")
     }
 
 
@@ -373,7 +373,7 @@ class Hands:
             await self.show_dishes(ShowDishes())
             return
         last = ShowDishes(**self.s["search"])
-        dishes, match = await self._find(last.what, last, last.quantity)
+        dishes, _ = await self._find(last.what, last, last.quantity)
         new = [d for d in dishes if d["dish_id"] not in self.s["shown"]]
         if not new:
             dishes = await self._find_anything(last, last.quantity)

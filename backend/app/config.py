@@ -91,8 +91,8 @@ class Settings(BaseSettings):
     eval_token_days: int = Field(60, ge=1)
 
     # --- limits against abuse ---
-    signups_per_hour: int = 60  # from one address
-    eval_tokens_per_hour: int = 2000  # from one address
+    signups_per_hour: int = 300  # from one address, which a whole college may share
+    eval_tokens_per_hour: int = 5000  # from one address
     chat_messages_per_minute: int = 20  # from one user
     max_body_bytes: int = 65_536
 
@@ -110,6 +110,8 @@ class Settings(BaseSettings):
     }
     # These choose the wrong tool without hidden reasoning, so they keep it. Comma-separated.
     llm_thinking_models: str = "nvidia/nemotron-3.5-lightning-30b-a3b"
+    # When every model is at its limit, a message waits this long at most. Then Genie answers without a model.
+    llm_queue_seconds: float = Field(8, ge=0)
     # Hidden reasoning for every model. Off by default: our code makes the careful choices.
     llm_thinking: bool = False
 

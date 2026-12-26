@@ -19,7 +19,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.runtime import Runtime
 from pydantic import ValidationError
 
-from app.agent import chips, gate, listen, llm, prompt
+from app.agent import chips, gate, listen, llm, prompt, words
 from app.agent import state as memory
 from app.agent.actions import ACTIONS, Hands, definitions
 from app.agent.state import State
@@ -28,6 +28,7 @@ from app.db.models import User
 from app.domain import query
 
 MAX_ROUNDS = 3
+WORDS_MAY_WAIT = 3  # seconds; after that, a fixed sentence now is better than a nicer one later
 Event = tuple[str, dict]
 TOOLS = definitions()
 JUST_TALK = [t for t in TOOLS if t["function"]["name"] == "talk"]
@@ -133,19 +134,21 @@ async def decide(state: State, runtime: Run) -> dict:
                 calls = part.tool_calls
                 ctx.count(part)
     except llm.LLMError:
-        return expired | await _without_model(state, ctx.box, emit)
+        return expired | {"no_model": True} | await _without_model(state, ctx.box, emit)
     return expired | {"calls": calls or [_call("talk", {"text": said})]}
 
 
 async def _without_model(state: State, box: ToolBox, emit) -> dict:
-    """Both models are down. Search still understands plain food words, so offer what it finds."""
-    words = " ".join(query.parse(state["text"]).words)
-    if words and not state["rounds"]:
-        found = await box.quiet("search_restaurants", query=words, limit=1)
-        if found["match"] != "none":
-            return {"calls": [_call("show_dishes", {"what": words})]}
-    emit(("error", {"message": "Genie is having trouble replying. Your cart is safe. Please try again."}))
-    return {"calls": []}
+    """No model can answer. Search still understands plain food words and moods, so offer what it finds."""
+    wish, what = query.parse(state["text"]), listen.food_words(state["text"])
+    if not state["rounds"]:
+        mood = wish != query.ParsedQuery(words=wish.words) or listen.is_vague(state["text"])
+        found = (await box.quiet("search_restaurants", query=what, limit=1))["match"] if what else "none"
+        if found != "none" or (mood and not what):
+            return {"calls": [_call("show_dishes", {"what": what})]}
+    said = words.simple_only(state["reply_in"])
+    emit(("text", {"delta": said}))
+    return {"calls": [], "reply": said}
 
 
 def after_decide(state: State) -> str:
@@ -268,26 +271,34 @@ async def speak(state: State, runtime: Run) -> dict:
     ctx, emit = runtime.context, runtime.stream_writer
     if state["order"]:
         # Good news should be instant, and must never be wrong.
-        said = _placed(state["order"], state["reply_in"])
+        said = words.placed(state["order"], state["reply_in"])
         emit(("text", {"delta": said}))
         return {"reply": said}
     if state["checked_order"]:
-        said = _STATUS[state["reply_in"]][state["outcome"][-1]["status"]]
+        said = words.STATUS[state["reply_in"]][state["outcome"][-1]["status"]]
         emit(("text", {"delta": said}))
         return {"reply": said}
     if state["group_shown"] and not state["outcome"]:
-        said = _group(state["group_shown"], state["reply_in"])  # a model could misspell the link
+        said = words.group(state["group_shown"], state["reply_in"])  # a model could misspell the link
         emit(("text", {"delta": said}))
         return {"reply": said}
     if len(state["outcome"]) == 1 and state["outcome"][0].get("conflict"):
         # Why a dish was left out matters too much to depend on how well a model explains it.
         avoid = sorted({*ctx.user.allergens, *state["avoid"]})
-        said = _left_out(state["outcome"][0].get("asked_for", ""), ctx.user.diet, avoid, state["reply_in"])
+        said = words.left_out(
+            state["outcome"][0].get("asked_for", ""), ctx.user.diet, avoid, state["reply_in"]
+        )
+        emit(("text", {"delta": said}))
+        return {"reply": said}
+    if state["no_model"]:  # do not make the user wait a second time
+        said = words.plain(state)
         emit(("text", {"delta": said}))
         return {"reply": said}
     said = ""
     try:
-        async for part in llm.stream(prompt.to_speak(state), [], temperature=0.4):
+        async for part in llm.stream(
+            prompt.to_speak(state), [], temperature=0.4, longest_queue=WORDS_MAY_WAIT
+        ):
             if isinstance(part, str):
                 said += part
                 emit(("text", {"delta": part}))
@@ -295,99 +306,9 @@ async def speak(state: State, runtime: Run) -> dict:
                 ctx.count(part)
     except llm.LLMError:
         if not said:
-            said = plain_words(state)
+            said = words.plain(state)
             emit(("text", {"delta": said}))
     return {"reply": said}
-
-
-_STATUS = {
-    listen.ENGLISH: {
-        "placed": "The restaurant has your order and should accept it any moment now.",
-        "accepted": "The restaurant accepted your order and will start cooking soon.",
-        "preparing": "Your food is being cooked right now.",
-        "out for delivery": "Your food is on its way to you!",
-        "delivered": "Your order was delivered. Enjoy your meal!",
-        "cancelled": "Your order is cancelled.",
-    },
-    listen.HINGLISH: {
-        "placed": "Restaurant ko order mil gaya hai, bas accept hone wala hai.",
-        "accepted": "Restaurant ne order accept kar liya hai, jaldi banna shuru hoga.",
-        "preparing": "Aapka khana ban raha hai.",
-        "out for delivery": "Aapka khana raste mein hai!",
-        "delivered": "Order pahunch gaya. Khane ka maza lijiye!",
-        "cancelled": "Aapka order cancel ho gaya hai.",
-    },
-    listen.HINDI: {
-        "placed": "रेस्टोरेंट को आपका ऑर्डर मिल गया है, बस स्वीकार होने वाला है।",
-        "accepted": "रेस्टोरेंट ने ऑर्डर स्वीकार कर लिया है, जल्दी ही बनना शुरू होगा।",
-        "preparing": "आपका खाना बन रहा है।",
-        "out for delivery": "आपका खाना रास्ते में है!",
-        "delivered": "ऑर्डर पहुँच गया। खाने का मज़ा लीजिए!",
-        "cancelled": "आपका ऑर्डर कैंसल हो गया है।",
-    },
-}
-
-
-def _placed(order: dict, language: str) -> str:
-    dishes = ", ".join(f"{i['quantity']} x {i['name']}" for i in order["items"])
-    place, minutes = order["restaurant_name"], order["eta_minutes"]
-    if language == listen.HINDI:
-        return f"हो गया! {place} से {dishes} लगभग {minutes} मिनट में पहुँच जाएगा।"
-    if language == listen.HINGLISH:
-        return f"Ho gaya! {place} se {dishes} lagbhag {minutes} minute mein pahunch jayega."
-    return f"All set! {dishes} from {place} will reach you in about {minutes} minutes."
-
-
-def _group(group: dict, language: str) -> str:
-    place, link, total = group["restaurant_name"], group["link"], group["total"]
-    people = sum(bool(p["items"]) for p in group["people"])
-    if language == listen.HINDI:
-        so_far = f"अब तक {people} लोगों ने ₹{total} का खाना चुना है। " if people else ""
-        return f"{place} का ग्रुप ऑर्डर खुला है। {so_far}यह लिंक दोस्तों को भेजिए, सब अपना खाना खुद चुनेंगे: {link}"
-    if language == listen.HINGLISH:
-        so_far = f"Ab tak {people} logon ne ₹{total} ka khana chuna hai. " if people else ""
-        return (
-            f"{place} ka group order khula hai. {so_far}Yeh link doston ko bhejiye, sab apna khana khud "
-            f"chunenge: {link}"
-        )
-    who = "1 person has" if people == 1 else f"{people} people have"
-    so_far = f"{who} added dishes so far, ₹{total} in all. " if people else ""
-    return (
-        f"Your group order at {place} is open. {so_far}Share this link so everyone can add their own dishes. "
-        f"Only you can place the order: {link}"
-    )
-
-
-def _left_out(dish: str, diet: str, avoid: list[str], language: str) -> str:
-    """Tell the user that their wish exists but is not for them, and why."""
-    allergy = ", ".join(a.replace("_", " ") for a in avoid)
-    diet = "" if diet == "nonveg" else diet
-    if language == listen.HINDI:
-        reason = " या ".join([f"{diet} डाइट"] * bool(diet) + [f"{allergy} एलर्जी"] * bool(allergy))
-        return f"{dish or 'यह'} आपकी {reason} के हिसाब से ठीक नहीं है, इसलिए ये डिश चुनी हैं। कौन सी चाहिए?"
-    reason = " or ".join([f"{diet} diet"] * bool(diet) + [f"{allergy} allergy"] * bool(allergy))
-    if language == listen.HINGLISH:
-        reason = reason.replace(" or ", " ya ")
-        return (
-            f"{dish or 'Yeh'} aapki {reason} ke hisaab se safe nahi hai, isliye yeh options chune hain. "
-            "Kaun sa chahiye?"
-        )
-    dish = f"{dish[:1].upper()}{dish[1:]}" if dish else "That"
-    return f"{dish} isn't safe for your {reason}, so I picked dishes that fit. Which one would you like?"
-
-
-def plain_words(state: State) -> str:
-    if state["bill"]:
-        preview = state["bill"]["preview"]
-        again = " This one needs a second yes." if preview["second_ask"] else ""
-        return f"Here is your bill: ₹{preview['cart']['total']}.{again} Shall I place the order?"
-    if state["offer"]:
-        if "new_limit" in state["offer"]:
-            return f"That brings the total to ₹{state['offer']['new_limit']}. Shall I raise your limit?"
-        return f"That is from {state['offer']['restaurant']}. Shall I start a new cart?"
-    if state["options"]:
-        return "Here is what I found. Which one would you like?"
-    return "I could not do that. Could you say it another way?"
 
 
 async def finish(state: State, runtime: Run) -> dict:
@@ -436,7 +357,7 @@ async def run_turn(user: User, text: str, tapped: str | None = None) -> AsyncIte
     state = State(
         **await to_thread.run_sync(memory.load, user.id), text=text, tapped=tapped, rounds=0, outcome=[],
         exchange=[], reply="", order=None, cart_changed=False, new_cards=False, checked_order=False,
-        group_shown=None, bill_for_group=False,
+        group_shown=None, bill_for_group=False, no_model=False,
     )  # fmt: skip
     usual = await to_thread.run_sync(memory.usual_orders, user)
     async with open_toolbox(user) as box:

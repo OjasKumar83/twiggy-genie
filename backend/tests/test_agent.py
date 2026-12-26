@@ -418,7 +418,28 @@ def test_model_failure_still_finds_food_and_still_orders(model, user):
     events = say(user, "yes")
     assert "order" in names(events) and "All set!" in spoken(events) and len(orders(user)) == 1
     model.steps = [llm.LLMError("down")]
-    assert "error" in names(say(user, "hello"))
+    assert "simple things" in spoken(say(user, "who won the match?"))
+
+
+@pytest.mark.parametrize(
+    ("text", "answer"),
+    [
+        ("something spicy under 300", "Which one"), ("I am hungry", "Which one"),
+        ("mujhe bhook lagi hai", "Kaun sa"),
+        ("bhai kuch teekha khilao", "Kaun sa"), ("कुछ मीठा चाहिए", "कौन सा"),
+    ],
+)  # fmt: skip
+def test_moods_work_without_a_model_in_every_language(model, user, text, answer):
+    sign_up(user)
+    model.steps = [llm.LLMError("down")] * 3
+    events = say(user, text)
+    assert "options" in names(events) and answer in spoken(events)
+    cards = last(events, "options")["dishes"]
+    assert "300" not in text or all(d["price"] <= 300 for d in cards)
+    assert "spicy" not in text or all(d["spice_level"] >= 4 for d in cards)
+    model.steps = [llm.LLMError("down")] * 2
+    assert "preview" in names(say(user, cards[0]["name"], cards[0]["dish_id"]))
+    assert "order" in names(say(user, "yes"))
 
 
 def test_broken_arguments_and_endless_tool_calls_end_safely(model, user):

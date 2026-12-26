@@ -11,11 +11,12 @@ from app.api.deps import CurrentUser, Db
 from app.db.models import User
 from app.db.session import session_scope
 from app.domain import ordering
+from app.domain.lifecycle import seconds_to_next_status
 from app.domain.schemas import OrderOut, PlaceOrderResult
 
 router = APIRouter(prefix="/orders", tags=["orders"])
 
-POLL_SECONDS = 1.0
+CHECK_SECONDS = 3.0  # how soon a cancellation on another screen shows up
 FINAL_STATUSES = ("DELIVERED", "CANCELLED")
 
 
@@ -63,7 +64,8 @@ async def order_events(order: OwnedOrder, user: CurrentUser) -> AsyncIterator[Or
     yield order
     status = order.status
     while status not in FINAL_STATUSES:
-        await anyio.sleep(POLL_SECONDS)
+        # The clock alone decides the next status, so be on time, and look now and then for a cancellation.
+        await anyio.sleep(min(CHECK_SECONDS, seconds_to_next_status(order.placed_at) + 0.05))
         latest = await to_thread.run_sync(_reload, user, order.order_id)
         if latest.status != status:
             status = latest.status

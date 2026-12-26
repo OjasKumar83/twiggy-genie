@@ -27,6 +27,15 @@ async def _db_slot() -> AsyncIterator[None]:
         yield
 
 
+_password_slots = anyio.Semaphore(2)
+
+
+async def password_slot() -> AsyncIterator[None]:
+    """Checking a password is slow on purpose, so in a rush these requests queue here, not before everyone."""
+    async with _password_slots:
+        yield
+
+
 def get_db(_: Annotated[None, Depends(_db_slot, scope="function")]) -> Iterator[Session]:
     with session_scope() as db:
         yield db

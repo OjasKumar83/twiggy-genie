@@ -9,9 +9,9 @@ from typing import Literal, TypedDict
 
 from sqlalchemy import select
 
-from app.db.models import ChatState, Dish, Order, User
+from app.db.models import ChatState, Order, User
 from app.db.session import session_scope
-from app.domain import guardrails
+from app.domain import guardrails, menus
 
 KEEP_MESSAGES = 40  # shown again after a reload
 SUMMARISE_AFTER = 16  # once this many messages are not yet in the summary...
@@ -54,6 +54,7 @@ class State(Saved, total=False):
     reply: str
     order: dict | None
     checked_order: bool
+    no_model: bool  # none could answer this message
 
 
 SAVED_KEYS = tuple(Saved.__annotations__)
@@ -108,15 +109,15 @@ def usual_orders(user: User, limit: int = 3) -> list[dict]:
     """The dishes this user orders most that are still safe and available, for "my usual"."""
     with session_scope() as db:
         orders = db.scalars(
-            select(Order)
+            select(Order.items)
             .where(Order.user_id == user.id, Order.cancelled_at.is_(None))
             .order_by(Order.placed_at.desc())
             .limit(30)
         )
-        times = Counter(line["dish_id"] for order in orders for line in order.items)
+        times = Counter(line["dish_id"] for items in orders for line in items)
         found = []
         for dish_id, count in times.most_common(10):
-            dish = db.get(Dish, dish_id)
-            if dish and dish.restaurant.is_open and guardrails.is_safe(user, dish):
-                found.append({"dish": dish.name, "restaurant": dish.restaurant.name, "times": count})
+            dish, restaurant = menus.dish(dish_id) or (None, None)
+            if dish and restaurant.is_open and guardrails.is_safe(user, dish):
+                found.append({"dish": dish.name, "restaurant": restaurant.name, "times": count})
         return found[:limit]

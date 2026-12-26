@@ -3,7 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Query
 from pydantic import BaseModel, Field
 
-from app.api.deps import CurrentUser, Db
+from app.api.deps import CurrentUser
 from app.domain import catalog
 from app.domain.schemas import MenuResult, SearchResult
 
@@ -24,10 +24,10 @@ class SearchFilters(BaseModel):
 
 
 @router.get("")
-def search_restaurants(filters: Annotated[SearchFilters, Query()], user: CurrentUser, db: Db) -> SearchResult:
-    return catalog.search(db, user, **filters.model_dump())
+def search_restaurants(filters: Annotated[SearchFilters, Query()], user: CurrentUser) -> SearchResult:
+    return catalog.search(user, **filters.model_dump())
 
 
 @router.get("/{restaurant_id}/menu")
-def get_menu(restaurant_id: str, user: CurrentUser, db: Db) -> MenuResult:
-    return catalog.get_menu(db, user, restaurant_id)
+def get_menu(restaurant_id: str, user: CurrentUser) -> MenuResult:
+    return catalog.get_menu(user, restaurant_id)

@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from sqlalchemy.exc import IntegrityError
 
 from app.api import login_guard
-from app.api.deps import SESSION_COOKIE, CurrentUser, Db, session_token, trusted_origin
+from app.api.deps import SESSION_COOKIE, CurrentUser, Db, password_slot, session_token, trusted_origin
 from app.api.rate_limit import Window, client_ip
 from app.config import get_settings
 from app.db.models import User
@@ -20,6 +20,7 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 _signups = Window(60 * 60)
 OurPages = Depends(trusted_origin)
+PasswordSlot = Depends(password_slot, scope="function")
 
 Email = Annotated[
     str,
@@ -111,7 +112,7 @@ def _check_password(body: LoginIn, request: Request, db: Db) -> User:
     return user
 
 
-@router.post("/signup", status_code=201, dependencies=[OurPages])
+@router.post("/signup", status_code=201, dependencies=[OurPages, PasswordSlot])
 def signup(body: SignupIn, request: Request, response: Response, db: Db) -> UserOut:
     _signups.use((client_ip(request),), get_settings().signups_per_hour)
     try:
@@ -121,13 +122,13 @@ def signup(body: SignupIn, request: Request, response: Response, db: Db) -> User
     return _sign_in(response, user)
 
 
-@router.post("/login", dependencies=[OurPages])
+@router.post("/login", dependencies=[OurPages, PasswordSlot])
 def login(body: LoginIn, request: Request, response: Response, db: Db) -> UserOut:
     """Sign in with an HttpOnly cookie, which JavaScript cannot read. Best for a website."""
     return _sign_in(response, _check_password(body, request, db))
 
 
-@router.post("/token")
+@router.post("/token", dependencies=[PasswordSlot])
 def token(body: LoginIn, request: Request, db: Db) -> TokenOut:
     """Sign in with a bearer token, for a mobile app or a website that cannot use our cookie."""
     user = _check_password(body, request, db)
