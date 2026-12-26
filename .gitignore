@@ -1,0 +1,23 @@
+# secrets
+.env
+.env.*
+!.env.example
+*.pem
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+# node
+node_modules/
+dist/
+# local
+*.db
+*.log
+.DS_Store
+
+# never commit credentials
+secret*.txt
+*.key
+*.ppk
