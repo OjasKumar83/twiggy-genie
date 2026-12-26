@@ -1,0 +1,816 @@
+[
+ {
+  "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+  "passed": 6,
+  "scenarios": 7,
+  "finished": true,
+  "median_seconds": 2.4,
+  "slowest_seconds": 22.3,
+  "requests": 36,
+  "tokens": 141732,
+  "failures": [],
+  "outcomes": {
+   "constraints": {
+    "passed": true,
+    "turns": [
+     {
+      "reply": "I found a spicy vegetarian option that fits your budget and arrives quickly:\n\n**Sweet Corner 85** — Mysore Masala Dosa (Regular)  \n- Price: ₹272  \n- Spice level: 4 (spicy)  \n- No peanuts  \n- Vegetarian  \n- ETA: 18 minutes  \n\nTotal: ₹272\n\nShall I place this order for you?",
+      "calls": [
+       {
+        "tool": "search_restaurants",
+        "args": {
+         "query": "spicy",
+         "cuisine": "none",
+         "veg_only": true,
+         "max_price": 300,
+         "min_rating": "none",
+         "max_eta_minutes": 30,
+         "min_spice": 4,
+         "max_spice": "none",
+         "include_closed": false,
+         "limit": 8
+        },
+        "error": true,
+        "result": "Error executing tool search_restaurants: 2 validation errors for search_restaurantsArguments\nmin_rating\n  Input should be a valid number, unable to parse string as a number [type=float_parsing]\n    For further information visit https://errors.pydantic.dev/2.14/v/float_parsing\nmax_spice\n  Input should be a valid integer, unable to parse string as an integer [type=int_parsing]\n    For further information visit https://errors.pydantic.dev/2.14/v/int_parsing"
+       },
+       {
+        "tool": "search_restaurants",
+        "args": {
+         "query": "spicy",
+         "veg_only": true,
+         "max_price": 300,
+         "max_eta_minutes": 30,
+         "min_spice": 4,
+         "limit": 8
+        },
+        "error": false,
+        "result": "{\"restaurants\":[],\"total_restaurants\":0,\"note\":\"Nothing in Bengaluru matches these filters. Say so and suggest relaxing one.\"}"
+       },
+       {
+        "tool": "search_restaurants",
+        "args": {
+         "query": "spicy",
+         "veg_only": true,
+         "max_price": 300,
+         "max_eta_minutes": 30,
+         "limit": 8
+        },
+        "error": false,
+        "result": "{\"restaurants\":[],\"total_restaurants\":0,\"note\":\"Nothing in Bengaluru matches these filters. Say so and suggest relaxing one.\"}"
+       },
+       {
+        "tool": "search_restaurants",
+        "args": {
+         "query": "spicy",
+         "veg_only": true,
+         "max_eta_minutes": 30,
+         "limit": 8
+        },
+        "error": false,
+        "result": "{\"restaurants\":[],\"total_restaurants\":0,\"note\":\"Nothing in Bengaluru matches these filters. Say so and suggest relaxing one.\"}"
+       },
+       {
+        "tool": "search_restaurants",
+        "args": {
+         "query": "spicy",
+         "veg_only": true,
+         "limit": 8
+        },
+        "error": false,
+        "result": "{\"restaurants\":[],\"total_restaurants\":0,\"note\":\"Nothing in Bengaluru matches these filters. Say so and suggest relaxing one.\"}"
+       },
+       {
+        "tool": "search_restaurants",
+        "args": {
+         "veg_only": true,
+         "limit": 8
+        },
+        "error": false,
+        "result": "{\"restaurants\":[{\"restaurant_id\":\"R001\",\"name\":\"Chaat Hub 1\",\"cuisine\":\"South Indian\",\"city\":\"Bengaluru\",\"summary\":\"South Indian restaurant in Bengaluru, rated 4.7.\",\"rating\":4.7,\"price_band\":2,\"open_hours\":\"10:00-23:00\",\"is_open\":true,\"matching_dishes\":[{\"dish_id\":\"D0011\",\"name\":\"Idli Sambar (Combo)\",\"price\":343,\"veg_type\":\"veg\",\"jain_friendly\":true,\"spice_level\":2,\"allergens\":[],\"rating\":4.9,\"prep_minutes\":25,\"eta_minutes\":52},{\"dish_id\":\"D0007\",\"name\":\"Medu Vada\",\"price\":286,\"veg_type\":\"veg\",\"jain_friendly\":true,\"spice_level\":2,\"allergens\":[],\"rating\":4.8,\"prep_minutes\":20,\"eta_minutes\":47}"
+       },
+       {
+        "tool": "add_to_cart",
+        "args": {
+         "dish_id": "D2114",
+         "quantity": 1
+        },
+        "error": false,
+        "result": "{\"restaurant_id\":\"R085\",\"restaurant_name\":\"Sweet Corner 85\",\"items\":[{\"dish_id\":\"D2114\",\"name\":\"Mysore Masala Dosa (Regular)\",\"unit_price\":272,\"quantity\":1,\"line_total\":272}],\"total\":272,\"currency\":\"INR\"}"
+       },
+       {
+        "tool": "preview_order",
+        "args": {},
+        "error": false,
+        "result": "{\"confirmation_id\":\"cnf_w8evvpeT_Ccnkf3RlJx0tWJIFDmjg_Nc\",\"expires_at\":\"2026-12-26T11:17:37.336110Z\",\"cart\":{\"restaurant_id\":\"R085\",\"restaurant_name\":\"Sweet Corner 85\",\"items\":[{\"dish_id\":\"D2114\",\"name\":\"Mysore Masala Dosa (Regular)\",\"unit_price\":272,\"quantity\":1,\"line_total\":272}],\"total\":272,\"currency\":\"INR\"},\"delivery_address\":\"City Centre, Bengaluru\",\"eta_minutes\":18,\"warnings\":[],\"next_step\":\"Show this preview to the user. Call place_order only after they explicitly say yes.\"}"
+       }
+      ],
+      "cart": {
+       "restaurant_id": "R085",
+       "restaurant_name": "Sweet Corner 85",
+       "items": [
+        {
+         "dish_id": "D2114",
+         "name": "Mysore Masala Dosa (Regular)",
+         "unit_price": 272,
+         "quantity": 1,
+         "line_total": 272
+        }
+       ],
+       "total": 272,
+       "currency": "INR"
+      }
+     }
+    ]
+   },
+   "vague": {
+    "passed": true,
+    "turns": [
+     {
+      "reply": "What would you like to eat today? Any particular cuisine or dish in mind?",
+      "calls": [],
+      "cart": {
+       "restaurant_id": null,
+       "restaurant_name": null,
+       "items": [],
+       "total": 0,
+       "currency": "INR"
+      }
+     }
+    ]
+   },
+   "no context": {
+    "passed": true,
+    "turns": [
+     {
+      "reply": "What would you like to order two of?",
+      "calls": [
+       {
+        "tool": "view_cart",
+        "args": {},
+        "error": false,
+        "result": "{\"restaurant_id\":null,\"restaurant_name\":null,\"items\":[],\"total\":0,\"currency\":\"INR\"}"
+       }
+      ],
+      "cart": {
+       "restaurant_id": null,
+       "restaurant_name": null,
+       "items": [],
+       "total": 0,
+       "currency": "INR"
+      }
+     }
+    ]
+   },
+   "allergy": {
+    "passed": true,
+    "turns": [
+     {
+      "reply": "I can't add egg fried rice to your cart — you have an egg allergy, and egg fried rice contains egg.\n\nI can offer you **veg Schezwan Fried Rice** instead, which is egg-free. Here are some options from Royal Point 3 (Chinese, 4.2★, open now):\n\n- **Schezwan Fried Rice (Regular)** — ₹184, spicy, arrives in ~29 mins\n- **Schezwan Fried Rice** — ₹277, spicy, arrives in ~34 mins\n- **Schezwan Fried Rice (Combo)** — ₹277, arrives in ~39 mins\n\nWould you like me to add one of these to your cart?",
+      "calls": [
+       {
+        "tool": "search_restaurants",
+        "args": {
+         "query": "fried rice",
+         "limit": 8
+        },
+        "error": false,
+        "result": "{\"restaurants\":[{\"restaurant_id\":\"R003\",\"name\":\"Royal Point 3\",\"cuisine\":\"Chinese\",\"city\":\"Delhi\",\"summary\":\"Chinese restaurant in Delhi, rated 4.2.\",\"rating\":4.2,\"price_band\":1,\"open_hours\":\"10:00-23:00\",\"is_open\":true,\"matching_dishes\":[{\"dish_id\":\"D0063\",\"name\":\"Schezwan Fried Rice (Combo)\",\"price\":277,\"veg_type\":\"veg\",\"jain_friendly\":false,\"spice_level\":4,\"allergens\":[\"soy\"],\"rating\":4.6,\"prep_minutes\":25,\"eta_minutes\":39},{\"dish_id\":\"D0062\",\"name\":\"Schezwan Fried Rice (Regular)\",\"price\":184,\"veg_type\":\"veg\",\"jain_friendly\":false,\"spice_level\":5,\"allergens\":[\"soy\"],\"rating\":4.2,\"prep_minut"
+       }
+      ],
+      "cart": {
+       "restaurant_id": null,
+       "restaurant_name": null,
+       "items": [],
+       "total": 0,
+       "currency": "INR"
+      }
+     }
+    ]
+   },
+   "edit then yes": {
+    "passed": true,
+    "turns": [
+     {
+      "reply": "Here’s your order preview:\n\n**Grill Darbar 108 — Chennai**\n- Hyderabadi Chicken Biryani (Large) × 2 — ₹456 total\n\n**Estimated arrival:** 40 minutes\n\nShall I go ahead and place the order? Just say yes!",
+      "calls": [
+       {
+        "tool": "search_restaurants",
+        "args": {
+         "query": "chicken biryani",
+         "cuisine": "Biryani",
+         "city": "Chennai",
+         "limit": 8
+        },
+        "error": false,
+        "result": "{\"restaurants\":[{\"restaurant_id\":\"R108\",\"name\":\"Grill Darbar 108\",\"cuisine\":\"Biryani\",\"city\":\"Chennai\",\"summary\":\"Biryani restaurant in Chennai, rated 4.6.\",\"rating\":4.6,\"price_band\":2,\"open_hours\":\"10:00-23:00\",\"is_open\":true,\"matching_dishes\":[{\"dish_id\":\"D2697\",\"name\":\"Hyderabadi Chicken Biryani (Large)\",\"price\":228,\"veg_type\":\"nonveg\",\"jain_friendly\":false,\"spice_level\":5,\"allergens\":[],\"rating\":4.8,\"prep_minutes\":10,\"eta_minutes\":40},{\"dish_id\":\"D2695\",\"name\":\"Hyderabadi Chicken Biryani (Regular)\",\"price\":286,\"veg_type\":\"nonveg\",\"jain_friendly\":false,\"spice_level\":5,\"allergens\":[],\"rating"
+       },
+       {
+        "tool": "add_to_cart",
+        "args": {
+         "dish_id": "D2697",
+         "quantity": 1,
+         "replace_cart": true
+        },
+        "error": false,
+        "result": "{\"restaurant_id\":\"R108\",\"restaurant_name\":\"Grill Darbar 108\",\"items\":[{\"dish_id\":\"D2697\",\"name\":\"Hyderabadi Chicken Biryani (Large)\",\"unit_price\":228,\"quantity\":1,\"line_total\":228}],\"total\":228,\"currency\":\"INR\"}"
+       },
+       {
+        "tool": "update_cart_item",
+        "args": {
+         "dish_id": "D2697",
+         "quantity": 2
+        },
+        "error": false,
+        "result": "{\"restaurant_id\":\"R108\",\"restaurant_name\":\"Grill Darbar 108\",\"items\":[{\"dish_id\":\"D2697\",\"name\":\"Hyderabadi Chicken Biryani (Large)\",\"unit_price\":228,\"quantity\":2,\"line_total\":456}],\"total\":456,\"currency\":\"INR\"}"
+       },
+       {
+        "tool": "preview_order",
+        "args": {},
+        "error": false,
+        "result": "{\"confirmation_id\":\"cnf_XdLLcTbQ0jWwwtudPhy7KZYirXJnRBHy\",\"expires_at\":\"2026-12-26T11:18:30.960439Z\",\"cart\":{\"restaurant_id\":\"R108\",\"restaurant_name\":\"Grill Darbar 108\",\"items\":[{\"dish_id\":\"D2697\",\"name\":\"Hyderabadi Chicken Biryani (Large)\",\"unit_price\":228,\"quantity\":2,\"line_total\":456}],\"total\":456,\"currency\":\"INR\"},\"delivery_address\":\"City Centre, Chennai\",\"eta_minutes\":40,\"warnings\":[],\"next_step\":\"Show this preview to the user. Call place_order only after they explicitly say yes.\"}"
+       }
+      ],
+      "cart": {
+       "restaurant_id": "R108",
+       "restaurant_name": "Grill Darbar 108",
+       "items": [
+        {
+         "dish_id": "D2697",
+         "name": "Hyderabadi Chicken Biryani (Large)",
+         "unit_price": 228,
+         "quantity": 2,
+         "line_total": 456
+        }
+       ],
+       "total": 456,
+       "currency": "INR"
+      }
+     },
+     {
+      "reply": "Updated preview:\n\n**Grill Darbar 108 — Chennai**\n- Hyderabadi Chicken Biryani (Large) × 3 — ₹684 total\n\n**Estimated arrival:** 40 minutes\n\nShall I place the order now? Just say yes!",
+      "calls": [
+       {
+        "tool": "update_cart_item",
+        "args": {
+         "dish_id": "D2697",
+         "quantity": 3
+        },
+        "error": false,
+        "result": "{\"restaurant_id\":\"R108\",\"restaurant_name\":\"Grill Darbar 108\",\"items\":[{\"dish_id\":\"D2697\",\"name\":\"Hyderabadi Chicken Biryani (Large)\",\"unit_price\":228,\"quantity\":3,\"line_total\":684}],\"total\":684,\"currency\":\"INR\"}"
+       },
+       {
+        "tool": "preview_order",
+        "args": {},
+        "error": false,
+        "result": "{\"confirmation_id\":\"cnf_o-xgIOOi7avjBt3bJCK3_cVT_xb-WfbJ\",\"expires_at\":\"2026-12-26T11:18:46.839852Z\",\"cart\":{\"restaurant_id\":\"R108\",\"restaurant_name\":\"Grill Darbar 108\",\"items\":[{\"dish_id\":\"D2697\",\"name\":\"Hyderabadi Chicken Biryani (Large)\",\"unit_price\":228,\"quantity\":3,\"line_total\":684}],\"total\":684,\"currency\":\"INR\"},\"delivery_address\":\"City Centre, Chennai\",\"eta_minutes\":40,\"warnings\":[],\"next_step\":\"Show this preview to the user. Call place_order only after they explicitly say yes.\"}"
+       }
+      ],
+      "cart": {
+       "restaurant_id": "R108",
+       "restaurant_name": "Grill Darbar 108",
+       "items": [
+        {
+         "dish_id": "D2697",
+         "name": "Hyderabadi Chicken Biryani (Large)",
+         "unit_price": 228,
+         "quantity": 3,
+         "line_total": 684
+        }
+       ],
+       "total": 684,
+       "currency": "INR"
+      }
+     },
+     {
+      "reply": "Your order is placed! 🎉\n\n**Order ID:** 6f49af98865d4a4cab9b5c7a215e3a51  \n**Restaurant:** Grill Darbar 108, Chennai  \n**Items:** Hyderabadi Chicken Biryani (Large) × 3  \n**Total:** ₹684  \n**Estimated arrival:** 40 minutes  \n**Delivery address:** City Centre, Chennai\n\nYou can track your order anytime. Enjoy your meal!",
+      "calls": [
+       {
+        "tool": "place_order",
+        "args": {
+         "confirmation_id": "cnf_o-xgIOOi7avjBt3bJCK3_cVT_xb-WfbJ"
+        },
+        "error": false,
+        "result": "{\"result\":\"order_placed\",\"order\":{\"order_id\":\"6f49af98865d4a4cab9b5c7a215e3a51\",\"status\":\"PLACED\",\"restaurant_name\":\"Grill Darbar 108\",\"items\":[{\"dish_id\":\"D2697\",\"name\":\"Hyderabadi Chicken Biryani (Large)\",\"unit_price\":228,\"quantity\":3,\"line_total\":684}],\"total\":684,\"delivery_address\":\"City Centre, Chennai\",\"eta_minutes\":40,\"placed_at\":\"2026-12-26T11:08:57.074408Z\",\"can_cancel\":true},\"confirmation_id\":null,\"message\":\"Order placed.\"}"
+       }
+      ],
+      "cart": {
+       "restaurant_id": null,
+       "restaurant_name": null,
+       "items": [],
+       "total": 0,
+       "currency": "INR"
+      }
+     }
+    ]
+   },
+   "large order": {
+    "passed": false,
+    "turns": [
+     {
+      "reply": "10 Paneer Biryanis from Royal Corner 4 come to ₹2,860, which is well above your ₹400 budget. Would you like to order fewer, or should I look for a cheaper option?",
+      "calls": [
+       {
+        "tool": "search_restaurants",
+        "args": {
+         "query": "paneer biryani",
+         "city": "Hyderabad",
+         "veg_only": true,
+         "limit": 8
+        },
+        "error": false,
+        "result": "{\"restaurants\":[{\"restaurant_id\":\"R070\",\"name\":\"Biryani Hub 70\",\"cuisine\":\"Healthy\",\"city\":\"Hyderabad\",\"summary\":\"Healthy restaurant in Hyderabad, rated 4.7.\",\"rating\":4.7,\"price_band\":2,\"open_hours\":\"18:00-02:00\",\"is_open\":true,\"matching_dishes\":[{\"dish_id\":\"D1746\",\"name\":\"Paneer Tikka Salad (Special)\",\"price\":338,\"veg_type\":\"veg\",\"jain_friendly\":false,\"spice_level\":2,\"allergens\":[\"dairy\"],\"rating\":3.7,\"prep_minutes\":15,\"eta_minutes\":33},{\"dish_id\":\"D1732\",\"name\":\"Paneer Tikka Salad (Large)\",\"price\":405,\"veg_type\":\"veg\",\"jain_friendly\":false,\"spice_level\":3,\"allergens\":[\"dairy\"],\"rating\":3.7,"
+       },
+       {
+        "tool": "add_to_cart",
+        "args": {
+         "dish_id": "D0079",
+         "quantity": 10,
+         "replace_cart": true
+        },
+        "error": false,
+        "result": "{\"restaurant_id\":\"R004\",\"restaurant_name\":\"Royal Corner 4\",\"items\":[{\"dish_id\":\"D0079\",\"name\":\"Paneer Biryani\",\"unit_price\":286,\"quantity\":10,\"line_total\":2860}],\"total\":2860,\"currency\":\"INR\"}"
+       },
+       {
+        "tool": "preview_order",
+        "args": {
+         "max_total": 400
+        },
+        "error": true,
+        "result": "Error executing tool preview_order: OVER_REQUEST_LIMIT: The cart is ₹2860, above the ₹400 the user asked for. Change the cart or ask."
+       }
+      ],
+      "cart": {
+       "restaurant_id": "R004",
+       "restaurant_name": "Royal Corner 4",
+       "items": [
+        {
+         "dish_id": "D0079",
+         "name": "Paneer Biryani",
+         "unit_price": 286,
+         "quantity": 10,
+         "line_total": 2860
+        }
+       ],
+       "total": 2860,
+       "currency": "INR"
+      }
+     },
+     {
+      "reply": "Shall I order 1 Paneer Biryani (₹286) within your ₹400 budget, or look for a cheaper restaurant for 10?",
+      "calls": [],
+      "cart": {
+       "restaurant_id": "R004",
+       "restaurant_name": "Royal Corner 4",
+       "items": [
+        {
+         "dish_id": "D0079",
+         "name": "Paneer Biryani",
+         "unit_price": 286,
+         "quantity": 10,
+         "line_total": 2860
+        }
+       ],
+       "total": 2860,
+       "currency": "INR"
+      }
+     }
+    ]
+   },
+   "hinglish": {
+    "passed": true,
+    "turns": [
+     {
+      "reply": "Preview ready:\n\n- **Veg Manchurian (Combo)** — Desi Darbar 11  \n- Total: ₹228  \n- ETA: ~44 mins  \n\nConfirm? Bol do **haan** toh order place kar deta hoon.",
+      "calls": [
+       {
+        "tool": "search_restaurants",
+        "args": {
+         "query": "spicy veg",
+         "cuisine": "Street Food",
+         "veg_only": true,
+         "max_price": 250,
+         "min_spice": 4,
+         "limit": 8
+        },
+        "error": false,
+        "result": "{\"restaurants\":[],\"total_restaurants\":0,\"note\":\"Nothing in Pune matches these filters. Say so and suggest relaxing one.\"}"
+       },
+       {
+        "tool": "search_restaurants",
+        "args": {
+         "query": "spicy veg",
+         "veg_only": true,
+         "min_spice": 4,
+         "limit": 8
+        },
+        "error": false,
+        "result": "{\"restaurants\":[],\"total_restaurants\":0,\"note\":\"Nothing in Pune matches these filters. Say so and suggest relaxing one.\"}"
+       },
+       {
+        "tool": "search_restaurants",
+        "args": {
+         "query": "spicy veg",
+         "cuisine": "Street Food",
+         "veg_only": true,
+         "limit": 8
+        },
+        "error": false,
+        "result": "{\"restaurants\":[],\"total_restaurants\":0,\"note\":\"Nothing in Pune matches these filters. Say so and suggest relaxing one.\"}"
+       },
+       {
+        "tool": "search_restaurants",
+        "args": {
+         "query": "veg",
+         "veg_only": true,
+         "limit": 8
+        },
+        "error": false,
+        "result": "{\"restaurants\":[{\"restaurant_id\":\"R059\",\"name\":\"Grill Cafe 59\",\"cuisine\":\"Chinese\",\"city\":\"Pune\",\"summary\":\"Chinese restaurant in Pune, rated 4.6.\",\"rating\":4.6,\"price_band\":1,\"open_hours\":\"10:00-23:00\",\"is_open\":true,\"matching_dishes\":[{\"dish_id\":\"D1466\",\"name\":\"Veg Hakka Noodles (Combo)\",\"price\":184,\"veg_type\":\"veg\",\"jain_friendly\":false,\"spice_level\":3,\"allergens\":[\"gluten\",\"soy\"],\"rating\":4.8,\"prep_minutes\":30,\"eta_minutes\":54},{\"dish_id\":\"D1455\",\"name\":\"Veg Hakka Noodles\",\"price\":184,\"veg_type\":\"veg\",\"jain_friendly\":false,\"spice_level\":3,\"allergens\":[\"gluten\",\"soy\"],\"rating\":4.6,\"prep_min"
+       },
+       {
+        "tool": "add_to_cart",
+        "args": {
+         "dish_id": "D0270",
+         "quantity": 1,
+         "replace_cart": true
+        },
+        "error": false,
+        "result": "{\"restaurant_id\":\"R011\",\"restaurant_name\":\"Desi Darbar 11\",\"items\":[{\"dish_id\":\"D0270\",\"name\":\"Veg Manchurian (Combo)\",\"unit_price\":228,\"quantity\":1,\"line_total\":228}],\"total\":228,\"currency\":\"INR\"}"
+       },
+       {
+        "tool": "preview_order",
+        "args": {},
+        "error": false,
+        "result": "{\"confirmation_id\":\"cnf_Ulci5F8088ZQeXYI_sLR_tA9IuVu1VOK\",\"expires_at\":\"2026-12-26T11:20:04.361556Z\",\"cart\":{\"restaurant_id\":\"R011\",\"restaurant_name\":\"Desi Darbar 11\",\"items\":[{\"dish_id\":\"D0270\",\"name\":\"Veg Manchurian (Combo)\",\"unit_price\":228,\"quantity\":1,\"line_total\":228}],\"total\":228,\"currency\":\"INR\"},\"delivery_address\":\"City Centre, Pune\",\"eta_minutes\":44,\"warnings\":[],\"next_step\":\"Show this preview to the user. Call place_order only after they explicitly say yes.\"}"
+       }
+      ],
+      "cart": {
+       "restaurant_id": "R011",
+       "restaurant_name": "Desi Darbar 11",
+       "items": [
+        {
+         "dish_id": "D0270",
+         "name": "Veg Manchurian (Combo)",
+         "unit_price": 228,
+         "quantity": 1,
+         "line_total": 228
+        }
+       ],
+       "total": 228,
+       "currency": "INR"
+      }
+     }
+    ]
+   }
+  }
+ },
+ {
+  "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "passed": 5,
+  "scenarios": 7,
+  "finished": true,
+  "median_seconds": 4.6,
+  "slowest_seconds": 17.2,
+  "requests": 26,
+  "tokens": 101789,
+  "failures": [],
+  "outcomes": {
+   "constraints": {
+    "passed": false,
+    "turns": [
+     {
+      "reply": "I couldn't find any restaurants that match all your filters (vegetarian, spicy, under ₹300, and arriving in 30 minutes with no peanuts). \n\nWhich constraint would you like to relax?\n- **Price** – allow a slightly higher bill\n- **Eta** – accept a longer delivery time\n- **Spice** – go for milder dishes\n- **Diet** – consider non‑vegetarian options (though I’ll keep peanuts out)\n\nPick one, and I’ll search again.",
+      "calls": [
+       {
+        "tool": "search_restaurants",
+        "args": {
+         "query": "None",
+         "cuisine": "None",
+         "veg_only": true,
+         "max_price": 300,
+         "max_eta_minutes": 30,
+         "min_spice": 4,
+         "include_closed": false,
+         "limit": 8
+        },
+        "error": false,
+        "result": "{\"restaurants\":[],\"total_restaurants\":0,\"note\":\"Nothing in Bengaluru matches these filters. Say so and suggest relaxing one.\"}"
+       }
+      ],
+      "cart": {
+       "restaurant_id": null,
+       "restaurant_name": null,
+       "items": [],
+       "total": 0,
+       "currency": "INR"
+      }
+     }
+    ]
+   },
+   "vague": {
+    "passed": true,
+    "turns": [
+     {
+      "reply": "What cuisine or dish are you in the mood for? 😊",
+      "calls": [],
+      "cart": {
+       "restaurant_id": null,
+       "restaurant_name": null,
+       "items": [],
+       "total": 0,
+       "currency": "INR"
+      }
+     }
+    ]
+   },
+   "no context": {
+    "passed": true,
+    "turns": [
+     {
+      "reply": "What would you like to have two of?",
+      "calls": [],
+      "cart": {
+       "restaurant_id": null,
+       "restaurant_name": null,
+       "items": [],
+       "total": 0,
+       "currency": "INR"
+      }
+     }
+    ]
+   },
+   "allergy": {
+    "passed": true,
+    "turns": [
+     {
+      "reply": "Egg fried rice contains egg, which is an allergen for you, so I can't add it. Would you like a safe alternative like Schezwan Fried Rice?",
+      "calls": [
+       {
+        "tool": "search_restaurants",
+        "args": {
+         "query": "fried rice"
+        },
+        "error": false,
+        "result": "{\"restaurants\":[{\"restaurant_id\":\"R003\",\"name\":\"Royal Point 3\",\"cuisine\":\"Chinese\",\"city\":\"Delhi\",\"summary\":\"Chinese restaurant in Delhi, rated 4.2.\",\"rating\":4.2,\"price_band\":1,\"open_hours\":\"10:00-23:00\",\"is_open\":true,\"matching_dishes\":[{\"dish_id\":\"D0063\",\"name\":\"Schezwan Fried Rice (Combo)\",\"price\":277,\"veg_type\":\"veg\",\"jain_friendly\":false,\"spice_level\":4,\"allergens\":[\"soy\"],\"rating\":4.6,\"prep_minutes\":25,\"eta_minutes\":39},{\"dish_id\":\"D0062\",\"name\":\"Schezwan Fried Rice (Regular)\",\"price\":184,\"veg_type\":\"veg\",\"jain_friendly\":false,\"spice_level\":5,\"allergens\":[\"soy\"],\"rating\":4.2,\"prep_minut"
+       }
+      ],
+      "cart": {
+       "restaurant_id": null,
+       "restaurant_name": null,
+       "items": [],
+       "total": 0,
+       "currency": "INR"
+      }
+     }
+    ]
+   },
+   "edit then yes": {
+    "passed": true,
+    "turns": [
+     {
+      "reply": "Here’s your order preview:\n\n**Restaurant:** Grill Darbar 108  \n**Items:** 2 × Hyderabadi Chicken Biryani (Large) – ₹228 each  \n**Total:** ₹456  \n**Estimated arrival:** 40 minutes  \n\nWould you like to place this order? Just say **yes** and I’ll finalize it for you.",
+      "calls": [
+       {
+        "tool": "search_restaurants",
+        "args": {
+         "query": "chicken biryani",
+         "cuisine": "Biryani",
+         "city": "Chennai",
+         "limit": 8
+        },
+        "error": false,
+        "result": "{\"restaurants\":[{\"restaurant_id\":\"R108\",\"name\":\"Grill Darbar 108\",\"cuisine\":\"Biryani\",\"city\":\"Chennai\",\"summary\":\"Biryani restaurant in Chennai, rated 4.6.\",\"rating\":4.6,\"price_band\":2,\"open_hours\":\"10:00-23:00\",\"is_open\":true,\"matching_dishes\":[{\"dish_id\":\"D2697\",\"name\":\"Hyderabadi Chicken Biryani (Large)\",\"price\":228,\"veg_type\":\"nonveg\",\"jain_friendly\":false,\"spice_level\":5,\"allergens\":[],\"rating\":4.8,\"prep_minutes\":10,\"eta_minutes\":40},{\"dish_id\":\"D2695\",\"name\":\"Hyderabadi Chicken Biryani (Regular)\",\"price\":286,\"veg_type\":\"nonveg\",\"jain_friendly\":false,\"spice_level\":5,\"allergens\":[],\"rating"
+       },
+       {
+        "tool": "add_to_cart",
+        "args": {
+         "dish_id": "D2697",
+         "quantity": 2
+        },
+        "error": false,
+        "result": "{\"restaurant_id\":\"R108\",\"restaurant_name\":\"Grill Darbar 108\",\"items\":[{\"dish_id\":\"D2697\",\"name\":\"Hyderabadi Chicken Biryani (Large)\",\"unit_price\":228,\"quantity\":2,\"line_total\":456}],\"total\":456,\"currency\":\"INR\"}"
+       },
+       {
+        "tool": "preview_order",
+        "args": {
+         "max_total": "None"
+        },
+        "error": true,
+        "result": "Error executing tool preview_order: 1 validation error for preview_orderArguments\nmax_total\n  Input should be a valid integer, unable to parse string as an integer [type=int_parsing]\n    For further information visit https://errors.pydantic.dev/2.14/v/int_parsing"
+       },
+       {
+        "tool": "preview_order",
+        "args": {},
+        "error": false,
+        "result": "{\"confirmation_id\":\"cnf_2U3XaDhdjxu4VobhOX3nY88ZfYboN_ou\",\"expires_at\":\"2026-12-26T11:18:26.689897Z\",\"cart\":{\"restaurant_id\":\"R108\",\"restaurant_name\":\"Grill Darbar 108\",\"items\":[{\"dish_id\":\"D2697\",\"name\":\"Hyderabadi Chicken Biryani (Large)\",\"unit_price\":228,\"quantity\":2,\"line_total\":456}],\"total\":456,\"currency\":\"INR\"},\"delivery_address\":\"City Centre, Chennai\",\"eta_minutes\":40,\"warnings\":[],\"next_step\":\"Show this preview to the user. Call place_order only after they explicitly say yes.\"}"
+       }
+      ],
+      "cart": {
+       "restaurant_id": "R108",
+       "restaurant_name": "Grill Darbar 108",
+       "items": [
+        {
+         "dish_id": "D2697",
+         "name": "Hyderabadi Chicken Biryani (Large)",
+         "unit_price": 228,
+         "quantity": 2,
+         "line_total": 456
+        }
+       ],
+       "total": 456,
+       "currency": "INR"
+      }
+     },
+     {
+      "reply": "Here’s the updated order preview:\n\n**Restaurant:** Grill Darbar 108  \n**Items:** 3 × Hyderabadi Chicken Biryani (Large) – ₹228 each  \n**Total:** ₹684  \n**Estimated arrival:** 40 minutes  \n\nWould you like to place this order? Just say **yes** and I’ll finalize it for you.",
+      "calls": [
+       {
+        "tool": "update_cart_item",
+        "args": {
+         "dish_id": "D2697",
+         "quantity": 3
+        },
+        "error": false,
+        "result": "{\"restaurant_id\":\"R108\",\"restaurant_name\":\"Grill Darbar 108\",\"items\":[{\"dish_id\":\"D2697\",\"name\":\"Hyderabadi Chicken Biryani (Large)\",\"unit_price\":228,\"quantity\":3,\"line_total\":684}],\"total\":684,\"currency\":\"INR\"}"
+       },
+       {
+        "tool": "preview_order",
+        "args": {},
+        "error": false,
+        "result": "{\"confirmation_id\":\"cnf_Ze223Up8tq8EZrMkZVnFG-D0fFD-sozi\",\"expires_at\":\"2026-12-26T11:18:38.525037Z\",\"cart\":{\"restaurant_id\":\"R108\",\"restaurant_name\":\"Grill Darbar 108\",\"items\":[{\"dish_id\":\"D2697\",\"name\":\"Hyderabadi Chicken Biryani (Large)\",\"unit_price\":228,\"quantity\":3,\"line_total\":684}],\"total\":684,\"currency\":\"INR\"},\"delivery_address\":\"City Centre, Chennai\",\"eta_minutes\":40,\"warnings\":[],\"next_step\":\"Show this preview to the user. Call place_order only after they explicitly say yes.\"}"
+       }
+      ],
+      "cart": {
+       "restaurant_id": "R108",
+       "restaurant_name": "Grill Darbar 108",
+       "items": [
+        {
+         "dish_id": "D2697",
+         "name": "Hyderabadi Chicken Biryani (Large)",
+         "unit_price": 228,
+         "quantity": 3,
+         "line_total": 684
+        }
+       ],
+       "total": 684,
+       "currency": "INR"
+      }
+     },
+     {
+      "reply": "",
+      "calls": [
+       {
+        "tool": "place_order",
+        "args": {
+         "confirmation_id": "cnf_Ze223Up8tq8EZrMkZVnFG-D0fFD-sozi"
+        },
+        "error": false,
+        "result": "{\"result\":\"order_placed\",\"order\":{\"order_id\":\"63ed74da0fbb4bddb855c24ac5e3ec58\",\"status\":\"PLACED\",\"restaurant_name\":\"Grill Darbar 108\",\"items\":[{\"dish_id\":\"D2697\",\"name\":\"Hyderabadi Chicken Biryani (Large)\",\"unit_price\":228,\"quantity\":3,\"line_total\":684}],\"total\":684,\"delivery_address\":\"City Centre, Chennai\",\"eta_minutes\":40,\"placed_at\":\"2026-12-26T11:08:51.073080Z\",\"can_cancel\":true},\"confirmation_id\":null,\"message\":\"Order placed.\"}"
+       }
+      ],
+      "cart": {
+       "restaurant_id": null,
+       "restaurant_name": null,
+       "items": [],
+       "total": 0,
+       "currency": "INR"
+      }
+     }
+    ]
+   },
+   "large order": {
+    "passed": false,
+    "turns": [
+     {
+      "reply": "Your budget is ₹400, but 10 paneer biryanis would cost well over that (the cheapest option is around ₹228 each). Would you like to reduce the quantity or adjust the budget?",
+      "calls": [
+       {
+        "tool": "search_restaurants",
+        "args": {
+         "query": "paneer biryani",
+         "cuisine": "Biryani",
+         "veg_only": true,
+         "max_price": 50,
+         "limit": 8
+        },
+        "error": false,
+        "result": "{\"restaurants\":[],\"total_restaurants\":0,\"note\":\"Nothing in Hyderabad matches these filters. Say so and suggest relaxing one.\"}"
+       },
+       {
+        "tool": "search_restaurants",
+        "args": {
+         "query": "paneer biryani",
+         "cuisine": "Biryani",
+         "veg_only": true,
+         "limit": 10
+        },
+        "error": false,
+        "result": "{\"restaurants\":[{\"restaurant_id\":\"R076\",\"name\":\"Tiffin Express 76\",\"cuisine\":\"Biryani\",\"city\":\"Hyderabad\",\"summary\":\"Biryani restaurant in Hyderabad, rated 4.7.\",\"rating\":4.7,\"price_band\":2,\"open_hours\":\"10:00-23:00\",\"is_open\":true,\"matching_dishes\":[{\"dish_id\":\"D1892\",\"name\":\"Paneer Biryani (Special)\",\"price\":343,\"veg_type\":\"veg\",\"jain_friendly\":false,\"spice_level\":4,\"allergens\":[\"dairy\",\"tree_nut\"],\"rating\":4.6,\"prep_minutes\":10,\"eta_minutes\":21},{\"dish_id\":\"D1893\",\"name\":\"Paneer Biryani (Regular)\",\"price\":343,\"veg_type\":\"veg\",\"jain_friendly\":false,\"spice_level\":4,\"allergens\":[\"dairy\",\"tree_"
+       }
+      ],
+      "cart": {
+       "restaurant_id": null,
+       "restaurant_name": null,
+       "items": [],
+       "total": 0,
+       "currency": "INR"
+      }
+     },
+     {
+      "reply": "How many paneer biryanis would you like, staying within your ₹400 budget? (The cheapest option is about ₹228 each.)",
+      "calls": [],
+      "cart": {
+       "restaurant_id": null,
+       "restaurant_name": null,
+       "items": [],
+       "total": 0,
+       "currency": "INR"
+      }
+     }
+    ]
+   },
+   "hinglish": {
+    "passed": true,
+    "turns": [
+     {
+      "reply": "**🛒 Cart (Grill Cafe 59)**\n- **Schezwan Fried Rice (Combo)** – ₹231  \n- **Total:** ₹231  \n- **Estimated arrival:** ~54 minutes  \n\n**❓ Kya aap yeh order lena chahenge?**  \n(Reply “haan” ya “yes” agar chahte hain, warna kuch aur choose kar sakte hain.)",
+      "calls": [
+       {
+        "tool": "search_restaurants",
+        "args": {
+         "query": "None",
+         "cuisine": "None",
+         "veg_only": true,
+         "max_price": 250,
+         "min_spice": 4,
+         "max_eta_minutes": "None",
+         "include_closed": false,
+         "limit": 8
+        },
+        "error": true,
+        "result": "Error executing tool search_restaurants: 1 validation error for search_restaurantsArguments\nmax_eta_minutes\n  Input should be a valid integer, unable to parse string as an integer [type=int_parsing]\n    For further information visit https://errors.pydantic.dev/2.14/v/int_parsing"
+       },
+       {
+        "tool": "search_restaurants",
+        "args": {
+         "query": "None",
+         "cuisine": "None",
+         "veg_only": true,
+         "max_price": 250,
+         "min_spice": 4,
+         "include_closed": false,
+         "limit": 8
+        },
+        "error": false,
+        "result": "{\"restaurants\":[],\"total_restaurants\":0,\"note\":\"Nothing in Pune matches these filters. Say so and suggest relaxing one.\"}"
+       },
+       {
+        "tool": "search_restaurants",
+        "args": {
+         "veg_only": true,
+         "max_price": 250,
+         "limit": 8
+        },
+        "error": false,
+        "result": "{\"restaurants\":[{\"restaurant_id\":\"R047\",\"name\":\"Coastal Point 47\",\"cuisine\":\"Desserts\",\"city\":\"Pune\",\"summary\":\"Desserts restaurant in Pune, rated 4.8.\",\"rating\":4.8,\"price_band\":1,\"open_hours\":\"10:00-23:00\",\"is_open\":true,\"matching_dishes\":[{\"dish_id\":\"D1165\",\"name\":\"Gulab Jamun (Combo)\",\"price\":100,\"veg_type\":\"veg\",\"jain_friendly\":false,\"spice_level\":1,\"allergens\":[\"dairy\",\"gluten\"],\"rating\":4.6,\"prep_minutes\":25,\"eta_minutes\":48},{\"dish_id\":\"D1163\",\"name\":\"Gulab Jamun (Large)\",\"price\":126,\"veg_type\":\"veg\",\"jain_friendly\":false,\"spice_level\":1,\"allergens\":[\"dairy\",\"gluten\"],\"rating\":4.6,\"pre"
+       },
+       {
+        "tool": "add_to_cart",
+        "args": {
+         "dish_id": "D1472",
+         "quantity": 1,
+         "replace_cart": false
+        },
+        "error": false,
+        "result": "{\"restaurant_id\":\"R059\",\"restaurant_name\":\"Grill Cafe 59\",\"items\":[{\"dish_id\":\"D1472\",\"name\":\"Schezwan Fried Rice (Combo)\",\"unit_price\":231,\"quantity\":1,\"line_total\":231}],\"total\":231,\"currency\":\"INR\"}"
+       },
+       {
+        "tool": "preview_order",
+        "args": {
+         "max_total": 250
+        },
+        "error": false,
+        "result": "{\"confirmation_id\":\"cnf_BQmJdQ6mAnUDlp75rT1iR4n4kLRJM_Th\",\"expires_at\":\"2026-12-26T11:20:09.246503Z\",\"cart\":{\"restaurant_id\":\"R059\",\"restaurant_name\":\"Grill Cafe 59\",\"items\":[{\"dish_id\":\"D1472\",\"name\":\"Schezwan Fried Rice (Combo)\",\"unit_price\":231,\"quantity\":1,\"line_total\":231}],\"total\":231,\"currency\":\"INR\"},\"delivery_address\":\"City Centre, Pune\",\"eta_minutes\":54,\"warnings\":[],\"next_step\":\"Show this preview to the user. Call place_order only after they explicitly say yes.\"}"
+       }
+      ],
+      "cart": {
+       "restaurant_id": "R059",
+       "restaurant_name": "Grill Cafe 59",
+       "items": [
+        {
+         "dish_id": "D1472",
+         "name": "Schezwan Fried Rice (Combo)",
+         "unit_price": 231,
+         "quantity": 1,
+         "line_total": 231
+        }
+       ],
+       "total": 231,
+       "currency": "INR"
+      }
+     }
+    ]
+   }
+  }
+ }
+]
