@@ -31,7 +31,7 @@ def _restaurant_fields(r: Restaurant) -> dict:
     }
 
 
-def _dish_out(d: Dish, travel: int) -> DishOut:
+def dish_out(d: Dish, travel: int) -> DishOut:
     return DishOut(
         dish_id=d.id,
         name=d.name,
@@ -134,7 +134,7 @@ def search(
         RestaurantMatch(
             **_restaurant_fields(r),
             matching_dishes=[
-                _dish_out(d, travel[r.id])
+                dish_out(d, travel[r.id])
                 for d in sorted(dishes, key=lambda d: (-d.rating, d.price, d.id))[:DISHES_PER_RESTAURANT]
             ],
             total_matching_dishes=len(dishes),
@@ -157,7 +157,7 @@ def get_menu(db: Session, user: User, restaurant_id: str) -> MenuResult:
     safe = [d for d in r.dishes if guardrails.is_safe(user, d)]
     return MenuResult(
         restaurant=RestaurantOut(**_restaurant_fields(r)),
-        dishes=[_dish_out(d, travel) for d in safe],
+        dishes=[dish_out(d, travel) for d in safe],
         hidden_unsafe_dishes=len(r.dishes) - len(safe),
         note=_allergen_note(user),
     )

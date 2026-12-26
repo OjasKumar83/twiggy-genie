@@ -82,6 +82,7 @@ class Cart(Base):
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), primary_key=True)
     restaurant_id: Mapped[str | None] = mapped_column(ForeignKey("restaurants.id"))
     restaurant: Mapped[Restaurant | None] = relationship()
+    offer_applied: Mapped[bool] = mapped_column(default=False)
     items: Mapped[list["CartItem"]] = relationship(cascade="all, delete-orphan", order_by="CartItem.id")
 
 
@@ -96,6 +97,13 @@ class CartItem(Base):
     dish_id: Mapped[str] = mapped_column(ForeignKey("dishes.id"))
     quantity: Mapped[int]
     dish: Mapped[Dish] = relationship()
+
+
+class SavedDish(Base):
+    __tablename__ = "saved_dishes"
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    dish_id: Mapped[str] = mapped_column(ForeignKey("dishes.id"), primary_key=True)
+    saved_at: Mapped[datetime] = mapped_column(default=utcnow)
 
 
 class Confirmation(Base):
@@ -127,6 +135,7 @@ class Order(Base):
     restaurant_id: Mapped[str] = mapped_column(ForeignKey("restaurants.id"))
     items: Mapped[list]
     total: Mapped[int]
+    discount: Mapped[int] = mapped_column(default=0)  # already taken off the total
     address: Mapped[str] = mapped_column(Text)
     eta_minutes: Mapped[int]
     placed_at: Mapped[datetime] = mapped_column(default=utcnow)

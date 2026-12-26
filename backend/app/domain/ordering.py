@@ -19,14 +19,15 @@ from app.domain import guardrails
 from app.domain.delivery import assert_deliverable, travel_minutes
 from app.domain.errors import DomainError
 from app.domain.lifecycle import CANCEL_WINDOW, CANCELLABLE, status_at
-from app.domain.schemas import OrderOut, PlaceOrderResult, PreviewResult
+from app.domain.schemas import CartOut, OrderOut, PlaceOrderResult, PreviewResult
 
 
-def _fingerprint(user: User, cart: Cart) -> str:
+def _fingerprint(user: User, cart: Cart, out: CartOut) -> str:
     payload = [
         user.id,
         cart.restaurant_id,
         sorted((i.dish_id, i.quantity, i.dish.price) for i in cart.items),
+        out.total,
         [user.address, user.lat, user.lng],
     ]
     return hashlib.sha256(json.dumps(payload).encode()).hexdigest()
@@ -42,22 +43,23 @@ def _validate(user: User, cart: Cart) -> None:
         guardrails.assert_safe(user, item.dish)
 
 
-def _second_ask_reasons(user: User, total: int) -> list[str]:
+def _second_ask_reasons(user: User, cart: CartOut) -> list[str]:
     threshold = get_settings().high_value_threshold
     reasons = []
-    if total > threshold:
-        reasons.append(f"The total of ₹{total} is above ₹{threshold}.")
-    if user.budget is not None and total > user.budget:
-        reasons.append(f"The total of ₹{total} is above your usual budget of ₹{user.budget}.")
+    if cart.subtotal > threshold:  # an offer must not hide a big order
+        before = " before the offer" if cart.discount else ""
+        reasons.append(f"The total of ₹{cart.subtotal}{before} is above ₹{threshold}.")
+    if user.budget is not None and cart.total > user.budget:
+        reasons.append(f"The total of ₹{cart.total} is above your usual budget of ₹{user.budget}.")
     return reasons
 
 
-def _issue(db: Session, user: User, cart: Cart, total: int, *, second: bool) -> Confirmation:
+def _issue(db: Session, user: User, cart: Cart, out: CartOut, *, second: bool) -> Confirmation:
     confirmation = Confirmation(
         id=f"cnf_{secrets.token_urlsafe(24)}",
         user_id=user.id,
-        fingerprint=_fingerprint(user, cart),
-        total=total,
+        fingerprint=_fingerprint(user, cart, out),
+        total=out.total,
         is_second_ask=second,
         expires_at=utcnow() + timedelta(seconds=get_settings().confirmation_ttl_seconds),
     )
@@ -79,14 +81,14 @@ def preview(db: Session, user: User, max_total: int | None = None) -> PreviewRes
             "OVER_REQUEST_LIMIT",
             f"The cart is ₹{out.total}, above the ₹{max_total} the user asked for. Change the cart or ask.",
         )
-    confirmation = _issue(db, user, cart, out.total, second=False)
+    confirmation = _issue(db, user, cart, out, second=False)
     return PreviewResult(
         confirmation_id=confirmation.id,
         expires_at=confirmation.expires_at,
         cart=out,
         delivery_address=user.address,
         eta_minutes=_eta(user, cart),
-        warnings=_second_ask_reasons(user, out.total),
+        warnings=_second_ask_reasons(user, out),
         next_step="Show this preview to the user. Call place_order only after they explicitly say yes.",
     )
 
@@ -105,7 +107,8 @@ def place(db: Session, user: User, confirmation_id: str) -> PlaceOrderResult:
 
     cart = carts.load_cart(db, user)
     _validate(user, cart)
-    if _fingerprint(user, cart) != confirmation.fingerprint:
+    out = carts.to_out(cart)
+    if _fingerprint(user, cart, out) != confirmation.fingerprint:
         raise DomainError("CART_CHANGED", "The cart, price or address changed. Preview again.")
 
     # Atomic claim: if two requests race with the same id, exactly one updates the row.
@@ -117,10 +120,9 @@ def place(db: Session, user: User, confirmation_id: str) -> PlaceOrderResult:
     if claimed.rowcount != 1:
         raise DomainError("CONFIRMATION_USED", "This confirmation id was already used. Preview again.")
 
-    out = carts.to_out(cart)
-    reasons = _second_ask_reasons(user, out.total)
+    reasons = _second_ask_reasons(user, out)
     if reasons and not confirmation.is_second_ask:
-        second = _issue(db, user, cart, out.total, second=True)
+        second = _issue(db, user, cart, out, second=True)
         return PlaceOrderResult(
             result="second_confirmation_required",
             confirmation_id=second.id,
@@ -135,6 +137,7 @@ def place(db: Session, user: User, confirmation_id: str) -> PlaceOrderResult:
         restaurant=cart.restaurant,
         items=[line.model_dump() for line in out.items],
         total=out.total,
+        discount=out.discount,
         address=user.address,
         eta_minutes=_eta(user, cart),
         placed_at=now,
@@ -152,6 +155,7 @@ def order_out(order: Order) -> OrderOut:
         status=status,
         restaurant_name=order.restaurant.name,
         items=order.items,
+        discount=order.discount,
         total=order.total,
         delivery_address=order.address,
         eta_minutes=order.eta_minutes,

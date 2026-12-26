@@ -64,8 +64,28 @@ class CartOut(BaseModel):
     restaurant_id: str | None
     restaurant_name: str | None
     items: list[CartLine]
+    subtotal: int
+    discount: int = 0
     total: int
     currency: Literal["INR"] = "INR"
+
+
+class OfferOut(BaseModel):
+    restaurant_id: str
+    title: str
+    min_subtotal: int
+
+
+class CartOfferOut(OfferOut):
+    applied: bool
+    saving: int
+    add_more: int
+
+
+class SavedDishOut(DishOut):
+    restaurant_id: str
+    restaurant_name: str
+    is_open: bool
 
 
 class PreviewResult(BaseModel):
@@ -83,6 +103,7 @@ class OrderOut(BaseModel):
     status: OrderStatus
     restaurant_name: str
     items: list[CartLine]
+    discount: int = 0
     total: int
     delivery_address: str
     eta_minutes: int

@@ -3,9 +3,9 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.db.models import Cart, CartItem, Dish, User
-from app.domain import guardrails
+from app.domain import guardrails, offers
 from app.domain.errors import DomainError
-from app.domain.schemas import CartLine, CartOut
+from app.domain.schemas import CartLine, CartOfferOut, CartOut
 
 MAX_QUANTITY = 50
 
@@ -40,11 +40,15 @@ def to_out(cart: Cart) -> CartOut:
         )
         for i in cart.items
     ]
+    subtotal = sum(line.line_total for line in lines)
+    discount = offers.discount(cart, subtotal)
     return CartOut(
         restaurant_id=cart.restaurant_id,
         restaurant_name=cart.restaurant.name if cart.restaurant else None,
         items=lines,
-        total=sum(line.line_total for line in lines),
+        subtotal=subtotal,
+        discount=discount,
+        total=subtotal - discount,
     )
 
 
@@ -71,6 +75,8 @@ def add_item(db: Session, user: User, dish_id: str, quantity: int = 1, replace_c
             )
         cart.items.clear()
         db.flush()
+    if cart.restaurant_id != dish.restaurant_id:
+        cart.offer_applied = False  # an offer belongs to one restaurant
     cart.restaurant = dish.restaurant
     item = next((i for i in cart.items if i.dish_id == dish.id), None)
     if item:
@@ -95,6 +101,18 @@ def set_quantity(db: Session, user: User, dish_id: str, quantity: int) -> CartOu
         cart.items.remove(item)
         if not cart.items:
             cart.restaurant = None
+    db.flush()
+    return to_out(cart)
+
+
+def get_offer(db: Session, user: User) -> CartOfferOut | None:
+    cart = load_cart(db, user)
+    return offers.describe(cart, to_out(cart).subtotal)
+
+
+def set_offer(db: Session, user: User, applied: bool) -> CartOut:
+    cart = load_cart(db, user)
+    offers.set_applied(cart, to_out(cart).subtotal, applied)
     db.flush()
     return to_out(cart)
 

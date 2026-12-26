@@ -20,5 +20,6 @@ FOR_PEOPLE = {
     "CART_CHANGED": "Your cart changed, so here is a new bill",
     "CONFIRMATION_EXPIRED": "That bill expired, so here is a new one",
     "CANNOT_CANCEL": "Too late to cancel: the kitchen has started",
+    "OFFER_MINIMUM": "Add a little more food to use this offer",
     "ORDER_NOT_FOUND": "No order found",
 }

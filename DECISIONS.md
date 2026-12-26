@@ -24,6 +24,10 @@ Why Twiggy Genie works the way it does. Newest decisions go at the bottom of eac
 - **Order status is calculated from the time since placing**, not advanced by a background worker, so a
   restart cannot leave an order stuck.
 - **Another city's dish can be added to a cart but not previewed**, since it cannot be delivered.
+- **Offers are our own addition and are never applied by themselves.** The user taps, and code works out the
+  saving. MCP totals stay at menu prices until then, so budget rules mean the same for every client.
+- **The ₹2,000 rule uses the price before the offer**, so a discount cannot hide a big order. Applying or
+  removing an offer voids the confirmation id, like any other change of price.
 
 ## MCP
 - **Stateless Streamable HTTP with JSON responses**, so any instance can serve any request.

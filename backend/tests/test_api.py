@@ -250,7 +250,9 @@ def test_a_failed_commit_is_not_reported_as_success(new_user, monkeypatch):
     with monkeypatch.context() as patch:
         patch.setattr(deps, "session_scope", failing_scope)
         assert add(client).status_code == 500
-    assert client.get("/api/cart").json()["items"] == []
+    # The server closes the connection after a crash, so look again on a new one.
+    with httpx2.Client(base_url=BASE, cookies=client.cookies) as fresh:
+        assert fresh.get("/api/cart").json()["items"] == []
 
 
 def test_a_burst_of_requests_does_not_exhaust_the_database_pool(new_user):

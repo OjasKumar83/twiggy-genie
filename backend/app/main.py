@@ -5,7 +5,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from app.api import auth, cart, catalog, chat, orders
+from app.api import auth, cart, catalog, chat, orders, saved
 from app.api import eval as eval_api
 from app.db.seed import seed
 from app.domain.errors import FOR_PEOPLE, DomainError
@@ -53,7 +53,7 @@ def create_app() -> FastAPI:
 
     app = FastAPI(title="Twiggy Commerce API", lifespan=lifespan)
     app.add_middleware(McpDispatch, mcp_app=mcp_app)
-    for module in (eval_api, auth, catalog, cart, orders, chat):
+    for module in (eval_api, auth, catalog, cart, orders, chat, saved):
         app.include_router(module.router)
 
     @app.exception_handler(DomainError)
