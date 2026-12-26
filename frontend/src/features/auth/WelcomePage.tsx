@@ -1,5 +1,6 @@
 import { ArrowRight, LogIn } from 'lucide-react';
 import { LinkButton } from '../../components/Button';
+import { PATHS } from '../../lib/paths';
 import { useDocumentTitle } from '../../lib/useDocumentTitle';
 import styles from './Auth.module.css';
 import { AuthLayout } from './AuthLayout';
@@ -13,10 +14,10 @@ export function WelcomePage() {
         <p className={styles.lead}>
           Tell Genie what you feel like eating. You see the full bill and say yes before anything is ordered.
         </p>
-        <LinkButton to="/signup" wide large icon={<ArrowRight aria-hidden size={24} />}>
+        <LinkButton to={PATHS.signup} wide large icon={<ArrowRight aria-hidden size={24} />}>
           Create my account
         </LinkButton>
-        <LinkButton to="/login" variant="secondary" wide large icon={<LogIn aria-hidden size={24} />}>
+        <LinkButton to={PATHS.login} variant="secondary" wide large icon={<LogIn aria-hidden size={24} />}>
           I already have an account
         </LinkButton>
       </div>

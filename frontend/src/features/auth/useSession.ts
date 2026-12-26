@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import { getMe, logout } from '../../api/auth';
 import { ApiError } from '../../api/http';
 import type { User } from '../../api/types';
+import { PATHS } from '../../lib/paths';
 
 const meKey = ['me'] as const;
 
@@ -39,9 +40,7 @@ export function useSignOut() {
   return useMutation({
     mutationFn: logout,
     onSuccess: async () => {
-      sessionStorage.removeItem('twiggy-mock-chat');
-      sessionStorage.removeItem('twiggy-mock-chat-bill');
-      await navigate('/welcome', { replace: true });
+      await navigate(PATHS.welcome, { replace: true });
       queryClient.clear();
     },
   });

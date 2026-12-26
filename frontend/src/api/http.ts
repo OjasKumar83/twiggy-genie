@@ -1,5 +1,7 @@
 /** One fetch wrapper for the whole app. The session is an HttpOnly cookie, so no token is handled here. */
 
+import { apiUrl } from '../lib/config';
+
 export class ApiError extends Error {
   readonly code: string;
   readonly status: number;
@@ -36,7 +38,7 @@ export async function send(path: string, options: RequestOptions = {}): Promise<
   const { method = 'GET', body, signal } = options;
   let response: Response;
   try {
-    response = await fetch(path, {
+    response = await fetch(apiUrl(path), {
       method,
       signal,
       credentials: 'include',

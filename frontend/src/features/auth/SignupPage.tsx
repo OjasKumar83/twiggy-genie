@@ -7,6 +7,7 @@ import { ApiError } from '../../api/http';
 import { Button } from '../../components/Button';
 import { Notice } from '../../components/States';
 import { friendlyError } from '../../lib/messages';
+import { PATHS } from '../../lib/paths';
 import { useDocumentTitle } from '../../lib/useDocumentTitle';
 import { joinAllergens } from './AllergyPicker';
 import styles from './Auth.module.css';
@@ -57,7 +58,7 @@ export function SignupPage() {
   function back() {
     setErrors({});
     create.reset();
-    if (index === 0) void navigate('/welcome');
+    if (index === 0) void navigate(PATHS.welcome);
     else setIndex(index - 1);
   }
 

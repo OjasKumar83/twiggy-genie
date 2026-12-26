@@ -4,6 +4,7 @@ import { getOrder } from '../../api/orders';
 import type { Order } from '../../api/types';
 import { LinkButton } from '../../components/Button';
 import { rupees } from '../../lib/format';
+import { orderPath } from '../../lib/paths';
 import { FINAL, STATUS } from '../orders/status';
 import { StatusSteps } from '../orders/StatusSteps';
 import { useOrderStream } from '../orders/useOrderStream';
@@ -23,7 +24,7 @@ export function OrderCard({ order: placed }: { order: Order }) {
         {!FINAL.includes(order.status) && ` · about ${order.eta_minutes} min`}
       </p>
       {order.status === 'CANCELLED' ? <p>{next}</p> : <StatusSteps status={order.status} />}
-      <LinkButton variant="secondary" to={`/orders/${id}`}>
+      <LinkButton variant="secondary" to={orderPath(id)}>
         See the order <ArrowRight aria-hidden size={20} style={{ display: 'inline', verticalAlign: '-0.2em' }} />
       </LinkButton>
     </div>

@@ -1,19 +1,20 @@
+import { apiUrl } from '../lib/config';
+import { ENDPOINTS } from './endpoints';
 import { request } from './http';
 import type { Order, PlaceOrderResult } from './types';
 
 export const placeOrder = (confirmationId: string) =>
-  request<PlaceOrderResult>('/api/orders', {
+  request<PlaceOrderResult>(ENDPOINTS.orders, {
     method: 'POST',
     body: { confirmation_id: confirmationId },
   });
 
-export const listOrders = () => request<Order[]>('/api/orders');
+export const listOrders = () => request<Order[]>(ENDPOINTS.orders);
 
 export const getOrder = (orderId: string) =>
-  request<Order>(`/api/orders/${encodeURIComponent(orderId)}`);
+  request<Order>(ENDPOINTS.order(orderId));
 
 export const cancelOrder = (orderId: string) =>
-  request<Order>(`/api/orders/${encodeURIComponent(orderId)}/cancel`, { method: 'POST' });
+  request<Order>(ENDPOINTS.cancelOrder(orderId), { method: 'POST' });
 
-export const orderEventsUrl = (orderId: string) =>
-  `/api/orders/${encodeURIComponent(orderId)}/events`;
+export const orderEventsUrl = (orderId: string) => apiUrl(ENDPOINTS.orderEvents(orderId));

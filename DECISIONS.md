@@ -13,6 +13,13 @@ Why Twiggy Genie works the way it does. Newest decisions go at the bottom of eac
 - **Placing an order voids every older bill.** An audit found that an unused id from before an order could
   order the same food again.
 - **Wrong passwords are limited** to 8 per account from one address in 15 minutes.
+- **Sign-in uses a JWT in an HttpOnly cookie**, so a script on the page cannot read it. Cookies are sent by
+  themselves, so changes are accepted only from websites in `CORS_ORIGINS`. Other apps can use a bearer token.
+- **Signing out ends the token itself.** Before, a copied token worked until it expired. We store the ids of
+  ended tokens, which costs one database lookup for each request.
+- **Unsafe settings stop the server from starting:** a short or example `JWT_SECRET`, or `*` as an allowed website.
+- **Sign-ups, test tokens, chat messages and request size are limited**, so one visitor cannot use up the model
+  limit or fill the database.
 - **Rules run at add, preview and place.** The profile or a restaurant's status can change in between.
 - **Allergens the dataset does not label (for example fish)** are matched against dish names, with a warning
   that this cannot be guaranteed.
@@ -65,6 +72,8 @@ Why Twiggy Genie works the way it does. Newest decisions go at the bottom of eac
 - **Placed orders and tracking use fixed sentences**, not the model: instant, and never wrong.
 - **False claims are corrected.** In testing the model once said "Order confirmed!" when nothing was placed.
   The code now adds "nothing is ordered yet".
+- **A backup at a second provider (Gemini) is optional.** Both our models are at NVIDIA, so an outage there would
+  silence Genie. It is off without a key, because Google may use free-tier messages to improve its products.
 - **Model: Nemotron 3.5 Super, with Lightning as fallback.** Of nine NVIDIA-hosted candidates, only these two
   answered on our account.
 - **The reply language is worked out in code:** Hindi, Hinglish or English. In testing, a Hindi request got an
@@ -78,4 +87,5 @@ Why Twiggy Genie works the way it does. Newest decisions go at the bottom of eac
 - **One process for each copy.** The LLM request limit is counted in memory, so two processes would double it.
 - **The limit is 30 requests a minute, not 40.** Our limiter lets a conversation burst by 5, so a setting of 35
   could reach exactly 40 in the first minute, NVIDIA's reported limit.
-- **Website, API and MCP share one address**, so the login cookie needs no cross-site exceptions.
+- **Our website, API and MCP share one address on the server**, so the login cookie needs no cross-site exceptions.
+  The code does not depend on it: in development they run at two addresses.

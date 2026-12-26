@@ -10,6 +10,7 @@ import { VegMark } from '../../components/VegMark';
 import { baseDishName } from '../../lib/dishImage';
 import { plural, rupees } from '../../lib/format';
 import { friendlyNotes } from '../../lib/messages';
+import { PATHS, restaurantPath } from '../../lib/paths';
 import { useDocumentTitle } from '../../lib/useDocumentTitle';
 import { useUser } from '../auth/useSession';
 import { OfferRibbon } from '../offers/OfferRibbon';
@@ -33,7 +34,7 @@ export function SearchPage() {
   return (
     <div className={styles.page}>
       <div>
-        <LinkButton to="/" variant="quiet" icon={<ArrowLeft aria-hidden size={22} />}>
+        <LinkButton to={PATHS.home} variant="quiet" icon={<ArrowLeft aria-hidden size={22} />}>
           Home
         </LinkButton>
       </div>
@@ -60,7 +61,7 @@ export function SearchPage() {
           {!search.data.restaurants.length ? (
             <EmptyState title={`Nothing in ${city} matches that`}>
               <p>Try a shorter name, or ask Genie to find something close.</p>
-              <LinkButton to="/genie" state={{ message: query }} icon={<Sparkle aria-hidden size={20} />}>
+              <LinkButton to={PATHS.genie} state={{ message: query }} icon={<Sparkle aria-hidden size={20} />}>
                 Ask Genie
               </LinkButton>
             </EmptyState>
@@ -69,7 +70,7 @@ export function SearchPage() {
               {search.data.restaurants.map((restaurant) => {
                 const names = [...new Set(restaurant.matching_dishes.map((dish) => baseDishName(dish.name)))];
                 const offer = offers?.get(restaurant.restaurant_id);
-                const link = `/restaurants/${restaurant.restaurant_id}?${names.map((name) => `dish=${encodeURIComponent(name)}`).join('&')}`;
+                const link = restaurantPath(restaurant.restaurant_id, names);
                 return (
                   <li key={restaurant.restaurant_id} className={styles.result}>
                     <div className={styles.resultHead}>

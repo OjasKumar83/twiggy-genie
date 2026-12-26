@@ -1,6 +1,7 @@
 import { Navigate, Outlet } from 'react-router';
 import { ErrorState, Loading } from '../components/States';
 import { useMe } from '../features/auth/useSession';
+import { PATHS } from '../lib/paths';
 
 export function RequireUser() {
   const me = useMe();
@@ -12,13 +13,13 @@ export function RequireUser() {
       </main>
     );
   }
-  return me.data ? <Outlet /> : <Navigate to="/welcome" replace />;
+  return me.data ? <Outlet /> : <Navigate to={PATHS.welcome} replace />;
 }
 
 export function SignedOutOnly() {
   const me = useMe();
   if (me.isPending) return <Splash />;
-  return me.data ? <Navigate to="/" replace /> : <Outlet />;
+  return me.data ? <Navigate to={PATHS.home} replace /> : <Outlet />;
 }
 
 const Splash = () => (

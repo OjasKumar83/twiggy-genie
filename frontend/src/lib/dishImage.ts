@@ -1,3 +1,5 @@
+import { APP_PATH } from './config';
+
 /** "Crab Masala (Coastal) (Combo)" -> "Crab Masala" */
 export const baseDishName = (name: string) => name.replace(/\s*\([^)]*\)/g, '').trim();
 
@@ -12,4 +14,4 @@ export const dishSlug = (name: string) =>
     .replace(/^-+|-+$/g, '');
 
 /** Photo for a dish. <DishImage> shows a drawn placeholder when the file is missing. */
-export const dishImage = (name: string) => `/food/${dishSlug(name)}.webp`;
+export const dishImage = (name: string) => `${APP_PATH}food/${dishSlug(name)}.webp`;

@@ -6,6 +6,7 @@ import { ApiError } from '../../api/http';
 import { placeOrder } from '../../api/orders';
 import type { Cart, Preview } from '../../api/types';
 import { friendlyError } from '../../lib/messages';
+import { orderPath } from '../../lib/paths';
 import { cartKey, cartSignature } from './useCart';
 
 interface Review {
@@ -47,7 +48,7 @@ export function useCheckout(cart: Cart | undefined, onPlaced: () => void) {
       setReview(null);
       onPlaced();
       queryClient.setQueryData(['order', result.order.order_id], result.order);
-      await navigate(`/orders/${result.order.order_id}`, { state: { justPlaced: true } });
+      await navigate(orderPath(result.order.order_id), { state: { justPlaced: true } });
       void queryClient.invalidateQueries({ queryKey: cartKey });
       void queryClient.invalidateQueries({ queryKey: ['orders'] });
     },

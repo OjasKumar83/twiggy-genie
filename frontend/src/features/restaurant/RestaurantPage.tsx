@@ -10,6 +10,7 @@ import { plural } from '../../lib/format';
 import { PRICE_BANDS } from '../../lib/labels';
 import { friendlyNotes } from '../../lib/messages';
 import { useEnter } from '../../lib/motion';
+import { PATHS } from '../../lib/paths';
 import { useDocumentTitle } from '../../lib/useDocumentTitle';
 import { useMediaQuery } from '../../lib/useMediaQuery';
 import { useSeason } from '../../seasons/SeasonProvider';
@@ -35,7 +36,7 @@ export function RestaurantPage() {
 
   const back = (
     <div>
-      <LinkButton to="/" variant="quiet" icon={<ArrowLeft aria-hidden size={22} />}>
+      <LinkButton to={PATHS.home} variant="quiet" icon={<ArrowLeft aria-hidden size={22} />}>
         All restaurants
       </LinkButton>
     </div>

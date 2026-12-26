@@ -3,6 +3,7 @@ import { listOrders } from '../../api/orders';
 import { LinkButton } from '../../components/Button';
 import { EmptyState, ErrorState, Loading } from '../../components/States';
 import { dayAndTime, rupees } from '../../lib/format';
+import { orderPath, PATHS } from '../../lib/paths';
 import { useDocumentTitle } from '../../lib/useDocumentTitle';
 import styles from './Orders.module.css';
 import { FINAL, STATUS } from './status';
@@ -26,7 +27,7 @@ export function OrdersPage() {
       ) : !orders.data.length ? (
         <EmptyState title="No orders yet">
           <p>When you order, you can follow it here.</p>
-          <LinkButton to="/">Find food</LinkButton>
+          <LinkButton to={PATHS.home}>Find food</LinkButton>
         </EmptyState>
       ) : (
         <ul className={styles.list}>
@@ -44,7 +45,7 @@ export function OrdersPage() {
                   {rupees(order.total)} · {dayAndTime(order.placed_at)}
                 </p>
                 <div>
-                  <LinkButton to={`/orders/${order.order_id}`} variant={active ? 'primary' : 'secondary'}>
+                  <LinkButton to={orderPath(order.order_id)} variant={active ? 'primary' : 'secondary'}>
                     {active ? 'Track order' : 'See details'}
                   </LinkButton>
                 </div>

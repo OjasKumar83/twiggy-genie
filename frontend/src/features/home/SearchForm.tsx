@@ -2,6 +2,7 @@ import { Search } from 'lucide-react';
 import { type FormEvent, useId, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Button } from '../../components/Button';
+import { searchPath } from '../../lib/paths';
 import styles from './Restaurants.module.css';
 
 export function SearchForm({ initial = '' }: { initial?: string }) {
@@ -11,7 +12,7 @@ export function SearchForm({ initial = '' }: { initial?: string }) {
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (query.trim()) void navigate(`/search?q=${encodeURIComponent(query.trim())}`);
+    if (query.trim()) void navigate(searchPath(query.trim()));
   }
 
   return (

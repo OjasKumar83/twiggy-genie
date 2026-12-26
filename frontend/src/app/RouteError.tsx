@@ -1,11 +1,12 @@
 import { Button, LinkButton } from '../components/Button';
 import { EmptyState } from '../components/States';
+import { PATHS } from '../lib/paths';
 
 export function NotFound() {
   return (
     <EmptyState title="We can’t find that page">
       <p>The address may be old or mistyped.</p>
-      <LinkButton to="/">Go to the home page</LinkButton>
+      <LinkButton to={PATHS.home}>Go to the home page</LinkButton>
     </EmptyState>
   );
 }

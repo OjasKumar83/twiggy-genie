@@ -6,6 +6,7 @@ import { Button } from '../../components/Button';
 import { Field } from '../../components/Field';
 import { Notice } from '../../components/States';
 import { friendlyError } from '../../lib/messages';
+import { PATHS } from '../../lib/paths';
 import { useDocumentTitle } from '../../lib/useDocumentTitle';
 import styles from './Auth.module.css';
 import { AuthLayout } from './AuthLayout';
@@ -57,7 +58,7 @@ export function LoginPage() {
           Sign in
         </Button>
         <p className={styles.center}>
-          New to Twiggy? <Link to="/signup">Create an account</Link>
+          New to Twiggy? <Link to={PATHS.signup}>Create an account</Link>
         </p>
       </form>
     </AuthLayout>

@@ -101,11 +101,16 @@ get around, because the text never leaves the database.
   an order stuck. The browser gets changes over server-sent events.
 - **MCP is stateless.** Website and MCP tokens have different audiences, so one cannot be used as the other.
 - **Cart changes take a lock per user**, so simultaneous taps are handled one after another.
-- **If the main model fails before replying,** a second model takes over. If both fail, Genie says so and the
+- **If the main model fails before replying,** a backup at another provider takes over if it has a key, then a smaller
+  model. A model that failed is tried last for a minute, so nobody waits for it. If all fail, Genie says so and the
   cart is untouched.
+- **Addresses live in one place on each side:** `backend/app/config.py`, and in the website `lib/config.ts`,
+  `api/endpoints.ts` and `lib/paths.ts`. All read `.env`.
+- **Every request passes the same outer layers** (`api/middleware.py`): security headers, a size limit, the CORS list
+  and a plain answer for crashes. Then each route checks the token.
 
 ## If this had to grow
 
-The LLM request limit and the database connection cap are counted inside one process. Running several
+The request limits and the database connection cap are counted inside one process. Running several
 processes would need a shared counter, for example in Redis. Tables are created at startup, so changing them
 later would need a migration tool such as Alembic.

@@ -10,6 +10,7 @@ import { ApiError } from '../../api/http';
 import { rupees } from '../../lib/format';
 import { SPICE_LABELS } from '../../lib/labels';
 import { friendlyError } from '../../lib/messages';
+import { PATHS, restaurantPath } from '../../lib/paths';
 import { CartOfferBox } from '../offers/CartOfferBox';
 import { useCartOffer } from '../offers/useOffers';
 import type { Cart } from '../../api/types';
@@ -35,7 +36,7 @@ export function CartPanel({ onLeave = () => undefined }: { onLeave?: () => void 
         <ShoppingBag aria-hidden size={40} />
         <h3>Your cart is empty</h3>
         <p>Add a dish from a menu, or tell Genie what you feel like eating.</p>
-        <LinkButton to="/genie" onClick={onLeave} icon={<Sparkle aria-hidden size={20} />}>
+        <LinkButton to={PATHS.genie} onClick={onLeave} icon={<Sparkle aria-hidden size={20} />}>
           Ask Genie
         </LinkButton>
       </div>
@@ -47,7 +48,7 @@ export function CartPanel({ onLeave = () => undefined }: { onLeave?: () => void 
       {checkout.unsure ? (
         <p>
           We lost the connection while ordering, so it may or may not have gone through.{' '}
-          <Link to="/orders" onClick={onLeave}>
+          <Link to={PATHS.orders} onClick={onLeave}>
             Look in Orders
           </Link>{' '}
           before you try again.
@@ -88,7 +89,7 @@ export function CartPanel({ onLeave = () => undefined }: { onLeave?: () => void 
           )}
           {problem}
           {checkout.unsure ? (
-            <LinkButton to="/orders" wide large onClick={onLeave}>
+            <LinkButton to={PATHS.orders} wide large onClick={onLeave}>
               Look in Orders
             </LinkButton>
           ) : checkout.error ? (
@@ -119,7 +120,7 @@ export function CartPanel({ onLeave = () => undefined }: { onLeave?: () => void 
         {!secondAsk && (
           <p className={styles.note}>
             Wrong address?{' '}
-            <Link to="/profile" onClick={onLeave}>
+            <Link to={PATHS.profile} onClick={onLeave}>
               Change it in your profile
             </Link>
           </p>
@@ -130,12 +131,14 @@ export function CartPanel({ onLeave = () => undefined }: { onLeave?: () => void 
 
   return (
     <div className={styles.panel}>
-      <p>
-        From{' '}
-        <Link to={`/restaurants/${cart.data.restaurant_id}`} onClick={onLeave}>
-          {cart.data.restaurant_name}
-        </Link>
-      </p>
+      {cart.data.restaurant_id && (
+        <p>
+          From{' '}
+          <Link to={restaurantPath(cart.data.restaurant_id)} onClick={onLeave}>
+            {cart.data.restaurant_name}
+          </Link>
+        </p>
+      )}
       <ul className={styles.lines}>
         {cart.data.items.map((line) => (
           <li key={line.dish_id}>

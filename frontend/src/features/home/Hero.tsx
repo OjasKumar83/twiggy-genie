@@ -2,6 +2,7 @@ import { Sparkle } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Button } from '../../components/Button';
+import { PATHS } from '../../lib/paths';
 import { useSeason } from '../../seasons/SeasonProvider';
 import { SeasonScene } from '../../seasons/scenes/SeasonScene';
 import styles from './Hero.module.css';
@@ -13,7 +14,7 @@ export function Hero({ name }: { name: string }) {
   const [wish, setWish] = useState('');
 
   const ask = (message: string) =>
-    void navigate('/genie', { state: message.trim() ? { message: message.trim() } : null });
+    void navigate(PATHS.genie, { state: message.trim() ? { message: message.trim() } : null });
 
   return (
     <section className={styles.hero} aria-labelledby="hero-title">

@@ -1,5 +1,6 @@
 import { ArrowLeft } from 'lucide-react';
 import { Link } from 'react-router';
+import { PATHS } from '../../lib/paths';
 import { useDocumentTitle } from '../../lib/useDocumentTitle';
 import styles from './Credits.module.css';
 import { parseMarkdown, spans } from './markdown';
@@ -27,7 +28,7 @@ export function CreditsPage() {
   useDocumentTitle('Photo credits');
   return (
     <div className={styles.page}>
-      <Link to="/" className={styles.back}>
+      <Link to={PATHS.home} className={styles.back}>
         <ArrowLeft aria-hidden size={22} />
         Back home
       </Link>

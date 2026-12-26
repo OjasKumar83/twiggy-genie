@@ -1,4 +1,5 @@
 import { createLimiter } from '../lib/limit';
+import { ENDPOINTS } from './endpoints';
 import { request } from './http';
 import type { MenuResult, SearchResult } from './types';
 
@@ -18,9 +19,9 @@ export function searchRestaurants(params: SearchParams, signal?: AbortSignal) {
   if (params.include_closed) search.set('include_closed', 'true');
   return limited(() => {
     signal?.throwIfAborted();
-    return request<SearchResult>(`/api/restaurants?${search}`, { signal });
+    return request<SearchResult>(`${ENDPOINTS.restaurants}?${search}`, { signal });
   });
 }
 
 export const getMenu = (restaurantId: string) =>
-  request<MenuResult>(`/api/restaurants/${encodeURIComponent(restaurantId)}/menu`);
+  request<MenuResult>(ENDPOINTS.menu(restaurantId));

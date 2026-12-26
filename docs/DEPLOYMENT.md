@@ -25,7 +25,8 @@ Before you start: the `demo` and `prod` branches are on GitHub, and the server's
    curl -fsSLo setup-server.sh https://raw.githubusercontent.com/<you>/twiggy-genie/prod/deploy/setup-server.sh
    bash setup-server.sh https://github.com/<you>/twiggy-genie.git
    ```
-3. **Enter the secrets**, once for each copy. Nothing appears while you type or paste:
+3. **Enter the secrets**, once for each copy: the Postgres password, the NVIDIA key and, if you have one, the Gemini
+   key. Nothing appears while you type or paste:
    ```
    bash /srv/twiggy/prod/deploy/make-env.sh prod
    bash /srv/twiggy/demo/deploy/make-env.sh demo
@@ -42,6 +43,12 @@ Before you start: the `demo` and `prod` branches are on GitHub, and the server's
 
 After merging `dev` into `demo` and pushing, run `bash /srv/twiggy/demo/deploy/deploy.sh demo` and check the
 rehearsal address. Then merge `demo` into `prod`, push, and run the same command with `prod`.
+
+## Changing a setting
+
+Edit `/srv/twiggy/prod/backend/.env`, then run `sudo systemctl restart twiggy@prod`. `backend/.env.example` explains
+every setting. To let another website use the backend, add its address to `CORS_ORIGINS`.
+If you change `API_PREFIX` or `MCP_PATH`, also change them in `deploy/Caddyfile` and `deploy/deploy.sh`.
 
 ## When something is wrong
 

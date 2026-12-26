@@ -8,6 +8,7 @@ import { VegMark } from '../../components/VegMark';
 import { rupees } from '../../lib/format';
 import { mealAt, mealDishes } from '../../lib/meals';
 import { useEnter } from '../../lib/motion';
+import { restaurantPath } from '../../lib/paths';
 import { useSeason } from '../../seasons/SeasonProvider';
 import { useUser } from '../auth/useSession';
 import { asSaved, HeartButton } from '../saved/HeartButton';
@@ -73,7 +74,7 @@ function Row({ id, title, state }: RowProps) {
 function Card({ name, dish, restaurant }: DishPick) {
   return (
     <li className={styles.item} data-enter>
-      <Link className={styles.card} to={`/restaurants/${restaurant.restaurant_id}?dish=${encodeURIComponent(name)}`}>
+      <Link className={styles.card} to={restaurantPath(restaurant.restaurant_id, [name])}>
         <DishImage name={name} className={styles.image} />
         <span className={styles.body}>
           <span className={styles.name}>{name}</span>

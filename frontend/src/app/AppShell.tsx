@@ -8,20 +8,21 @@ import { itemCount, useCart } from '../features/cart/useCart';
 import { ChatProvider } from '../features/chat/ChatProvider';
 import { cx } from '../lib/cx';
 import { rupees } from '../lib/format';
+import { PATHS } from '../lib/paths';
 import styles from './AppShell.module.css';
 
 const LINKS = [
-  { to: '/', label: 'Home', Icon: House },
-  { to: '/genie', label: 'Genie', Icon: Sparkle },
-  { to: '/orders', label: 'Orders', Icon: ReceiptText },
-  { to: '/profile', label: 'Profile', Icon: UserRound },
+  { to: PATHS.home, label: 'Home', Icon: House },
+  { to: PATHS.genie, label: 'Genie', Icon: Sparkle },
+  { to: PATHS.orders, label: 'Orders', Icon: ReceiptText },
+  { to: PATHS.profile, label: 'Profile', Icon: UserRound },
 ];
 
 function Nav({ className }: { className: string | undefined }) {
   return (
     <nav className={className} aria-label="Main">
       {LINKS.map(({ to, label, Icon }) => (
-        <NavLink key={to} to={to} end={to === '/'} className={styles.link}>
+        <NavLink key={to} to={to} end={to === PATHS.home} className={styles.link}>
           <Icon aria-hidden size={24} />
           <span>{label}</span>
         </NavLink>
@@ -46,7 +47,7 @@ export function AppShell() {
   const { pathname } = useLocation();
   const main = useRef<HTMLElement>(null);
   const previous = useRef(pathname);
-  const isChat = pathname === '/genie';
+  const isChat = pathname === PATHS.genie;
 
   // Screen readers and keyboards start at the top of the new screen.
   useEffect(() => {
@@ -63,7 +64,7 @@ export function AppShell() {
         <div className={cx(styles.shell, isChat && styles.fixed)}>
           <header className={styles.header}>
             <div className={styles.headerInner}>
-              <Link to="/" aria-label="Twiggy home" className={styles.brand}>
+              <Link to={PATHS.home} aria-label="Twiggy home" className={styles.brand}>
                 <Wordmark />
               </Link>
               <Nav className={styles.topNav} />

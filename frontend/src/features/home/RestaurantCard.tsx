@@ -3,13 +3,14 @@ import type { Offer, RestaurantMatch } from '../../api/types';
 import { DishImage } from '../../components/DishImage';
 import { ArrivesIn, Rating } from '../../components/Facts';
 import { PRICE_BANDS } from '../../lib/labels';
+import { restaurantPath } from '../../lib/paths';
 import { OfferRibbon } from '../offers/OfferRibbon';
 import styles from './Restaurants.module.css';
 
 export function RestaurantCard({ restaurant, offer }: { restaurant: RestaurantMatch; offer?: Offer }) {
   const soonest = Math.min(...restaurant.matching_dishes.map((dish) => dish.eta_minutes));
   return (
-    <Link to={`/restaurants/${restaurant.restaurant_id}`} className={styles.card} data-closed={!restaurant.is_open || undefined}>
+    <Link to={restaurantPath(restaurant.restaurant_id)} className={styles.card} data-closed={!restaurant.is_open || undefined}>
       <DishImage name={restaurant.matching_dishes[0]?.name ?? ''} className={styles.image} />
       <span className={styles.body}>
         <span className={styles.name}>{restaurant.name}</span>

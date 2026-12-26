@@ -1,3 +1,4 @@
+import { ENDPOINTS } from './endpoints';
 import { ApiError, send } from './http';
 import { readSse } from './sse';
 import type { Cart, Order, VegType } from './types';
@@ -75,12 +76,12 @@ export interface ChatHistory {
 }
 
 export async function getHistory(): Promise<ChatHistory> {
-  const response = await send('/api/chat');
+  const response = await send(ENDPOINTS.chat);
   return (await response.json()) as ChatHistory;
 }
 
 export async function resetChat(): Promise<void> {
-  await send('/api/chat', { method: 'DELETE' });
+  await send(ENDPOINTS.chat, { method: 'DELETE' });
 }
 
 /** `dishId` is set when the message is a tap on a dish card. */
@@ -90,7 +91,7 @@ export async function* streamChat(
   dishId?: string,
 ): AsyncGenerator<ChatEvent> {
   const body = { message, dish_id: dishId ?? null };
-  const response = await send('/api/chat', { method: 'POST', body, signal });
+  const response = await send(ENDPOINTS.chat, { method: 'POST', body, signal });
   if (!response.body) throw new ApiError('SERVER', 'Genie sent no reply.', response.status);
 
   for await (const { event, data } of readSse(response.body)) {

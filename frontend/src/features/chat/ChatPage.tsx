@@ -8,6 +8,7 @@ import { ErrorState, Loading, Notice } from '../../components/States';
 import { useToast } from '../../components/Toast';
 import { firstName } from '../../lib/format';
 import { friendlyError } from '../../lib/messages';
+import { PATHS } from '../../lib/paths';
 import { useDocumentTitle } from '../../lib/useDocumentTitle';
 import { useMediaQuery } from '../../lib/useMediaQuery';
 import { useUser } from '../auth/useSession';
@@ -67,7 +68,7 @@ export function ChatPage() {
     handled.current = location.key;
     stick.current = true;
     send(wish);
-    void navigate('/genie', { replace: true });
+    void navigate(PATHS.genie, { replace: true });
   }, [wish, history, busy, location.key, send, navigate]);
 
   // Follow new messages unless the reader has scrolled up.
@@ -136,7 +137,7 @@ export function ChatPage() {
             <>
               <ErrorState error={historyError} onRetry={load} />
               <p className={styles.hint}>
-                You can still <Link to="/">order from the menus</Link>.
+                You can still <Link to={PATHS.home}>order from the menus</Link>.
               </p>
             </>
           ) : !items.length && !wish ? (

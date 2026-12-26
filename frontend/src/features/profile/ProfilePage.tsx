@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { Button } from '../../components/Button';
 import { Notice } from '../../components/States';
 import { friendlyError } from '../../lib/messages';
+import { PATHS } from '../../lib/paths';
 import { useDocumentTitle } from '../../lib/useDocumentTitle';
 import { useSignOut, useUser } from '../auth/useSession';
 import { ConnectAi } from './ConnectAi';
@@ -25,7 +26,7 @@ export function ProfilePage() {
           Sign out
         </Button>
       </div>
-      <Link to="/credits" className={styles.credits}>
+      <Link to={PATHS.credits} className={styles.credits}>
         Photo credits
       </Link>
     </div>

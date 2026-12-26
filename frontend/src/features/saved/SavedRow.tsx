@@ -6,6 +6,7 @@ import { DishImage } from '../../components/DishImage';
 import { VegMark } from '../../components/VegMark';
 import { baseDishName } from '../../lib/dishImage';
 import { rupees } from '../../lib/format';
+import { restaurantPath } from '../../lib/paths';
 import { useCartActions } from '../cart/CartProvider';
 import cards from '../home/SeasonDishes.module.css';
 import { HeartButton } from './HeartButton';
@@ -30,7 +31,7 @@ export function SavedRow() {
           <li key={dish.dish_id} className={styles.item} data-closed={!dish.is_open || undefined}>
             <Link
               className={styles.top}
-              to={`/restaurants/${dish.restaurant_id}?dish=${encodeURIComponent(baseDishName(dish.name))}`}
+              to={restaurantPath(dish.restaurant_id, [baseDishName(dish.name)])}
             >
               <DishImage name={dish.name} className={styles.photo} />
               <span className={styles.text}>

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Wordmark } from '../../components/Wordmark';
+import { PATHS } from '../../lib/paths';
 import { useSeason } from '../../seasons/SeasonProvider';
 import { SeasonScene } from '../../seasons/scenes/SeasonScene';
 import { SeasonSwitcher } from '../../seasons/SeasonSwitcher';
@@ -20,7 +21,7 @@ export function AuthLayout({ children, compact }: { children: ReactNode; compact
       </aside>
       <div className={styles.side}>
         <header className={styles.top}>
-          <Link to="/welcome" aria-label="Twiggy start page">
+          <Link to={PATHS.welcome} aria-label="Twiggy start page">
             <Wordmark />
           </Link>
         </header>

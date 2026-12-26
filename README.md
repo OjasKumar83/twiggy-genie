@@ -69,6 +69,8 @@ These are code, not prompt instructions:
 - **No confirmation, no order.** A `confirmation_id` covers one exact cart, price and address, once.
 - **Diet and allergies** are checked when a dish is added, when the bill is made and when the order is placed.
 - **Text planted in restaurant data never reaches a model.** No tool returns the original descriptions.
+- **Every route needs a signed token (JWT)** except sign-up, sign-in, sign-out, the area list, the health check and
+  the eval token. A test goes through every route to prove it.
 - **Genie cannot place an order itself.** Our code does, after the user's own clear yes to the bill on screen.
 
 ## Eval results
@@ -109,8 +111,10 @@ python -m venv .venv
 cp .env.example .env
 ```
 
-In `.env`, set `DATABASE_URL=sqlite:///twiggy.db`, any long random `JWT_SECRET`, and `LLM_API_KEY` from
+In `.env`, set `JWT_SECRET` (the file shows how to make one) and `LLM_API_KEY` from
 [build.nvidia.com](https://build.nvidia.com). Everything except the Genie chat works without the key.
+Model names, limits, paths and allowed websites are in the same file, each with a comment.
+To try every model once, run `python -m app.agent.check_models`.
 
 ```bash
 .venv/bin/uvicorn app.main:app                     # Windows: .venv\Scripts\uvicorn
@@ -120,12 +124,23 @@ In a second terminal, start the website, then open http://localhost:5173:
 
 ```bash
 cd frontend
+cp .env.example .env
 npm ci
 npm run dev
 ```
 
 **Tests:** `python -m pytest` in `backend`, and `npm test` in `frontend`.
 **Putting it on a server:** [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
+## Use another frontend
+
+The website and the backend only know each other's address:
+
+- `CORS_ORIGINS` in `backend/.env` lists the websites that may call the API.
+- `VITE_BASE_URL` in `frontend/.env` is the backend's address.
+
+A new frontend needs only the first one. It signs in with `POST /api/auth/login`, which sets an HttpOnly cookie, or with
+`POST /api/auth/token`, which returns a bearer token. Every route is listed at `/docs`.
 
 ## Known limits
 

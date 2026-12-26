@@ -9,6 +9,7 @@ import { ErrorState, Loading, Notice } from '../../components/States';
 import { clockTime, dayAndTime, rupees } from '../../lib/format';
 import { SPICE_LABELS } from '../../lib/labels';
 import { friendlyError } from '../../lib/messages';
+import { PATHS } from '../../lib/paths';
 import { useDocumentTitle } from '../../lib/useDocumentTitle';
 import styles from './Orders.module.css';
 import { FINAL, STATUS } from './status';
@@ -37,7 +38,7 @@ export function OrderPage() {
 
   const back = (
     <div>
-      <LinkButton to="/orders" variant="quiet" icon={<ArrowLeft aria-hidden size={22} />}>
+      <LinkButton to={PATHS.orders} variant="quiet" icon={<ArrowLeft aria-hidden size={22} />}>
         All orders
       </LinkButton>
     </div>
@@ -148,7 +149,7 @@ export function OrderPage() {
       )}
       {!active && (
         <div>
-          <LinkButton to="/">Order something else</LinkButton>
+          <LinkButton to={PATHS.home}>Order something else</LinkButton>
         </div>
       )}
 
