@@ -16,7 +16,7 @@ async def check(model: llm.Model) -> str:
     body = {
         "model": model.name,
         "messages": [{"role": "user", "content": "Show me something spicy under 300 rupees"}],
-        "max_tokens": 1024,
+        "max_tokens": 2048,
         "stream": True,
         "tools": definitions(),
         "tool_choice": "required",
