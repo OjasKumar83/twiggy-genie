@@ -1,0 +1,23 @@
+# One unit for both copies: twiggy@prod and twiggy@demo.
+[Unit]
+Description=Twiggy Genie (%i)
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+User=ubuntu
+WorkingDirectory=/srv/twiggy/%i/backend
+# PORT comes from here; every other setting is read from backend/.env by the app.
+EnvironmentFile=/etc/twiggy/%i.port
+# One process on purpose: the LLM request limit is counted in memory.
+ExecStart=/srv/twiggy/%i/backend/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port ${PORT} --proxy-headers
+Restart=always
+RestartSec=3
+# Open tracking streams would otherwise hold up a restart.
+TimeoutStopSec=15
+NoNewPrivileges=true
+ProtectSystem=full
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

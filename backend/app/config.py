@@ -28,7 +28,8 @@ class Settings(BaseSettings):
     llm_fallback_model: str = "nvidia/nemotron-3.5-lightning-30b-a3b"
     llm_fallback_base_url: str = ""
     llm_fallback_api_key: str = ""
-    llm_requests_per_minute: int = 35
+    # Steady rate. A burst can add 5 more in the first minute, and NVIDIA's free tier stops at about 40.
+    llm_requests_per_minute: int = 30
     # Hidden reasoning before each reply. Off is faster; models served by NVIDIA accept the switch.
     llm_thinking: bool = True
 

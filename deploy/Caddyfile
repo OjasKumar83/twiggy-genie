@@ -1,0 +1,38 @@
+# HTTPS certificates are requested and renewed automatically.
+# The host names contain the server's Elastic IP, so sslip.io resolves them without buying a domain.
+
+(twiggy) {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+	}
+
+	@backend path /api/* /mcp /.well-known/oauth-protected-resource* /docs /openapi.json
+	handle @backend {
+		reverse_proxy 127.0.0.1:{args[1]} {
+			# Send each streamed word and tracking update straight away.
+			flush_interval -1
+		}
+	}
+
+	handle {
+		root * /srv/twiggy/{args[0]}/frontend/dist
+		@hashed path /assets/*
+		header @hashed Cache-Control "public, max-age=31536000, immutable"
+		@page not path /assets/* /food/*
+		header @page Cache-Control no-cache
+		try_files {path} /index.html
+		file_server
+	}
+}
+
+twiggy.13-205-14-246.sslip.io {
+	import twiggy prod 8001
+}
+
+twiggy-demo.13-205-14-246.sslip.io {
+	import twiggy demo 8002
+}

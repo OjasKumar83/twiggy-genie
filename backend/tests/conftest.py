@@ -13,7 +13,11 @@ with socket.socket() as s:
     s.bind(("127.0.0.1", 0))
     PORT = s.getsockname()[1]
 BASE = f"http://127.0.0.1:{PORT}"
-os.environ["DATABASE_URL"] = f"sqlite:///{(Path(_tmp.name) / 'test.db').as_posix()}"
+# Set TEST_DATABASE_URL to run on Postgres. Its tables are dropped first, so only a test database is accepted.
+_external = os.getenv("TEST_DATABASE_URL", "")
+if _external and not _external.partition("?")[0].rsplit("/", 1)[-1].startswith("twiggy_test"):
+    raise RuntimeError("TEST_DATABASE_URL must point to a database whose name starts with twiggy_test")
+os.environ["DATABASE_URL"] = _external or f"sqlite:///{(Path(_tmp.name) / 'test.db').as_posix()}"
 os.environ["JWT_SECRET"] = "test-secret-that-is-long-enough-for-hs256"
 os.environ["PUBLIC_BASE_URL"] = BASE
 
@@ -23,9 +27,14 @@ import uvicorn  # noqa: E402
 from mcp.client.session import ClientSession  # noqa: E402
 from mcp.client.streamable_http import streamable_http_client  # noqa: E402
 
+from app.db.models import Base  # noqa: E402
+from app.db.session import get_engine  # noqa: E402
+
 
 @pytest.fixture(scope="session", autouse=True)
 def server():
+    if _external:
+        Base.metadata.drop_all(get_engine())
     instance = uvicorn.Server(uvicorn.Config("app.main:app", port=PORT, log_level="warning"))
     thread = threading.Thread(target=instance.run, daemon=True)
     thread.start()

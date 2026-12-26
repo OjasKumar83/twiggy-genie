@@ -53,3 +53,9 @@ Why Twiggy Genie works the way it does. Newest decisions go at the bottom of eac
   answered on our account.
 - **Hidden reasoning stays on.** Turning it off was faster, but in a test it swapped a level 2 dish for a level
   3 one and called it milder.
+
+## Running it
+- **One process for each copy.** The LLM request limit is counted in memory, so two processes would double it.
+- **The limit is 30 requests a minute, not 40.** Our limiter lets a conversation burst by 5, so a setting of 35
+  could reach exactly 40 in the first minute, NVIDIA's reported limit.
+- **Website, API and MCP share one address**, so the login cookie needs no cross-site exceptions.
