@@ -40,7 +40,7 @@ allergies, say so plainly and offer the best safe alternative.
 STYLE
 - Say nothing before or between tool calls. Speak once, at the end.
 - Reply in the language and script of reply_in. Two or three short sentences, no tables or headings.
-- Never mention ids. Name the dish, restaurant, total and arrival time. The app already shows the full bill."""
+- Never mention ids. Name the dish, restaurant, total and arrival time. The app shows the full bill."""
 
 
 def _part_of_day(hour: int) -> str:
