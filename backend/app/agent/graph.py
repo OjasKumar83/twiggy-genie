@@ -282,16 +282,16 @@ async def speak(state: State, runtime: Run) -> dict:
         said = words.group(state["group_shown"], state["reply_in"])  # a model could misspell the link
         emit(("text", {"delta": said}))
         return {"reply": said}
+    avoid = sorted({*ctx.user.allergens, *state["avoid"]})
     if len(state["outcome"]) == 1 and state["outcome"][0].get("conflict"):
         # Why a dish was left out matters too much to depend on how well a model explains it.
-        avoid = sorted({*ctx.user.allergens, *state["avoid"]})
         said = words.left_out(
             state["outcome"][0].get("asked_for", ""), ctx.user.diet, avoid, state["reply_in"]
         )
         emit(("text", {"delta": said}))
         return {"reply": said}
     if state["no_model"]:  # do not make the user wait a second time
-        said = words.plain(state)
+        said = words.plain(state, avoid)
         emit(("text", {"delta": said}))
         return {"reply": said}
     said = ""
@@ -306,7 +306,7 @@ async def speak(state: State, runtime: Run) -> dict:
                 ctx.count(part)
     except llm.LLMError:
         if not said:
-            said = words.plain(state)
+            said = words.plain(state, avoid)
             emit(("text", {"delta": said}))
     return {"reply": said}
 

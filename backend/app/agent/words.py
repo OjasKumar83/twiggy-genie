@@ -81,7 +81,9 @@ def left_out(dish: str, diet: str, avoid: list[str], language: str) -> str:
 
 _PLAIN = {
     ENGLISH: {
-        "closest": "That exact dish isn't available for you, so these are the closest.",
+        "closest": "I couldn't find {dish} near you, so these are the closest.",
+        "that": "that exact dish",
+        "minding": "I picked them with your {allergy} allergy in mind.",
         "took_out": "I took out {dishes}, because you avoid {avoid}.",
         "bill": "Here is your bill: ₹{total}. Shall I place the order?",
         "second_yes": "₹{total} is a big order, so please say yes once more.",
@@ -93,7 +95,9 @@ _PLAIN = {
         "I will find it. Your cart is safe.",
     },
     HINGLISH: {
-        "closest": "Exactly wahi dish aapke liye available nahi hai, yeh sabse milti-julti hain.",
+        "closest": "Aapke paas {dish} nahi mila, yeh sabse milti-julti dishes hain.",
+        "that": "exactly wahi dish",
+        "minding": "Inhe aapki {allergy} allergy ka dhyan rakhkar chuna hai.",
         "took_out": "Maine {dishes} hata diya, kyunki aap {avoid} nahi lete.",
         "bill": "Yeh raha aapka bill: ₹{total}. Order kar doon?",
         "second_yes": "₹{total} ka bada order hai, isliye ek baar aur haan bol dijiye.",
@@ -105,7 +109,9 @@ _PLAIN = {
         "Aapka cart safe hai.",
     },
     HINDI: {
-        "closest": "ठीक वही डिश आपके लिए उपलब्ध नहीं है, ये सबसे मिलती-जुलती हैं।",
+        "closest": "आपके पास {dish} नहीं मिला, ये सबसे मिलती-जुलती डिश हैं।",
+        "that": "ठीक वही खाना",
+        "minding": "इन्हें आपकी {allergy} एलर्जी का ध्यान रखकर चुना है।",
         "took_out": "मैंने {dishes} हटा दिया, क्योंकि आप {avoid} नहीं लेते।",
         "bill": "यह रहा आपका बिल: ₹{total}। ऑर्डर कर दूँ?",
         "second_yes": "₹{total} का बड़ा ऑर्डर है, इसलिए एक बार और हाँ कहिए।",
@@ -123,8 +129,8 @@ def simple_only(language: str) -> str:
     return _PLAIN[language]["simple"]
 
 
-def plain(state: State) -> str:
-    """The same facts a model would put into nicer words."""
+def plain(state: State, avoid: list[str]) -> str:
+    """The same facts a model would put into nicer words. `avoid` holds every allergy we know of."""
     say, parts = _PLAIN[state["reply_in"]], []
     for done in state["outcome"]:
         if done["did"] == "took_out":
@@ -132,7 +138,9 @@ def plain(state: State) -> str:
                 say["took_out"].format(dishes=", ".join(done["dishes"]), avoid=", ".join(state["avoid"]))
             )
         elif done.get("honest_note"):
-            parts.append(say["closest"])
+            parts.append(say["closest"].format(dish=done.get("asked_for") or say["that"]))
+            if avoid:
+                parts.append(say["minding"].format(allergy=", ".join(avoid).replace("_", " ")))
     if state["bill"]:
         preview = state["bill"]["preview"]
         total = preview["cart"]["total"]

@@ -314,6 +314,14 @@ def test_an_unsafe_cuisine_gets_a_reason_too(model, user):
     assert spoken(events).startswith("Chinese food isn't safe for your veg diet or soy allergy")
 
 
+def test_a_cuisine_the_city_lacks_is_explained_even_when_the_model_is_busy(model, user):
+    sign_up(user, diet="veg", allergens=["soy"], city="Hyderabad")  # no Chinese restaurants there
+    model.steps = [("show_dishes", {"cuisine": "Chinese"}), llm.LLMError("busy")]
+    events = say(user, "chinese food")
+    assert "I couldn't find Chinese food near you" in spoken(events) and "soy allergy" in spoken(events)
+    assert all("soy" not in d["allergens"] for d in last(events, "options")["dishes"])
+
+
 # --- choosing and changing ---
 
 
