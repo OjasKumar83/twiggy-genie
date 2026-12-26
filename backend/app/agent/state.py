@@ -5,7 +5,7 @@ only while one message is being answered.
 """
 
 from collections import Counter
-from typing import TypedDict
+from typing import Literal, TypedDict
 
 from sqlalchemy import select
 
@@ -29,8 +29,9 @@ class Saved(TypedDict, total=False):
     shown: list[str]  # dish ids already offered, so "show more" brings new ones
     search: dict  # the search behind those cards
     quantity: int  # how many the user wanted of the dish they are choosing
-    bill: dict | None  # {"id", "preview"}: counts only for the very next message
+    bill: dict | None  # {"id", "preview", "for_group"}: counts only for the very next message
     offer: dict | None  # dishes waiting for a yes: to a new cart, or to a higher limit ("new_limit")
+    group: Literal["", "wanted", "open"]  # wanted: asked for, but there is no restaurant yet
     chosen_by_genie: dict[str, int]  # cart lines the user never named, so they may be swapped out
     before: list[dict] | None  # the cart before the last change, for "undo"
     reply_in: str  # the language the user writes in
@@ -46,6 +47,8 @@ class State(Saved, total=False):
     exchange: list[dict]  # the model's tool calls and results within this turn
     rounds: int
     cart_changed: bool
+    group_shown: dict | None  # the group order that was just opened or checked
+    bill_for_group: bool  # the next bill is for the group order, not for the cart
     new_cards: bool
     outcome: list[dict]  # what really happened, for the wording step
     reply: str
@@ -59,8 +62,8 @@ SAVED_KEYS = tuple(Saved.__annotations__)
 def fresh() -> Saved:
     return Saved(
         messages=[], summary="", summarised=0, limit=None, avoid=[], notes=[], options=[], shown=[],
-        search={}, quantity=1, bill=None, offer=None, chosen_by_genie={}, before=None, reply_in="English",
-        suggestions=[],
+        search={}, quantity=1, bill=None, offer=None, group="", chosen_by_genie={}, before=None,
+        reply_in="English", suggestions=[],
     )  # fmt: skip
 
 

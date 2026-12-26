@@ -91,6 +91,38 @@ class SavedDishOut(DishOut):
     is_open: bool
 
 
+class GroupLine(CartLine):
+    line_id: int
+
+
+class GroupPerson(BaseModel):
+    name: str
+    is_you: bool
+    is_host: bool
+    items: list[GroupLine]
+    subtotal: int
+    share: int  # what this person owes the host, after the offer
+
+
+class GroupOut(BaseModel):
+    group_id: str
+    link: str
+    state: Literal["open", "ordered", "closed"]
+    restaurant_id: str
+    restaurant_name: str
+    host_name: str
+    is_host: bool
+    closes_at: datetime
+    people: list[GroupPerson]
+    subtotal: int
+    discount: int
+    total: int
+    offer: CartOfferOut | None
+    order_id: str | None  # only the host sees it: the order shows a home address
+    order_status: OrderStatus | None
+    eta_minutes: int | None
+
+
 class PreviewResult(BaseModel):
     confirmation_id: str
     expires_at: datetime

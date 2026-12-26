@@ -99,6 +99,43 @@ class CartItem(Base):
     dish: Mapped[Dish] = relationship()
 
 
+class GroupOrder(Base):
+    """One order that several people fill through a link. Only the host can place it."""
+
+    __tablename__ = "group_orders"
+    id: Mapped[str] = mapped_column(
+        String(24), primary_key=True
+    )  # random: knowing the link is the invitation
+    host_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    restaurant_id: Mapped[str] = mapped_column(ForeignKey("restaurants.id"))
+    offer_applied: Mapped[bool] = mapped_column(default=False)
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+    closed_at: Mapped[datetime | None]
+    order_id: Mapped[str | None] = mapped_column(ForeignKey("orders.id"))
+    host: Mapped[User] = relationship()
+    restaurant: Mapped[Restaurant] = relationship()
+    order: Mapped["Order | None"] = relationship()
+    items: Mapped[list["GroupItem"]] = relationship(cascade="all, delete-orphan", order_by="GroupItem.id")
+
+
+class GroupItem(Base):
+    __tablename__ = "group_items"
+    __table_args__ = (
+        UniqueConstraint("group_id", "user_id", "dish_id"),
+        CheckConstraint("quantity between 1 and 50"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    group_id: Mapped[str] = mapped_column(ForeignKey("group_orders.id"))
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    dish_id: Mapped[str] = mapped_column(ForeignKey("dishes.id"))
+    quantity: Mapped[int]
+    user: Mapped[User] = relationship()
+    dish: Mapped[Dish] = relationship()
+
+
+Basket = Cart | GroupOrder  # what a bill can be made for
+
+
 class SavedDish(Base):
     __tablename__ = "saved_dishes"
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), primary_key=True)
@@ -112,6 +149,9 @@ class Confirmation(Base):
     __tablename__ = "confirmations"
     id: Mapped[str] = mapped_column(String(48), primary_key=True)
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    group_id: Mapped[str | None] = mapped_column(
+        ForeignKey("group_orders.id")
+    )  # empty for the user's own cart
     fingerprint: Mapped[str] = mapped_column(String(64))
     total: Mapped[int]
     is_second_ask: Mapped[bool] = mapped_column(default=False)

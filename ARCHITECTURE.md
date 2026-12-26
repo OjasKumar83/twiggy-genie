@@ -21,7 +21,7 @@ Genie has to go through MCP like any outside client. No route skips a check.
 
 | Folder | Holds |
 | --- | --- |
-| `backend/app/domain` | Diet and allergy rules, search, cart, offers, confirmation, order status |
+| `backend/app/domain` | Diet and allergy rules, search, cart, group orders, offers, confirmation, order status |
 | `backend/app/mcp` | The MCP tools and token check |
 | `backend/app/api` | REST routes, chat streaming and live tracking |
 | `backend/app/agent` | Genie: the graph, its state, the actions, the "yes" gate, the model client |
@@ -56,6 +56,9 @@ sequenceDiagram
 - **A second yes** is needed above ₹2,000. The first `place_order` returns a new id
   and places nothing.
 - **"Yes" counts only straight after a bill.** "Yes, but make it three" is a change, so it goes to the model.
+
+- **A group order takes the same path.** A bill can be made for the user's cart or for a group they host. The
+  fingerprint also covers who chose what, and each dish is checked against the profile of the person who added it.
 
 ## Genie is a graph
 

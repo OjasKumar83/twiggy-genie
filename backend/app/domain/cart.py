@@ -1,8 +1,10 @@
+from collections import Counter
+
 from sqlalchemy import update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.db.models import Cart, CartItem, Dish, User
+from app.db.models import Basket, Cart, CartItem, Dish, User
 from app.domain import guardrails, offers
 from app.domain.errors import DomainError
 from app.domain.schemas import CartLine, CartOfferOut, CartOut
@@ -28,19 +30,24 @@ def load_cart(db: Session, user: User) -> Cart:
     return db.get_one(Cart, user.id, populate_existing=True)
 
 
-def to_out(cart: Cart) -> CartOut:
-    lines = [
-        CartLine(
-            dish_id=i.dish.id,
-            name=i.dish.name,
-            unit_price=i.dish.price,
-            quantity=i.quantity,
-            line_total=i.dish.price * i.quantity,
-            spice_level=i.dish.spice_level,
-            allergens=i.dish.allergens,
-        )
-        for i in cart.items
-    ]
+def line_out(dish: Dish, quantity: int) -> CartLine:
+    return CartLine(
+        dish_id=dish.id,
+        name=dish.name,
+        unit_price=dish.price,
+        quantity=quantity,
+        line_total=dish.price * quantity,
+        spice_level=dish.spice_level,
+        allergens=dish.allergens,
+    )
+
+
+def to_out(cart: Basket) -> CartOut:
+    counts: Counter[str] = Counter()  # in a group, several people may want the same dish
+    for i in cart.items:
+        counts[i.dish_id] += i.quantity
+    dishes = {i.dish_id: i.dish for i in cart.items}
+    lines = [line_out(dishes[dish_id], quantity) for dish_id, quantity in counts.items()]
     subtotal = sum(line.line_total for line in lines)
     discount = offers.discount(cart, subtotal)
     return CartOut(
@@ -53,13 +60,13 @@ def to_out(cart: Cart) -> CartOut:
     )
 
 
-def _check_quantity(quantity: int, minimum: int) -> None:
+def check_quantity(quantity: int, minimum: int) -> None:
     if not minimum <= quantity <= MAX_QUANTITY:
         raise DomainError("INVALID_QUANTITY", f"Quantity must be between {minimum} and {MAX_QUANTITY}.")
 
 
 def add_item(db: Session, user: User, dish_id: str, quantity: int = 1, replace_cart: bool = False) -> CartOut:
-    _check_quantity(quantity, 1)
+    check_quantity(quantity, 1)
     dish = db.get(Dish, dish_id.strip().upper())
     if dish is None:
         raise DomainError("DISH_NOT_FOUND", f"No dish has the id {dish_id!r}.")
@@ -81,7 +88,7 @@ def add_item(db: Session, user: User, dish_id: str, quantity: int = 1, replace_c
     cart.restaurant = dish.restaurant
     item = next((i for i in cart.items if i.dish_id == dish.id), None)
     if item:
-        _check_quantity(item.quantity + quantity, 1)
+        check_quantity(item.quantity + quantity, 1)
         item.quantity += quantity
     else:
         cart.items.append(CartItem(dish=dish, quantity=quantity))
@@ -91,7 +98,7 @@ def add_item(db: Session, user: User, dish_id: str, quantity: int = 1, replace_c
 
 def set_quantity(db: Session, user: User, dish_id: str, quantity: int) -> CartOut:
     """Set an exact quantity for a dish already in the cart; 0 removes it."""
-    _check_quantity(quantity, 0)
+    check_quantity(quantity, 0)
     cart = load_cart(db, user)
     item = next((i for i in cart.items if i.dish_id == dish_id.strip().upper()), None)
     if item is None:

@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.db.models import Cart, Restaurant, User
+from app.db.models import Basket, Restaurant, User
 from app.domain.errors import DomainError
 from app.domain.schemas import CartOfferOut, OfferOut
 
@@ -40,14 +40,14 @@ def for_restaurant(restaurant_id: str) -> Offer:
     return OFFERS[(int(restaurant_id.removeprefix("R")) // 6 + 1) % len(OFFERS)]
 
 
-def discount(cart: Cart, subtotal: int) -> int:
+def discount(cart: Basket, subtotal: int) -> int:
     """What the applied offer takes off now. An offer below its minimum waits, worth nothing."""
     if not cart.offer_applied or cart.restaurant_id is None:
         return 0
     return for_restaurant(cart.restaurant_id).saving(subtotal)
 
 
-def describe(cart: Cart, subtotal: int) -> CartOfferOut | None:
+def describe(cart: Basket, subtotal: int) -> CartOfferOut | None:
     if not cart.items or cart.restaurant_id is None:
         return None
     offer = for_restaurant(cart.restaurant_id)
@@ -61,7 +61,7 @@ def describe(cart: Cart, subtotal: int) -> CartOfferOut | None:
     )
 
 
-def set_applied(cart: Cart, subtotal: int, applied: bool) -> None:
+def set_applied(cart: Basket, subtotal: int, applied: bool) -> None:
     if applied:
         if not cart.items or cart.restaurant_id is None:
             raise DomainError("CART_EMPTY", "The cart is empty. Add a dish first.")

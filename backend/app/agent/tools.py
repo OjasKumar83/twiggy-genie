@@ -65,10 +65,15 @@ def _summary(tool: str, result: dict) -> str:
             return f"{len(result['dishes'])} dishes you can eat"
         case "add_to_cart" | "update_cart_item" | "view_cart":
             return f"Cart total ₹{result['total']}"
-        case "preview_order":
+        case "preview_order" | "preview_group_order":
             return f"Total ₹{result['cart']['total']}, about {result['eta_minutes']} minutes"
         case "place_order":
             return "Order placed" if result["result"] == "order_placed" else "This one needs a second yes"
+        case "open_group_order":
+            people = sum(bool(p["items"]) for p in result["people"])
+            if not people:
+                return "Link ready to share"
+            return f"{people} {'person has' if people == 1 else 'people have'} added dishes"
         case "track_order" | "cancel_order":
             return result["status"].replace("_", " ").capitalize()
     return "Done"

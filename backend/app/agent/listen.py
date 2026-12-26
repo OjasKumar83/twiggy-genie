@@ -68,6 +68,17 @@ def is_vague(text: str) -> bool:
     return bool(words) and all(w in _VAGUE for w in words)
 
 
+_GROUP = re.compile(
+    r"\b(?:group|link|invite|join|share)\b|\b(?:each|everyone|friends?|they)\b.*\b(?:own|pick|choose|add)\b"
+    r"|\b(?:sab|dost|doston?|log)\b.*\b(?:khud|apna|apni)\b|ग्रुप|लिंक|अपना-अपना"
+)
+
+
+def is_about_a_group(text: str) -> bool:
+    """Friends choosing for themselves. "4 biryanis for me and my friends" is an ordinary order."""
+    return bool(_GROUP.search(text.lower()))
+
+
 def allergens_to_avoid(text: str) -> list[str]:
     low = text.lower()
     return query.parse(text).avoid + guardrails.normalise_allergens(_ALLERGIC.findall(low))

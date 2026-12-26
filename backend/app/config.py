@@ -77,6 +77,7 @@ class Settings(BaseSettings):
     api_prefix: str = "/api"
     mcp_path: str = "/mcp"
     mcp_internal_url: str = ""  # where Genie reaches our MCP server; empty means public_base_url + mcp_path
+    website_url: str = ""  # used in links we give to people; empty means the first of CORS_ORIGINS
     docs_enabled: bool = True
 
     # --- who may call us from a browser ---
@@ -174,6 +175,10 @@ class Settings(BaseSettings):
     @property
     def cookie_secure(self) -> bool:
         return self.public_base_url.startswith("https://")
+
+    @property
+    def website(self) -> str:
+        return (self.website_url or next(iter(self.allowed_origins), self.public_base_url)).rstrip("/")
 
     @property
     def mcp_url(self) -> str:

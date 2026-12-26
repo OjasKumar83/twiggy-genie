@@ -40,10 +40,20 @@ Why Twiggy Genie works the way it does. Newest decisions go at the bottom of eac
 - **The ₹2,000 rule uses the price before the offer**, so a discount cannot hide a big order. Applying or
   removing an offer voids the confirmation id, like any other change of price.
 
+- **A group order is one order with one host.** Friends add dishes through a link, and each dish is checked against
+  the diet and allergies of the person who added it. Only the host can see the bill, confirm and pay, with the same
+  confirmation id as any other order. A dish added after the bill voids it.
+- **The group page never shows why a dish stopped suiting somebody**, only whose it is. An allergy is private. The
+  host's address and order id stay with the host for the same reason.
+- **Splitting an offer:** we round the running total, not each share, so the shares add up to the exact bill.
+- **We do not split the payment itself.** The page shows what each person owes the host.
+
 ## MCP
 - **Stateless Streamable HTTP with JSON responses**, so any instance can serve any request.
 - **Separate token audiences** for the website and MCP: one cannot be used as the other.
 - **One extra tool, `update_cart_item`**, because "make it two" and swaps need an exact quantity.
+- **Two more tools for group orders.** Genie is a normal MCP client, so it needs them too. Their descriptions say when
+  not to use them, so a model ordering for four people itself still uses the cart. `place_order` did not change.
 
 ## Search
 - **Search understands descriptions, not only names.** In our first model comparison, both models searched for

@@ -4,14 +4,13 @@ import asyncio
 import json
 import time
 import uuid
-from collections.abc import Iterator
 
 import httpx2
 import pytest
 
 from app.agent import gate, listen, llm, state, taste
 from app.agent.graph import summarise
-from tests.conftest import BASE
+from tests.conftest import BASE, Script
 
 DOSA = "D0001"  # ₹343, Bengaluru
 
@@ -88,41 +87,6 @@ CARDS = [
 )  # fmt: skip
 def test_which_card_the_user_means(text, number):
     assert listen.which_option(text, CARDS) == number
-
-
-class Script:
-    """Stands in for the model. Each step is text, or a (tool, args) call, or an exception."""
-
-    def __init__(self):
-        self.steps: list = []
-        self.requests: list[tuple[list[dict], list[dict]]] = []
-
-    async def stream(self, messages, tools, *, temperature=0, must_call=False):
-        self.requests.append((json.loads(json.dumps(messages)), tools))
-        step = self.steps.pop(0) if self.steps else "Done."
-        if isinstance(step, Exception):
-            raise step
-        if isinstance(step, str):
-            yield step
-            yield llm.Reply(text=step)
-            return
-        name, args = step
-        function = {"name": name, "arguments": args if isinstance(args, str) else json.dumps(args)}
-        call = {"id": f"c{len(self.requests)}", "type": "function", "function": function}
-        yield llm.Reply(tool_calls=[call])
-
-
-@pytest.fixture
-def model(monkeypatch) -> Script:
-    script = Script()
-    monkeypatch.setattr(llm, "stream", script.stream)
-    return script
-
-
-@pytest.fixture
-def user() -> Iterator[httpx2.Client]:
-    with httpx2.Client(base_url=BASE, timeout=30) as client:
-        yield client
 
 
 def sign_up(client: httpx2.Client, **profile) -> None:

@@ -133,6 +133,17 @@ class CancelOrder(Action):
     """Cancel the latest order. Use this only when the user clearly asks to cancel a placed order."""
 
 
+class GroupOrder(Action):
+    """Start a group order, where friends choose for themselves through a link, or see how it is going.
+    "4 biryanis for me and my friends" is order_dishes with quantity 4."""
+
+    restaurant: str | None = Field(None, description="Only if the user named a restaurant")
+
+
+class GroupBill(Action):
+    """Show the bill for the user's open group order, ready for a yes."""
+
+
 class Talk(Action):
     """Say something without doing anything: one short question, or an answer already in CONTEXT."""
 
@@ -143,7 +154,7 @@ ACTIONS: dict[str, type[Action]] = {
     "order_dishes": OrderDishes, "show_dishes": ShowDishes, "show_more": ShowMore, "pick_option": PickOption,
     "change_cart": ChangeCart, "swap_dish": SwapDish, "show_bill": ShowBill, "empty_cart": EmptyCart,
     "undo": Undo, "read_menu": ReadMenu, "track_order": TrackOrder, "cancel_order": CancelOrder,
-    "talk": Talk,
+    "group_order": GroupOrder, "group_bill": GroupBill, "talk": Talk,
 }  # fmt: skip
 
 
@@ -620,22 +631,48 @@ class Hands:
             why = f"The user avoids {', '.join(self.s['avoid'])}."
             self._tell("took_out", dishes=[i["name"] for i in unsafe], why=why)
 
+    # --- group orders ---
+
+    async def group_order(self, a: GroupOrder) -> None:
+        restaurant_id = await self._restaurant_id(a.restaurant) if a.restaurant else None
+        if a.restaurant and restaurant_id is None:
+            self._tell("problem", why=f"No restaurant called {a.restaurant!r} was found.")
+            return
+        try:
+            group = await self.box.call(
+                self.emit, "Opening your group order", "open_group_order", restaurant_id=restaurant_id
+            )
+        except ToolError as error:
+            if error.code != "GROUP_NEEDS_RESTAURANT":
+                raise
+            self.s["group"] = "wanted"
+            self._tell(
+                "problem",
+                why="A group order needs a restaurant first. Ask what they feel like eating: they choose "
+                "their own dish, and then it becomes a group order at that restaurant.",
+            )
+            return
+        self.s["group"], self.s["group_shown"] = "open", group
+        self.s["cart"] = await self.box.quiet("view_cart")  # its dishes may have moved into the group
+        self.emit(("cart", self.s["cart"]))
+
+    async def group_bill(self, a: GroupBill) -> None:
+        self.s["bill_for_group"] = True
+
     # --- questions and orders ---
+
+    async def _restaurant_id(self, name: str) -> str | None:
+        found = await self.box.call(
+            self.emit, f"Finding {name}", "search_restaurants", query=name, include_closed=True, limit=1
+        )
+        return found["restaurants"][0]["restaurant_id"] if found["match"] == "exact" else None
 
     async def read_menu(self, a: ReadMenu) -> str:
         restaurant_id = self.s["cart"]["restaurant_id"]
         if a.restaurant:
-            found = await self.box.call(
-                self.emit,
-                f"Finding {a.restaurant}",
-                "search_restaurants",
-                query=a.restaurant,
-                include_closed=True,
-                limit=1,
-            )
-            if found["match"] != "exact":
+            restaurant_id = await self._restaurant_id(a.restaurant)
+            if restaurant_id is None:
                 return f"No restaurant called {a.restaurant!r} was found."
-            restaurant_id = found["restaurants"][0]["restaurant_id"]
         if not restaurant_id:
             return "The cart is empty, so there is no current restaurant. Ask which one the user means."
         menu = await self.box.call(self.emit, "Reading the menu", "get_menu", restaurant_id=restaurant_id)

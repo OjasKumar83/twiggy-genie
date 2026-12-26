@@ -11,6 +11,10 @@ _ACTIONS = {
     "cancel my order": ("cancel_order", {}),
     "show my bill": ("show_bill", {}),
     "keep my cart": ("show_bill", {}),
+    "start a group order": ("group_order", {}),
+    "add it to the group order": ("group_order", {}),
+    "how is the group order going": ("group_order", {}),
+    "show the group bill": ("group_bill", {}),
 }
 # These are about the one dish on the bill.
 _ABOUT_THE_DISH = {
@@ -26,6 +30,8 @@ _HINDI = {
     "Undo that": "पहले जैसा कर दो", "Show me more": "और दिखाओ", "The cheapest one": "सबसे सस्ता वाला",
     "The mildest one": "सबसे कम तीखा वाला", "Track my order": "मेरा ऑर्डर कहाँ है",
     "Cancel my order": "ऑर्डर कैंसल कर दो", "My usual": "मेरा हमेशा वाला", "Something spicy": "कुछ तीखा",
+    "Start a group order": "ग्रुप ऑर्डर शुरू करो", "Add it to the group order": "ग्रुप ऑर्डर में जोड़ दो",
+    "Show the group bill": "ग्रुप का बिल दिखाओ", "How is the group order going": "ग्रुप ऑर्डर कैसा चल रहा है",
     "Something light": "कुछ हल्का", "Something sweet": "कुछ मीठा", "Show my bill": "मेरा बिल दिखाओ",
 }  # fmt: skip
 _BY_TIME = {
@@ -46,7 +52,7 @@ def in_english(text: str) -> str:
 def shortcut(text: str, state: State) -> tuple[str, dict] | None:
     said = text.strip().rstrip(".!").lower()
     items = state["cart"]["items"]
-    if state["bill"] and len(items) == 1 and said in _ABOUT_THE_DISH:
+    if state["bill"] and not state["bill"].get("for_group") and len(items) == 1 and said in _ABOUT_THE_DISH:
         return _ABOUT_THE_DISH[said](items[0]["dish_id"])
     return _ACTIONS.get(said)
 
@@ -65,8 +71,15 @@ def suggest(state: State, usual: list[dict]) -> list[str]:
             "Yes, raise it" if "new_limit" in state["offer"] else "Yes, start a new cart",
             "Keep my cart",
         ]
+    elif state["group_shown"]:
+        chosen = any(person["items"] for person in state["group_shown"]["people"])
+        chips = ["Show the group bill", "How is the group order going"][0 if chosen else 1 :]
+    elif state["bill"] and state["bill"].get("for_group"):
+        chips = ["Yes, order", "How is the group order going"]
     elif state["bill"]:
         chips = ["Yes, order"]
+        if state["group"]:
+            chips.append("Start a group order" if state["group"] == "wanted" else "Add it to the group order")
         if len(cart) == 1 and cart[0]["quantity"] == 1:
             chips.append("Make it two")
         if any((i["spice_level"] or 0) >= 3 for i in cart):

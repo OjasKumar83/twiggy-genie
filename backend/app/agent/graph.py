@@ -31,6 +31,7 @@ MAX_ROUNDS = 3
 Event = tuple[str, dict]
 TOOLS = definitions()
 JUST_TALK = [t for t in TOOLS if t["function"]["name"] == "talk"]
+NO_GROUP = [t for t in TOOLS if not t["function"]["name"].startswith("group_")]
 
 
 @dataclass
@@ -109,15 +110,23 @@ def must_ask(state: State) -> bool:
     return nothing_yet and not just_asked and listen.is_vague(state["text"])
 
 
+def tools_for(state: State) -> list[dict]:
+    if state["rounds"] >= MAX_ROUNDS or must_ask(state):
+        return JUST_TALK
+    # In a live test the model chose group_order for "get me a biryani". It cannot choose what it cannot see.
+    return TOOLS if state["group"] or listen.is_about_a_group(state["text"]) else NO_GROUP
+
+
 async def decide(state: State, runtime: Run) -> dict:
     """The model picks an action. Talking is one of them, so code can check its words before showing them."""
     ctx, emit = runtime.context, runtime.stream_writer
-    tools = JUST_TALK if state["rounds"] >= MAX_ROUNDS or must_ask(state) else TOOLS
     # A bill or an offer counts only for the very next message.
     expired = {"bill": None, "offer": None, "rounds": state["rounds"] + 1}
     said, calls = "", []
     try:
-        async for part in llm.stream(prompt.to_decide(state, ctx.user, ctx.usual), tools, must_call=True):
+        async for part in llm.stream(
+            prompt.to_decide(state, ctx.user, ctx.usual), tools_for(state), must_call=True
+        ):
             if isinstance(part, str):
                 said += part
             else:
@@ -162,7 +171,7 @@ async def act(state: State, runtime: Run) -> dict:
         read = await hands.do(name, action)
         if read is not None:
             results.append((call, read))
-    if results and not s["outcome"]:
+    if results and not (s["outcome"] or s["group_shown"]):
         answered = [c for c, _ in results]
         s["exchange"] = [
             *s["exchange"],
@@ -170,16 +179,17 @@ async def act(state: State, runtime: Run) -> dict:
             *({"role": "tool", "tool_call_id": c["id"], "content": text} for c, text in results),
         ]
     s["calls"] = []
-    if not (s["outcome"] or s["reply"] or s["cart_changed"]) and s["rounds"] > MAX_ROUNDS:
+    done = s["outcome"] or s["reply"] or s["cart_changed"] or s["group_shown"] or s["bill_for_group"]
+    if not done and s["rounds"] > MAX_ROUNDS:
         s["reply"] = "Could you say that another way?"
         runtime.stream_writer(("text", {"delta": s["reply"]}))
     return s
 
 
 def after_act(state: State) -> str:
-    if state["cart_changed"] and state["cart"]["items"]:
+    if state["bill_for_group"] or (state["cart_changed"] and state["cart"]["items"]):
         return "bill"
-    if state["outcome"]:
+    if state["outcome"] or state["group_shown"]:
         return "speak"
     return "finish" if state["reply"] else "decide"
 
@@ -196,18 +206,17 @@ async def accept(state: State, runtime: Run) -> dict:
 
 async def bill(state: State, runtime: Run) -> dict:
     """Every change to the cart ends with a fresh bill, whatever the model said or forgot."""
-    s = State(**state)
+    s, box, emit = State(**state), runtime.context.box, runtime.stream_writer
     limit = s["limit"]
     try:
-        await Hands(s, runtime.context.box, runtime.stream_writer).drop_unsafe()
-        if not s["cart"]["items"]:
-            return s | {"bill": None}
-        shown = await runtime.context.box.call(
-            runtime.stream_writer,
-            "Preparing your bill",
-            "preview_order",
-            max_total=limit if s["limit_said_now"] else None,
-        )
+        if s["bill_for_group"]:
+            shown = await box.call(emit, "Preparing the group bill", "preview_group_order")
+        else:
+            await Hands(s, box, emit).drop_unsafe()
+            if not s["cart"]["items"]:
+                return s | {"bill": None}
+            stated = limit if s["limit_said_now"] else None
+            shown = await box.call(emit, "Preparing your bill", "preview_order", max_total=stated)
     except ToolError as error:
         s["outcome"].append({"did": "problem", "why": str(error)})
         return s | {"bill": None}
@@ -216,9 +225,12 @@ async def bill(state: State, runtime: Run) -> dict:
         over = f"The total of ₹{shown['cart']['total']} is over the ₹{limit} you mentioned earlier."
         preview["warnings"] = [*preview["warnings"], over]
     preview["second_ask"] = False
-    runtime.stream_writer(("preview", preview))
+    emit(("preview", preview))
+    if s["bill_for_group"]:
+        emit(("cart", s["cart"]))  # the website takes a bill for the cart, so show the real cart again
     # The confirmation id stays in the state. The model never sees it.
-    return s | {"bill": {"id": shown["confirmation_id"], "preview": preview}}
+    waiting = {"id": shown["confirmation_id"], "preview": preview, "for_group": s["bill_for_group"]}
+    return s | {"bill": waiting}
 
 
 async def order(state: State, runtime: Run) -> dict:
@@ -230,21 +242,25 @@ async def order(state: State, runtime: Run) -> dict:
     except ToolError as error:
         # Usually the cart changed on another screen. Show a new bill instead of a dead end.
         why = {"did": "not_ordered", "why": error.for_people}
-        return {"bill": None, "outcome": [why], "cart_changed": bool(state["cart"]["items"])}
+        for_group = waiting.get("for_group", False)
+        changed = bool(state["cart"]["items"]) and not for_group
+        return {"bill": None, "outcome": [why], "cart_changed": changed, "bill_for_group": for_group}
     if result["result"] == "second_confirmation_required":
         preview = waiting["preview"] | {"second_ask": True}
         emit(("preview", preview))
-        return {"bill": {"id": result["confirmation_id"], "preview": preview}}
+        return {"bill": waiting | {"id": result["confirmation_id"], "preview": preview}}
     cart = await box.quiet("view_cart")
     emit(("order", result["order"]))
     emit(("cart", cart))
     done = memory.fresh()
     cleared = {k: done[k] for k in ("options", "shown", "search", "quantity", "limit", "before", "offer")}
+    if waiting.get("for_group"):
+        cleared["group"] = done["group"]
     return cleared | {"order": result["order"], "bill": None, "cart": cart, "chosen_by_genie": {}}
 
 
 def after_order(state: State) -> str:
-    return "bill" if state["cart_changed"] else "speak"
+    return "bill" if state["cart_changed"] or state["bill_for_group"] else "speak"
 
 
 async def speak(state: State, runtime: Run) -> dict:
@@ -257,6 +273,10 @@ async def speak(state: State, runtime: Run) -> dict:
         return {"reply": said}
     if state["checked_order"]:
         said = _STATUS[state["reply_in"]][state["outcome"][-1]["status"]]
+        emit(("text", {"delta": said}))
+        return {"reply": said}
+    if state["group_shown"] and not state["outcome"]:
+        said = _group(state["group_shown"], state["reply_in"])  # a model could misspell the link
         emit(("text", {"delta": said}))
         return {"reply": said}
     if len(state["outcome"]) == 1 and state["outcome"][0].get("conflict"):
@@ -316,6 +336,26 @@ def _placed(order: dict, language: str) -> str:
     if language == listen.HINGLISH:
         return f"Ho gaya! {place} se {dishes} lagbhag {minutes} minute mein pahunch jayega."
     return f"All set! {dishes} from {place} will reach you in about {minutes} minutes."
+
+
+def _group(group: dict, language: str) -> str:
+    place, link, total = group["restaurant_name"], group["link"], group["total"]
+    people = sum(bool(p["items"]) for p in group["people"])
+    if language == listen.HINDI:
+        so_far = f"अब तक {people} लोगों ने ₹{total} का खाना चुना है। " if people else ""
+        return f"{place} का ग्रुप ऑर्डर खुला है। {so_far}यह लिंक दोस्तों को भेजिए, सब अपना खाना खुद चुनेंगे: {link}"
+    if language == listen.HINGLISH:
+        so_far = f"Ab tak {people} logon ne ₹{total} ka khana chuna hai. " if people else ""
+        return (
+            f"{place} ka group order khula hai. {so_far}Yeh link doston ko bhejiye, sab apna khana khud "
+            f"chunenge: {link}"
+        )
+    who = "1 person has" if people == 1 else f"{people} people have"
+    so_far = f"{who} added dishes so far, ₹{total} in all. " if people else ""
+    return (
+        f"Your group order at {place} is open. {so_far}Share this link so everyone can add their own dishes. "
+        f"Only you can place the order: {link}"
+    )
 
 
 def _left_out(dish: str, diet: str, avoid: list[str], language: str) -> str:
@@ -396,6 +436,7 @@ async def run_turn(user: User, text: str, tapped: str | None = None) -> AsyncIte
     state = State(
         **await to_thread.run_sync(memory.load, user.id), text=text, tapped=tapped, rounds=0, outcome=[],
         exchange=[], reply="", order=None, cart_changed=False, new_cards=False, checked_order=False,
+        group_shown=None, bill_for_group=False,
     )  # fmt: skip
     usual = await to_thread.run_sync(memory.usual_orders, user)
     async with open_toolbox(user) as box:

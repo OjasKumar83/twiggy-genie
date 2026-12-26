@@ -5,7 +5,7 @@ from fastapi import APIRouter, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api import auth, cart, catalog, chat, orders, saved
+from app.api import auth, cart, catalog, chat, groups, orders, saved
 from app.api import eval as eval_api
 from app.api.middleware import BodyLimit, McpDispatch, SecurityHeaders, UnexpectedErrors
 from app.config import get_settings
@@ -19,6 +19,12 @@ _STATUS = {
     "DISH_NOT_FOUND": 404,
     "RESTAURANT_NOT_FOUND": 404,
     "ORDER_NOT_FOUND": 404,
+    "GROUP_NOT_FOUND": 404,
+    "NOT_THE_HOST": 403,
+    "GROUP_CLOSED": 409,
+    "GROUP_ALREADY_OPEN": 409,
+    "GROUP_FULL": 409,
+    "GROUP_DISH_UNSAFE": 409,
     "EMAIL_TAKEN": 409,
     "TOO_MANY_TRIES": 429,
     "TOO_MANY_REQUESTS": 429,
@@ -72,7 +78,7 @@ def create_app() -> FastAPI:
         return JSONResponse(body, status_code=_STATUS.get(error.code, 400))
 
     routes = APIRouter(prefix=settings.api_prefix)
-    for module in (eval_api, auth, catalog, cart, orders, chat, saved):
+    for module in (eval_api, auth, catalog, cart, groups, orders, chat, saved):
         routes.include_router(module.router)
 
     @routes.get("/health")

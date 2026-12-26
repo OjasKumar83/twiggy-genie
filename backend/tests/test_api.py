@@ -1,6 +1,6 @@
 import json
 from collections import Counter
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from datetime import timedelta
@@ -15,52 +15,12 @@ from app.api import deps
 from app.config import get_settings
 from app.db.models import Order, Restaurant, User, utcnow
 from app.db.session import session_scope
-from tests.conftest import BASE, connect, make_token
+from tests.conftest import BASE, PASSWORD, account, connect, make_token, new_client
 
-PASSWORD = "correct-horse-battery"
 DOSA = "D0001"  # ₹343, veg, no allergens
 CHICKEN = "D0002"  # nonveg
 UPMA = "D0003"  # veg, contains tree_nut
 MCP_BODY = {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
-
-NewUser = Callable[..., httpx2.Client]
-
-
-@pytest.fixture
-def anyio_backend():
-    return "asyncio"
-
-
-def new_client() -> httpx2.Client:
-    return httpx2.Client(base_url=BASE, timeout=10)
-
-
-def account(**overrides) -> dict:
-    return {
-        "name": "Asha",
-        "email": f"{uuid4().hex}@example.com",
-        "password": PASSWORD,
-        "diet": "nonveg",
-        "allergens": [],
-        "city": "Bengaluru",
-    } | overrides
-
-
-@pytest.fixture
-def new_user() -> Iterator[NewUser]:
-    """Sign up a fresh user and return a client holding their session cookie."""
-    clients: list[httpx2.Client] = []
-
-    def make(**overrides) -> httpx2.Client:
-        client = new_client()
-        clients.append(client)
-        response = client.post("/api/auth/signup", json=account(**overrides))
-        assert response.status_code == 201, response.text
-        return client
-
-    yield make
-    for client in clients:
-        client.close()
 
 
 def assert_error(response: httpx2.Response, status: int, code: str) -> None:

@@ -20,6 +20,7 @@ how it should taste. Do not ask which.
 - "Make it two" is change_cart. "Something milder", "swap the ..." or "too spicy" about the cart is \
 swap_dish.
 - "Where is it?" after an order is track_order.
+- Friends adding their own dishes through a link: group_order. The bill for that order: group_bill.
 - Pass every condition the user gives: price, spice, time, restaurant, how many. "For two" is quantity 2. \
 Also pass what you remember about the person who will eat it, such as max_spice 2 for someone who avoids \
 spice. A dish for someone else does not get that limit.

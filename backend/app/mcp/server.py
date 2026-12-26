@@ -19,9 +19,17 @@ from starlette.applications import Starlette
 from app.config import get_settings
 from app.db.models import User
 from app.db.session import session_scope
-from app.domain import accounts, cart, catalog, ordering
+from app.domain import accounts, cart, catalog, groups, ordering
 from app.domain.errors import DomainError
-from app.domain.schemas import CartOut, MenuResult, OrderOut, PlaceOrderResult, PreviewResult, SearchResult
+from app.domain.schemas import (
+    CartOut,
+    GroupOut,
+    MenuResult,
+    OrderOut,
+    PlaceOrderResult,
+    PreviewResult,
+    SearchResult,
+)
 
 INSTRUCTIONS = """Order food from Twiggy for the signed-in user.
 Diet, allergies, city and delivery address come from the user's profile and are enforced by the server.
@@ -208,6 +216,25 @@ def build_mcp() -> MCPServer:
         """Cancel an order. Possible only until the restaurant starts preparing it."""
         with _request() as (db, user):
             return ordering.cancel(db, user, order_id)
+
+    # Named and described so that a model ordering for several people itself does not pick them by mistake.
+    @mcp.tool(annotations=WRITE)
+    def open_group_order(
+        restaurant_id: Annotated[
+            str | None, Field(description="Leave out to use the open group, or the cart's restaurant"), Blank
+        ] = None,
+    ) -> GroupOut:
+        """Get a link through which friends add their own dishes. Only if the user asks for such a link, or
+        how their group order is going. Dishes in a cart from the same restaurant move into it. To order for
+        several people yourself, use add_to_cart."""
+        with _request() as (db, user):
+            return groups.to_out(groups.start(db, user, restaurant_id), user)
+
+    @mcp.tool(annotations=WRITE)
+    def preview_group_order() -> PreviewResult:
+        """Get a confirmation_id for the user's open group order. For the normal cart, use preview_order."""
+        with _request() as (db, user):
+            return ordering.preview(db, user, group_id=groups.hosted_id(db, user))
 
     return mcp
 

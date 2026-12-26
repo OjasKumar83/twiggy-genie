@@ -16,11 +16,6 @@ TOOLS = {
 }  # fmt: skip
 
 
-@pytest.fixture
-def anyio_backend():
-    return "asyncio"
-
-
 async def test_contract_tools_have_schemas():
     async with connect(make_token()) as c:
         tools = {t.name: t for t in (await c.session.list_tools()).tools}

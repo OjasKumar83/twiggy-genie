@@ -2,6 +2,7 @@
 
 The confirmation id lives here, in code, because a prompt can be talked out of a rule and a database
 row cannot. An id authorises one exact cart, price and address, for one user, once, until it expires.
+A group order goes through the same steps, so it gets the same protection.
 """
 
 import hashlib
@@ -13,32 +14,39 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session, selectinload
 
 from app.config import get_settings
-from app.db.models import Cart, Confirmation, Order, User, utcnow
+from app.db.models import Basket, Confirmation, GroupOrder, Order, User, utcnow
 from app.domain import cart as carts
-from app.domain import guardrails
+from app.domain import groups, guardrails
 from app.domain.delivery import assert_deliverable, travel_minutes
 from app.domain.errors import DomainError
 from app.domain.lifecycle import CANCEL_WINDOW, CANCELLABLE, status_at
 from app.domain.schemas import CartOut, OrderOut, PlaceOrderResult, PreviewResult
 
 
-def _fingerprint(user: User, cart: Cart, out: CartOut) -> str:
+def _load(db: Session, user: User, group_id: str | None) -> Basket:
+    return groups.load_for_host(db, user, group_id) if group_id else carts.load_cart(db, user)
+
+
+def _fingerprint(user: User, cart: Basket, out: CartOut) -> str:
     payload = [
         user.id,
         cart.restaurant_id,
-        sorted((i.dish_id, i.quantity, i.dish.price) for i in cart.items),
+        sorted((i.user_id, i.dish_id, i.quantity, i.dish.price) for i in cart.items),
         out.total,
         [user.address, user.lat, user.lng],
     ]
     return hashlib.sha256(json.dumps(payload).encode()).hexdigest()
 
 
-def _validate(user: User, cart: Cart) -> None:
+def _validate(user: User, cart: Basket) -> None:
     """Re-check every rule: the profile, menu or opening status may have changed since the add."""
     if not cart.items or cart.restaurant is None:
         raise DomainError("CART_EMPTY", "The cart is empty. Add a dish first.")
     guardrails.assert_open(cart.restaurant)
     assert_deliverable(user, cart.restaurant)
+    if isinstance(cart, GroupOrder):
+        groups.assert_all_safe(cart)
+        return
     for item in cart.items:
         guardrails.assert_safe(user, item.dish)
 
@@ -60,10 +68,11 @@ def _warnings(user: User, cart: CartOut) -> list[str]:
     return warnings
 
 
-def _issue(db: Session, user: User, cart: Cart, out: CartOut, *, second: bool) -> Confirmation:
+def _issue(db: Session, user: User, cart: Basket, out: CartOut, *, second: bool) -> Confirmation:
     confirmation = Confirmation(
         id=f"cnf_{secrets.token_urlsafe(24)}",
         user_id=user.id,
+        group_id=cart.id if isinstance(cart, GroupOrder) else None,
         fingerprint=_fingerprint(user, cart, out),
         total=out.total,
         is_second_ask=second,
@@ -74,12 +83,14 @@ def _issue(db: Session, user: User, cart: Cart, out: CartOut, *, second: bool) -
     return confirmation
 
 
-def _eta(user: User, cart: Cart) -> int:
+def _eta(user: User, cart: Basket) -> int:
     return max(i.dish.prep_minutes for i in cart.items) + travel_minutes(user, cart.restaurant)
 
 
-def preview(db: Session, user: User, max_total: int | None = None) -> PreviewResult:
-    cart = carts.load_cart(db, user)
+def preview(
+    db: Session, user: User, max_total: int | None = None, group_id: str | None = None
+) -> PreviewResult:
+    cart = _load(db, user, group_id)
     _validate(user, cart)
     out = carts.to_out(cart)
     if max_total is not None and out.total > max_total:
@@ -111,7 +122,7 @@ def place(db: Session, user: User, confirmation_id: str) -> PlaceOrderResult:
     if confirmation.expires_at <= now:
         raise DomainError("CONFIRMATION_EXPIRED", "This confirmation id has expired. Preview again.")
 
-    cart = carts.load_cart(db, user)
+    cart = _load(db, user, confirmation.group_id)
     _validate(user, cart)
     out = carts.to_out(cart)
     if _fingerprint(user, cart, out) != confirmation.fingerprint:
@@ -149,7 +160,10 @@ def place(db: Session, user: User, confirmation_id: str) -> PlaceOrderResult:
         placed_at=now,
     )
     db.add(order)
-    carts.clear(cart)
+    if isinstance(cart, GroupOrder):
+        cart.order = order  # keeps who chose what, so everyone can still see their share
+    else:
+        carts.clear(cart)
     # Bills shown earlier must not order the same food again later.
     db.execute(
         update(Confirmation)

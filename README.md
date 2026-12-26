@@ -61,6 +61,7 @@ Signed-in users can also create and revoke a token on their profile page.
 | `preview_order` | Checks everything and returns a `confirmation_id`, valid for 10 minutes |
 | `place_order` | Needs that `confirmation_id`. Asks a second time above ₹2,000 |
 | `track_order`, `cancel_order` | Follow an order, or cancel it before the kitchen starts |
+| `open_group_order`, `preview_group_order` | Get a link for friends to add their own dishes, then the bill for all of it |
 
 ## What keeps an order safe
 

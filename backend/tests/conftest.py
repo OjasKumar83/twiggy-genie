@@ -1,12 +1,15 @@
 """Each test process runs the real server on its own port and database, and talks to it over HTTP."""
 
+import json
 import os
 import socket
 import tempfile
 import threading
 import time
+from collections.abc import Callable, Iterator
 from contextlib import asynccontextmanager
 from pathlib import Path
+from uuid import uuid4
 
 _tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
 with socket.socket() as s:
@@ -31,8 +34,11 @@ import uvicorn  # noqa: E402
 from mcp.client.session import ClientSession  # noqa: E402
 from mcp.client.streamable_http import streamable_http_client  # noqa: E402
 
+from app.agent import llm  # noqa: E402
 from app.db.models import Base  # noqa: E402
 from app.db.session import get_engine  # noqa: E402
+
+PASSWORD = "correct-horse-battery"
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -82,3 +88,78 @@ async def connect(token: str):
     ):
         await session.initialize()
         yield Client(session)
+
+
+@pytest.fixture
+def anyio_backend():
+    return "asyncio"
+
+
+NewUser = Callable[..., httpx2.Client]
+
+
+def new_client() -> httpx2.Client:
+    return httpx2.Client(base_url=BASE, timeout=10)
+
+
+def account(**overrides) -> dict:
+    return {
+        "name": "Asha",
+        "email": f"{uuid4().hex}@example.com",
+        "password": PASSWORD,
+        "diet": "nonveg",
+        "allergens": [],
+        "city": "Bengaluru",
+    } | overrides
+
+
+@pytest.fixture
+def new_user() -> Iterator[NewUser]:
+    """Sign up a fresh user and return a client holding their session cookie."""
+    clients: list[httpx2.Client] = []
+
+    def make(**overrides) -> httpx2.Client:
+        client = new_client()
+        clients.append(client)
+        response = client.post("/api/auth/signup", json=account(**overrides))
+        assert response.status_code == 201, response.text
+        return client
+
+    yield make
+    for client in clients:
+        client.close()
+
+
+class Script:
+    """Stands in for the model. Each step is text, or a (tool, args) call, or an exception."""
+
+    def __init__(self):
+        self.steps: list = []
+        self.requests: list[tuple[list[dict], list[dict]]] = []
+
+    async def stream(self, messages, tools, *, temperature=0, must_call=False):
+        self.requests.append((json.loads(json.dumps(messages)), tools))
+        step = self.steps.pop(0) if self.steps else "Done."
+        if isinstance(step, Exception):
+            raise step
+        if isinstance(step, str):
+            yield step
+            yield llm.Reply(text=step)
+            return
+        name, args = step
+        function = {"name": name, "arguments": args if isinstance(args, str) else json.dumps(args)}
+        call = {"id": f"c{len(self.requests)}", "type": "function", "function": function}
+        yield llm.Reply(tool_calls=[call])
+
+
+@pytest.fixture
+def model(monkeypatch) -> Script:
+    script = Script()
+    monkeypatch.setattr(llm, "stream", script.stream)
+    return script
+
+
+@pytest.fixture
+def user() -> Iterator[httpx2.Client]:
+    with httpx2.Client(base_url=BASE, timeout=30) as client:
+        yield client
