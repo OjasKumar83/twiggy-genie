@@ -1,0 +1,15 @@
+/** "Crab Masala (Coastal) (Combo)" -> "Crab Masala" */
+export const baseDishName = (name: string) => name.replace(/\s*\([^)]*\)/g, '').trim();
+
+/** "Crab Masala (Coastal) (Combo)" -> "Coastal, Combo"; a plain name is the "Classic" one. */
+export const variantLabel = (name: string) =>
+  Array.from(name.matchAll(/\(([^)]*)\)/g), (match) => match[1]).join(', ') || 'Classic';
+
+export const dishSlug = (name: string) =>
+  baseDishName(name)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+
+/** Photo for a dish. <DishImage> shows a drawn placeholder when the file is missing. */
+export const dishImage = (name: string) => `/food/${dishSlug(name)}.webp`;

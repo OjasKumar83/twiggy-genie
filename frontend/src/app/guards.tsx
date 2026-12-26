@@ -1,0 +1,28 @@
+import { Navigate, Outlet } from 'react-router';
+import { ErrorState, Loading } from '../components/States';
+import { useMe } from '../features/auth/useSession';
+
+export function RequireUser() {
+  const me = useMe();
+  if (me.isPending) return <Splash />;
+  if (me.isError) {
+    return (
+      <main>
+        <ErrorState error={me.error} onRetry={() => void me.refetch()} />
+      </main>
+    );
+  }
+  return me.data ? <Outlet /> : <Navigate to="/welcome" replace />;
+}
+
+export function SignedOutOnly() {
+  const me = useMe();
+  if (me.isPending) return <Splash />;
+  return me.data ? <Navigate to="/" replace /> : <Outlet />;
+}
+
+const Splash = () => (
+  <main style={{ display: 'grid', placeItems: 'center', minHeight: '100dvh' }}>
+    <Loading label="Opening Twiggy…" />
+  </main>
+);

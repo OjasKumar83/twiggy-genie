@@ -1,0 +1,29 @@
+import { LogOut } from 'lucide-react';
+import { Button } from '../../components/Button';
+import { Notice } from '../../components/States';
+import { friendlyError } from '../../lib/messages';
+import { useDocumentTitle } from '../../lib/useDocumentTitle';
+import { useSignOut, useUser } from '../auth/useSession';
+import { ConnectAi } from './ConnectAi';
+import styles from './Profile.module.css';
+import { ProfileForm } from './ProfileForm';
+
+export function ProfilePage() {
+  useDocumentTitle('Your profile');
+  const user = useUser();
+  const signOut = useSignOut();
+
+  return (
+    <div className={styles.page}>
+      <h1>Your profile</h1>
+      <ProfileForm user={user} />
+      <ConnectAi />
+      {signOut.isError && <Notice tone="error">{friendlyError(signOut.error)}</Notice>}
+      <div>
+        <Button variant="secondary" busy={signOut.isPending} onClick={() => signOut.mutate()} icon={<LogOut aria-hidden size={22} />}>
+          Sign out
+        </Button>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,146 @@
+.screen {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-height: 100dvh;
+}
+
+.art {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+  background: var(--hero-bg);
+  color: var(--hero-ink);
+}
+
+.scene {
+  height: 12rem;
+  margin-top: 2.5rem;
+  padding: 0 var(--space-5);
+}
+
+.greeting {
+  display: none;
+}
+
+/* Signing in on a phone: a slim picture, so the form and its button are on screen. */
+.screen[data-compact] .scene {
+  height: 5.5rem;
+  margin-top: 1.75rem;
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-4) var(--space-4) var(--space-5);
+}
+
+.top a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  text-decoration: none;
+}
+
+.main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  max-width: 32rem;
+  margin: 0 auto;
+  padding: var(--space-5) 0 var(--space-6);
+}
+
+.form {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.lead {
+  font-size: var(--text-lead);
+  color: var(--ink-soft);
+}
+
+.foot {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+
+.center {
+  text-align: center;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.progress {
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-alt);
+  overflow: hidden;
+}
+
+.progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 0.35s ease;
+}
+
+.quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+@media (min-width: 60rem) {
+  .screen {
+    grid-template-columns: 1.05fr 1fr;
+    grid-template-rows: none;
+  }
+
+  .art {
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+  }
+
+  .scene,
+  .screen[data-compact] .scene {
+    height: auto;
+    max-height: 62dvh;
+    flex: 1;
+    margin-top: 5rem;
+    padding: 0 var(--space-6);
+  }
+
+  .greeting {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-6) var(--space-7) var(--space-7);
+  }
+
+  .greeting strong {
+    font-family: var(--font-display);
+    font-size: var(--text-h1);
+    line-height: 1.05;
+  }
+
+  .greeting span {
+    color: var(--hero-ink-soft);
+    font-size: var(--text-lead);
+  }
+
+  .side {
+    padding: var(--space-5) var(--space-7) var(--space-6);
+  }
+}

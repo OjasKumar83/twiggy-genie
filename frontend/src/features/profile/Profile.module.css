@@ -1,0 +1,58 @@
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  max-width: 48rem;
+  margin: 0 auto;
+}
+
+.form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+}
+
+.card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.soft {
+  color: var(--ink-soft);
+}
+
+.copyRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.copyRow p {
+  font-weight: 700;
+}
+
+.copyRow code {
+  justify-self: stretch;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-s);
+  background: var(--surface-alt);
+  font-size: var(--text-label);
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 40rem) {
+  .copyRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .copyRow p {
+    grid-column: 1 / -1;
+  }
+}

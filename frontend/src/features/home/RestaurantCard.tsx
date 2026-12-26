@@ -1,0 +1,29 @@
+import { Link } from 'react-router';
+import type { RestaurantMatch } from '../../api/types';
+import { DishImage } from '../../components/DishImage';
+import { ArrivesIn, Rating } from '../../components/Facts';
+import { PRICE_BANDS } from '../../lib/labels';
+import styles from './Restaurants.module.css';
+
+export function RestaurantCard({ restaurant }: { restaurant: RestaurantMatch }) {
+  const soonest = Math.min(...restaurant.matching_dishes.map((dish) => dish.eta_minutes));
+  return (
+    <Link to={`/restaurants/${restaurant.restaurant_id}`} className={styles.card} data-closed={!restaurant.is_open || undefined}>
+      <DishImage name={restaurant.matching_dishes[0]?.name ?? ''} className={styles.image} />
+      <span className={styles.body}>
+        <span className={styles.name}>{restaurant.name}</span>
+        <span className={styles.soft}>
+          {restaurant.cuisine} · {PRICE_BANDS[restaurant.price_band]}
+        </span>
+        <span className={styles.facts}>
+          <Rating value={restaurant.rating} />
+          {restaurant.is_open ? (
+            <ArrivesIn minutes={soonest} from />
+          ) : (
+            <strong className={styles.closed}>Closed now</strong>
+          )}
+        </span>
+      </span>
+    </Link>
+  );
+}

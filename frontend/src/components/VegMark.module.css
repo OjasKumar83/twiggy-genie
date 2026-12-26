@@ -1,0 +1,16 @@
+.mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--veg);
+}
+
+.mark[data-type='nonveg'] {
+  color: var(--nonveg);
+}
+
+.mark[data-type='egg'] {
+  color: var(--egg);
+}

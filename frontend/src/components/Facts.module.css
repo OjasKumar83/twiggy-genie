@@ -1,0 +1,16 @@
+.fact {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  white-space: nowrap;
+}
+
+.star {
+  fill: #e8a317;
+  color: #8a5b00;
+}
+
+.hot {
+  fill: #f59a62;
+  color: #a11c1c;
+}

@@ -1,0 +1,141 @@
+.section,
+.page {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.head {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.search {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-2);
+}
+
+.search label {
+  grid-column: 1 / -1;
+  font-weight: 700;
+}
+
+.search input {
+  min-height: var(--tap-large);
+  border-radius: var(--radius-pill);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  gap: var(--space-4);
+}
+
+.card {
+  display: grid;
+  grid-template-columns: 6.5rem 1fr;
+  height: 100%;
+  overflow: hidden;
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  color: var(--ink);
+  text-decoration: none;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
+}
+
+.card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-lift);
+}
+
+.card[data-closed] .image {
+  filter: grayscale(1);
+}
+
+.image {
+  height: 100%;
+  min-height: 7.5rem;
+}
+
+.body {
+  display: grid;
+  align-content: center;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+}
+
+.name {
+  font-family: var(--font-display);
+  font-size: var(--text-h3);
+  font-weight: 750;
+  line-height: 1.2;
+}
+
+.soft {
+  color: var(--ink-soft);
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+}
+
+.closed {
+  color: var(--danger);
+}
+
+.results {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.result {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.resultHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.matches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  gap: var(--space-3);
+}
+
+.match {
+  display: grid;
+  grid-template-columns: 5rem 1fr;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.thumb {
+  width: 5rem;
+  height: 5rem;
+  border-radius: var(--radius-m);
+}
+
+@media (min-width: 56rem) {
+  .head {
+    grid-template-columns: 1fr minmax(0, 28rem);
+    align-items: end;
+  }
+
+  .result {
+    padding: var(--space-5);
+  }
+}

@@ -1,0 +1,25 @@
+import { ArrowRight, LogIn } from 'lucide-react';
+import { LinkButton } from '../../components/Button';
+import { useDocumentTitle } from '../../lib/useDocumentTitle';
+import styles from './Auth.module.css';
+import { AuthLayout } from './AuthLayout';
+
+export function WelcomePage() {
+  useDocumentTitle('Welcome');
+  return (
+    <AuthLayout>
+      <div className={styles.form}>
+        <h1>Good food, without the guesswork.</h1>
+        <p className={styles.lead}>
+          Tell Genie what you feel like eating. You see the full bill and say yes before anything is ordered.
+        </p>
+        <LinkButton to="/signup" wide large icon={<ArrowRight aria-hidden size={24} />}>
+          Create my account
+        </LinkButton>
+        <LinkButton to="/login" variant="secondary" wide large icon={<LogIn aria-hidden size={24} />}>
+          I already have an account
+        </LinkButton>
+      </div>
+    </AuthLayout>
+  );
+}

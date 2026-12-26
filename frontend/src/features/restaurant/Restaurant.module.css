@@ -1,0 +1,166 @@
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.header {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.badge {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--success-soft);
+  color: var(--success);
+  font-weight: 800;
+}
+
+.badge[data-open='false'] {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.hours {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-6);
+}
+
+.menu {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+}
+
+.sectionTitle {
+  margin-bottom: var(--space-4);
+}
+
+.groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
+  align-items: start;
+  gap: var(--space-4);
+}
+
+.group {
+  overflow: hidden;
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.photo {
+  height: 10rem;
+}
+
+.groupHead {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-4) var(--space-3);
+}
+
+.option {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+
+.price {
+  display: grid;
+}
+
+.price strong {
+  font-family: var(--font-display);
+  font-size: var(--text-h3);
+}
+
+.action {
+  justify-self: end;
+}
+
+.action button[aria-label] {
+  min-width: 7rem;
+}
+
+.action [role='group'] button {
+  min-width: 3.5rem;
+}
+
+.details {
+  grid-column: 1 / -1;
+}
+
+.allergens {
+  color: var(--ink-soft);
+}
+
+/* One dish asked for: photo beside its name, then the choices side by side. */
+@media (min-width: 48rem) {
+  .groups[data-single] {
+    grid-template-columns: 1fr;
+  }
+
+  .groups[data-single] .group {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .groups[data-single] .photo {
+    height: 13rem;
+  }
+
+  .groups[data-single] .groupHead {
+    align-content: center;
+    padding-inline: var(--space-5);
+  }
+
+  .groups[data-single] ul {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  }
+
+  .groups[data-single] .option {
+    align-content: start;
+    outline: 1px solid var(--line);
+  }
+}
+
+@media (min-width: 68rem) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr) 22rem;
+  }
+
+  .cart {
+    position: sticky;
+    top: 6rem;
+    display: grid;
+    gap: var(--space-3);
+    max-height: calc(100dvh - 7rem);
+    overflow-y: auto;
+    padding: var(--space-5);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-l);
+    background: var(--bg);
+  }
+}

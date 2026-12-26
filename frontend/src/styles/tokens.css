@@ -1,0 +1,47 @@
+/* Fixed tokens. Seasonal colours are set on <html> by SeasonProvider. */
+:root {
+  --font-display: 'Bricolage Grotesque Variable', 'Trebuchet MS', sans-serif;
+  --font-body: 'Atkinson Hyperlegible Next Variable', Verdana, sans-serif;
+
+  --text-label: 1rem;
+  --text-body: 1.125rem;
+  --text-lead: 1.3125rem;
+  --text-h3: 1.375rem;
+  --text-h2: clamp(1.625rem, 1.35rem + 1vw, 2.125rem);
+  --text-h1: clamp(2.125rem, 1.6rem + 2.2vw, 3.25rem);
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+
+  --radius-s: 10px;
+  --radius-m: 16px;
+  --radius-l: 24px;
+  --radius-xl: 32px;
+  --radius-pill: 999px;
+
+  --tap: 3rem;
+  --tap-large: 3.5rem;
+  --page: 74rem;
+
+  --shadow-card: 0 1px 2px rgb(40 24 10 / 0.06), 0 6px 20px -8px rgb(40 24 10 / 0.14);
+  --shadow-lift: 0 2px 4px rgb(40 24 10 / 0.08), 0 16px 34px -12px rgb(40 24 10 / 0.24);
+
+  /* Meaning colours stay the same in every season. */
+  --veg: #0e6b2e;
+  --nonveg: #8b3a1a;
+  --egg: #8a5b00;
+  --danger: #a11c1c;
+  --danger-soft: #fde8e6;
+  --success: #136434;
+  --success-soft: #e2f3e6;
+  --warn-ink: #5c3b00;
+  --warn-soft: #ffefc9;
+  --focus: #1a5fb4;
+  --paper: #fffdf6;
+}

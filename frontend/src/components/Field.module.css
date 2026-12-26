@@ -1,0 +1,23 @@
+.field {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.field label {
+  font-weight: 700;
+}
+
+.hint {
+  color: var(--ink-soft);
+}
+
+.error {
+  display: flex;
+  gap: var(--space-2);
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.error svg {
+  margin-top: 0.2em;
+}

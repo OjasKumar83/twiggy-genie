@@ -1,0 +1,102 @@
+.dialog {
+  padding: 0;
+  border: 0;
+  background: var(--bg);
+  color: var(--ink);
+  box-shadow: var(--shadow-lift);
+}
+
+.dialog::backdrop {
+  background: rgb(28 16 8 / 0.55);
+}
+
+.modal {
+  width: min(30rem, calc(100% - 2rem));
+  border-radius: var(--radius-l);
+  animation: rise 0.22s ease-out;
+}
+
+.drawer {
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  max-height: 92dvh;
+  margin: auto 0 0;
+  border-radius: var(--radius-l) var(--radius-l) 0 0;
+  animation: sheet 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (min-width: 56rem) {
+  .drawer {
+    width: 29rem;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0 0 0 auto;
+    border-radius: var(--radius-l) 0 0 var(--radius-l);
+    animation-name: slide;
+  }
+
+  .drawer .body {
+    height: 100dvh;
+    max-height: 100dvh;
+  }
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  max-height: 92dvh;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--line);
+}
+
+.header h2 {
+  font-size: var(--text-h3);
+}
+
+.close {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--tap);
+  padding: 0 var(--space-4) 0 var(--space-3);
+  border: 2px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  font-weight: 700;
+}
+
+.content {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-5);
+  padding-bottom: max(var(--space-5), env(safe-area-inset-bottom));
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes sheet {
+  from {
+    transform: translateY(40%);
+    opacity: 0;
+  }
+}
+
+@keyframes slide {
+  from {
+    transform: translateX(100%);
+  }
+}

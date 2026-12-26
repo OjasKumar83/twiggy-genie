@@ -1,0 +1,131 @@
+/** Mirrors backend/app/domain/schemas.py and backend/app/api/*.py. */
+
+export type OrderStatus =
+  | 'PLACED'
+  | 'ACCEPTED'
+  | 'PREPARING'
+  | 'OUT_FOR_DELIVERY'
+  | 'DELIVERED'
+  | 'CANCELLED';
+
+export type VegType = 'veg' | 'egg' | 'nonveg';
+export type Diet = 'veg' | 'jain' | 'eggetarian' | 'nonveg';
+
+export interface User {
+  id: string;
+  name: string;
+  email: string | null;
+  diet: Diet;
+  allergens: string[];
+  city: string;
+  address: string;
+  budget: number | null;
+}
+
+export interface SignupInput {
+  name: string;
+  email: string;
+  password: string;
+  diet: Diet;
+  allergens: string[];
+  city: string;
+  address: string | null;
+  budget: number | null;
+}
+
+export type ProfileChanges = Partial<
+  Pick<User, 'name' | 'diet' | 'allergens' | 'city' | 'address' | 'budget'>
+>;
+
+export interface McpToken {
+  token: string;
+  mcp_url: string;
+}
+
+export interface Dish {
+  dish_id: string;
+  name: string;
+  price: number;
+  veg_type: VegType;
+  jain_friendly: boolean;
+  spice_level: number;
+  allergens: string[];
+  rating: number;
+  prep_minutes: number;
+  eta_minutes: number;
+}
+
+export interface Restaurant {
+  restaurant_id: string;
+  name: string;
+  cuisine: string;
+  city: string;
+  summary: string;
+  rating: number;
+  price_band: number;
+  open_hours: string;
+  is_open: boolean;
+}
+
+export interface RestaurantMatch extends Restaurant {
+  matching_dishes: Dish[];
+  total_matching_dishes: number;
+}
+
+export interface SearchResult {
+  restaurants: RestaurantMatch[];
+  total_restaurants: number;
+  note: string | null;
+}
+
+export interface MenuResult {
+  restaurant: Restaurant;
+  dishes: Dish[];
+  hidden_unsafe_dishes: number;
+  note: string | null;
+}
+
+export interface CartLine {
+  dish_id: string;
+  name: string;
+  unit_price: number;
+  quantity: number;
+  line_total: number;
+}
+
+export interface Cart {
+  restaurant_id: string | null;
+  restaurant_name: string | null;
+  items: CartLine[];
+  total: number;
+  currency: 'INR';
+}
+
+export interface Preview {
+  confirmation_id: string;
+  expires_at: string;
+  cart: Cart;
+  delivery_address: string;
+  eta_minutes: number;
+  warnings: string[];
+  next_step: string;
+}
+
+export interface Order {
+  order_id: string;
+  status: OrderStatus;
+  restaurant_name: string;
+  items: CartLine[];
+  total: number;
+  delivery_address: string;
+  eta_minutes: number;
+  placed_at: string;
+  can_cancel: boolean;
+}
+
+export interface PlaceOrderResult {
+  result: 'order_placed' | 'second_confirmation_required';
+  order: Order | null;
+  confirmation_id: string | null;
+  message: string;
+}

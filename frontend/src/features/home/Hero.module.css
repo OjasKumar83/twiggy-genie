@@ -1,0 +1,91 @@
+.hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background: var(--hero-bg);
+  color: var(--hero-ink);
+}
+
+.scene {
+  order: 0;
+  height: 8.75rem;
+  margin-top: 1.25rem;
+  padding: 0 var(--space-4);
+  align-self: stretch;
+}
+
+.copy {
+  position: relative;
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-4) var(--space-5);
+}
+
+.greeting {
+  color: var(--hero-ink-soft);
+  font-size: var(--text-lead);
+  font-weight: 700;
+}
+
+.copy h1 {
+  max-width: 14ch;
+}
+
+.tagline {
+  max-width: 34rem;
+  color: var(--hero-ink-soft);
+}
+
+.form {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 38rem;
+  margin-top: var(--space-2);
+}
+
+.form input {
+  min-height: 4rem;
+  border-color: transparent;
+  box-shadow: var(--shadow-card);
+  font-size: var(--text-body);
+}
+
+.form button {
+  min-height: 4rem;
+}
+
+/* The focus ring must show against dark festive panels as well as light ones. */
+.form :focus-visible {
+  outline-color: var(--hero-ink);
+}
+
+.note {
+  color: var(--hero-ink-soft);
+}
+
+@media (min-width: 56rem) {
+  .hero {
+    flex-direction: row;
+    min-height: 28rem;
+  }
+
+  .copy {
+    flex: 1.25;
+    align-content: center;
+    padding: var(--space-8) 0 var(--space-7) var(--space-7);
+  }
+
+  .scene {
+    order: 1;
+    flex: 1;
+    height: auto;
+    margin-top: 3.5rem;
+    padding: 0;
+  }
+
+  .form {
+    grid-template-columns: 1fr auto;
+  }
+}

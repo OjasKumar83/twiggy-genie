@@ -1,0 +1,280 @@
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  flex: 1;
+  gap: var(--space-5);
+  min-height: 0;
+}
+
+.chat {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+
+.head div {
+  flex: 1;
+}
+
+.head h1 {
+  font-size: var(--text-h3);
+}
+
+.head p {
+  color: var(--ink-soft);
+  line-height: 1.3;
+}
+
+/* Phones need the height for the conversation. */
+@media (max-width: 30rem) {
+  .head p {
+    display: none;
+  }
+}
+
+.log {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-4) var(--space-1);
+}
+
+.log > * {
+  flex-shrink: 0;
+}
+
+.welcome {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+  max-width: 28rem;
+  margin: auto;
+  text-align: center;
+}
+
+.ideas {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.user {
+  align-self: flex-end;
+  max-width: 85%;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-l) var(--radius-l) 6px var(--radius-l);
+  background: var(--accent);
+  color: var(--on-accent);
+  overflow-wrap: anywhere;
+  animation: appear 0.2s ease-out;
+}
+
+.assistant {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  max-width: 40rem;
+  animation: appear 0.2s ease-out;
+}
+
+.bubble {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: 6px var(--radius-l) var(--radius-l) var(--radius-l);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  overflow-wrap: anywhere;
+}
+
+.bubble ul {
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+
+.trace {
+  display: grid;
+  gap: var(--space-2);
+  margin-left: 2.75rem;
+  padding-left: var(--space-3);
+  border-left: 3px solid var(--line);
+  color: var(--ink-soft);
+}
+
+.trace li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-top: 0.1rem;
+  border-radius: 50%;
+}
+
+.trace li[data-ok='true'] .mark {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+/* "Not done" is often harmless, such as "needs a second yes", so no alarming red cross. */
+.trace li[data-ok='false'] .mark {
+  background: var(--warn-soft);
+  color: var(--warn-ink);
+}
+
+.summary {
+  color: var(--ink);
+}
+
+.spin {
+  width: 1.1rem;
+  height: 1.1rem;
+  border: 3px solid var(--accent);
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+.card,
+.placed {
+  width: 100%;
+  max-width: 28rem;
+  animation: appear 0.3s ease-out;
+}
+
+.card {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.placed {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  border-radius: var(--radius-l);
+  background: var(--success-soft);
+  color: var(--ink);
+  text-align: center;
+}
+
+.placed > svg {
+  color: var(--success);
+}
+
+.hint {
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+.thinking {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-left: 2.75rem;
+  color: var(--ink-soft);
+}
+
+.thinking span {
+  display: flex;
+  gap: 4px;
+}
+
+.thinking i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: bounce 0.9s ease-in-out infinite alternate;
+}
+
+.thinking i:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.thinking i:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+.dock {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.dock > button {
+  min-height: var(--tap-large);
+}
+
+.composer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2);
+}
+
+.composer input {
+  border-radius: var(--radius-pill);
+  padding-inline: var(--space-5);
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-l);
+  background: var(--bg);
+}
+
+.confirm {
+  display: grid;
+  gap: var(--space-3);
+}
+
+@media (min-width: 62rem) {
+  .page {
+    grid-template-columns: minmax(0, 1fr) 24rem;
+    grid-template-rows: minmax(0, 1fr);
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes bounce {
+  to {
+    transform: translateY(-4px);
+    opacity: 0.5;
+  }
+}
