@@ -13,7 +13,7 @@ from app.db.session import session_scope
 from app.domain import ordering
 from app.domain.schemas import OrderOut, PlaceOrderResult
 
-router = APIRouter(prefix="/api/orders", tags=["orders"])
+router = APIRouter(prefix="/orders", tags=["orders"])
 
 POLL_SECONDS = 1.0
 FINAL_STATUSES = ("DELIVERED", "CANCELLED")

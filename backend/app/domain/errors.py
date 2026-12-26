@@ -22,4 +22,5 @@ FOR_PEOPLE = {
     "CANNOT_CANCEL": "Too late to cancel: the kitchen has started",
     "OFFER_MINIMUM": "Add a little more food to use this offer",
     "ORDER_NOT_FOUND": "No order found",
+    "TOO_MANY_REQUESTS": "Too many requests. Please wait a little and try again.",
 }

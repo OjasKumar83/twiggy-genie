@@ -2,11 +2,13 @@
 
 from collections.abc import AsyncIterator, Iterator
 from typing import Annotated
+from urllib.parse import urlsplit
 
 import anyio
 from fastapi import Depends, Request
 from sqlalchemy.orm import Session
 
+from app.config import get_settings
 from app.db.models import User
 from app.db.session import session_scope
 from app.domain import accounts
@@ -35,9 +37,32 @@ def get_db(_: Annotated[None, Depends(_db_slot, scope="function")]) -> Iterator[
 Db = Annotated[Session, Depends(get_db, scope="function")]
 
 
-def current_user(request: Request, db: Db) -> User:
+def trusted_origin(request: Request) -> None:
+    """Stop another website from acting with the user's cookie (CSRF).
+
+    Browsers always say which site a change comes from. Scripts and apps send no Origin, and have no cookie to
+    abuse either.
+    """
+    origin = request.headers.get("origin")
+    if request.method in ("GET", "HEAD", "OPTIONS") or origin is None:
+        return
+    settings = get_settings()
+    ours = {*settings.allowed_origins, settings.public_base_url}
+    if origin not in ours and urlsplit(origin).netloc != request.headers.get("host"):
+        raise DomainError("UNTRUSTED_ORIGIN", "This website is not allowed to use Twiggy.")
+
+
+def session_token(request: Request) -> str | None:
+    """The JWT: from the Authorization header, or else from our HttpOnly cookie."""
     scheme, _, bearer = request.headers.get("authorization", "").partition(" ")
-    token = bearer.strip() if scheme.lower() == "bearer" else request.cookies.get(SESSION_COOKIE)
+    if scheme.lower() == "bearer":
+        return bearer.strip()
+    trusted_origin(request)
+    return request.cookies.get(SESSION_COOKIE)
+
+
+def current_user(request: Request, db: Db) -> User:
+    token = session_token(request)
     user = accounts.user_from_token(db, token, "twiggy-web") if token else None
     if user is None:
         raise DomainError("UNAUTHENTICATED", "Sign in to continue.")

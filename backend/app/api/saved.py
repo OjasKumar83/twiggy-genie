@@ -4,7 +4,7 @@ from app.api.deps import CurrentUser, Db
 from app.domain import saved
 from app.domain.schemas import SavedDishOut
 
-router = APIRouter(prefix="/api/saved", tags=["saved"])
+router = APIRouter(prefix="/saved", tags=["saved"])
 
 
 @router.get("")

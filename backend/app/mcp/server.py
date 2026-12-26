@@ -75,14 +75,18 @@ def _request() -> Iterator[tuple[Session, User]]:
 
 
 def build_mcp() -> MCPServer:
-    base = get_settings().public_base_url.rstrip("/")
+    settings = get_settings()
     mcp = MCPServer(
         "Twiggy",
         version="1.0.0",
         instructions=INSTRUCTIONS,
         token_verifier=JwtVerifier(),
         # JwtVerifier checks the audience itself, so the SDK does not need to repeat it.
-        auth=AuthSettings(issuer_url=base, resource_server_url=f"{base}/mcp", validate_token_resource=False),
+        auth=AuthSettings(
+            issuer_url=settings.public_base_url,
+            resource_server_url=settings.mcp_url,
+            validate_token_resource=False,
+        ),
     )
 
     @mcp.tool(annotations=READ)
@@ -210,7 +214,7 @@ def build_mcp() -> MCPServer:
 
 def build_mcp_app() -> Starlette:
     return build_mcp().streamable_http_app(
-        streamable_http_path="/mcp",
+        streamable_http_path=get_settings().mcp_path,
         stateless_http=True,
         json_response=True,
         # DNS rebinding abuses ambient credentials. Every call here needs an explicit bearer token.

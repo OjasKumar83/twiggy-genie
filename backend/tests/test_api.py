@@ -117,6 +117,8 @@ def test_signup_login_logout_and_me(new_user):
         assert "secure" not in cookie
         token = client.cookies["twiggy_session"]
         assert client.get("/api/auth/me").json() == profile
+        bearer = {"Authorization": f"Bearer {token}"}
+        assert httpx2.get(f"{BASE}/api/auth/me", headers=bearer).json() == profile
 
         assert client.post("/api/auth/logout").status_code == 204
         assert_error(client.get("/api/auth/me"), 401, "UNAUTHENTICATED")
@@ -124,9 +126,6 @@ def test_signup_login_logout_and_me(new_user):
         logged_in = client.post("/api/auth/login", json={"email": email, "password": PASSWORD})
         assert logged_in.status_code == 200 and logged_in.json() == profile
         assert client.get("/api/auth/me").status_code == 200
-
-    bearer = {"Authorization": f"Bearer {token}"}
-    assert httpx2.get(f"{BASE}/api/auth/me", headers=bearer).json() == profile
 
 
 def test_https_deployment_sets_a_secure_cookie(monkeypatch):

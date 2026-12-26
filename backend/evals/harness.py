@@ -25,6 +25,8 @@ def running_app() -> Iterator[str]:
         os.environ["DATABASE_URL"] = f"sqlite:///{(Path(folder) / 'eval.db').as_posix()}"
         os.environ["JWT_SECRET"] = "local-eval-secret-that-is-never-deployed"
         os.environ["PUBLIC_BASE_URL"] = base
+        os.environ |= {"API_PREFIX": "/api", "MCP_PATH": "/mcp", "MCP_INTERNAL_URL": ""}
+        os.environ |= {"SIGNUPS_PER_HOUR": "10000", "EVAL_TOKENS_PER_HOUR": "10000"}
 
         import uvicorn
 

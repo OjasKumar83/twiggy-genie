@@ -1,11 +1,11 @@
-"""Streaming client for any OpenAI-compatible provider, with a request limit and a fallback model."""
+"""Streaming client for OpenAI-compatible providers. If one model fails, the next one answers."""
 
 import asyncio
 import json
 import logging
 import time
 from collections.abc import AsyncIterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import httpx2
 
@@ -33,30 +33,96 @@ class Reply:
 class _Limiter:
     """Space out requests so that bursts stay under the provider's per-minute limit."""
 
-    def __init__(self) -> None:
+    def __init__(self, per_minute: int) -> None:
+        self.gap = 60 / per_minute
         self._next = 0.0
 
     async def wait(self) -> float:
-        gap = 60 / get_settings().llm_requests_per_minute
         now = time.monotonic()
         # Allow a short burst: a conversation needs several quick calls in a row.
         start = max(now, self._next)
-        self._next = max(self._next, now - 5 * gap) + gap
+        self._next = max(self._next, now - 5 * self.gap) + self.gap
         if start - now > 0:
             await asyncio.sleep(start - now)
         return start - now
 
 
-_limiter = _Limiter()
+@dataclass(frozen=True)
+class Model:
+    base_url: str
+    key: str
+    name: str
+    per_minute: int
+    thinks_with_tools: bool = False
 
 
-def _targets() -> list[tuple[str, str, str]]:
+_limiters: dict[str, _Limiter] = {}  # one for each provider, because each counts its own requests
+_failed_at: dict[Model, float] = {}
+REST_SECONDS = 60
+
+
+def models() -> list[Model]:
+    """In the order to try them. A model that just failed goes last for a minute, so nobody waits for it."""
     s = get_settings()
-    targets = [(s.llm_base_url, s.llm_api_key, s.llm_model)]
+    main = Model(s.llm_base_url, s.llm_api_key, s.llm_model, s.llm_requests_per_minute)
+    found = [main]
+    if s.llm_backup_api_key and s.llm_backup_model:
+        found.append(
+            Model(
+                s.llm_backup_base_url,
+                s.llm_backup_api_key,
+                s.llm_backup_model,
+                s.llm_backup_requests_per_minute,
+            )
+        )
     if s.llm_fallback_model:
-        base, key = s.llm_fallback_base_url or s.llm_base_url, s.llm_fallback_api_key or s.llm_api_key
-        targets.append((base, key, s.llm_fallback_model))
-    return targets
+        # This small model picks the wrong tool without hidden reasoning.
+        found.append(replace(main, name=s.llm_fallback_model, thinks_with_tools=True))
+    now = time.monotonic()
+    return sorted(found, key=lambda m: now - _failed_at.get(m, -REST_SECONDS) < REST_SECONDS)
+
+
+def _thinking_off(base_url: str) -> dict:
+    """Each provider has its own switch for hidden reasoning, and may refuse one it does not know."""
+    if "nvidia.com" in base_url:
+        return {"chat_template_kwargs": {"enable_thinking": False}}
+    if "googleapis.com" in base_url:
+        return {"reasoning_effort": "low"}  # newer Gemini models cannot turn it off completely
+    return {}
+
+
+def _for_provider(messages: list[dict], base_url: str) -> list[dict]:
+    """Gemini wants its own signature back on every tool call; others may refuse the extra field."""
+    google = "googleapis.com" in base_url
+    unsigned = {"google": {"thought_signature": "skip_thought_signature_validator"}}
+    ready = []
+    for message in messages:
+        if calls := message.get("tool_calls"):
+            plain = [{k: v for k, v in c.items() if k != "extra_content"} for c in calls]
+            if google:
+                plain = [
+                    p | {"extra_content": c.get("extra_content") or unsigned}
+                    for p, c in zip(plain, calls, strict=True)
+                ]
+            message = message | {"tool_calls": plain}
+        ready.append(message)
+    return ready
+
+
+async def _post(model: Model, body: dict, timeout: httpx2.Timeout) -> AsyncIterator[str]:
+    """Send one request and yield the lines of the streamed answer."""
+    async with (
+        httpx2.AsyncClient(timeout=timeout) as http,
+        http.stream(
+            "POST",
+            f"{model.base_url}/chat/completions",
+            json=body,
+            headers={"Authorization": f"Bearer {model.key.strip()}"},
+        ) as response,
+    ):
+        response.raise_for_status()
+        async for line in response.aiter_lines():
+            yield line
 
 
 def _merge_tool_call(calls: list[dict], delta: dict) -> None:
@@ -65,6 +131,8 @@ def _merge_tool_call(calls: list[dict], delta: dict) -> None:
         calls.append({"id": "", "type": "function", "function": {"name": "", "arguments": ""}})
     call, function = calls[index], delta.get("function") or {}
     call["id"] = delta.get("id") or call["id"] or f"call_{index}_{time.monotonic_ns()}"
+    if extra := delta.get("extra_content"):
+        call["extra_content"] = extra
     call["function"]["name"] += function.get("name") or ""
     call["function"]["arguments"] += function.get("arguments") or ""
 
@@ -74,58 +142,51 @@ async def stream(
 ) -> AsyncIterator[str | Reply]:
     """Yield text as it arrives, then one Reply. Falls back only if nothing was shown yet."""
     problem = "no model configured"
-    for number, (base, key, model) in enumerate(_targets()):
-        reply = Reply(model=model)
+    for model in models():
+        if not model.key:
+            continue
+        reply = Reply(model=model.name)
+        thinking = get_settings().llm_thinking or (model.thinks_with_tools and bool(tools))
         body = {
-            "model": model,
-            "messages": messages,
+            "model": model.name,
+            "messages": _for_provider(messages, model.base_url),
             "temperature": temperature,
             "max_tokens": 2048,
             "stream": True,
             "stream_options": {"include_usage": True},
         }
         if tools:
-            body["tools"] = tools
-            body["tool_choice"] = "required" if must_call else "auto"
-        # The main model decides as well without hidden reasoning and answers in about 1 second, not 7.
-        # The small fallback picks the wrong tool without it, so it may think when it has a choice to make.
-        thinking = get_settings().llm_thinking or (number > 0 and bool(tools))
+            body |= {"tools": tools, "tool_choice": "required" if must_call else "auto"}
         if not thinking:
-            body["chat_template_kwargs"] = {"enable_thinking": False}
+            # The main model decides as well without it, and answers in about 1 second, not 7.
+            body |= _thinking_off(model.base_url)
         try:
-            reply.queued = await _limiter.wait()
-            async with (
-                httpx2.AsyncClient(timeout=SLOW if thinking else QUICK) as http,
-                http.stream(
-                    "POST",
-                    f"{base.rstrip('/')}/chat/completions",
-                    json=body,
-                    headers={"Authorization": f"Bearer {key.strip()}"},
-                ) as response,
-            ):
-                response.raise_for_status()
-                async for line in response.aiter_lines():
-                    if not line.startswith("data:") or line[5:].strip() == "[DONE]":
-                        continue
-                    chunk = json.loads(line[5:])
-                    if usage := chunk.get("usage"):
-                        reply.tokens_in = usage.get("prompt_tokens") or 0
-                        reply.tokens_out = usage.get("completion_tokens") or 0
-                    for choice in chunk.get("choices") or []:
-                        delta = choice.get("delta") or {}
-                        for call in delta.get("tool_calls") or []:
-                            _merge_tool_call(reply.tool_calls, call)
-                        if text := delta.get("content"):
-                            reply.text += text
-                            yield text
+            limiter = _limiters.setdefault(model.base_url, _Limiter(model.per_minute))
+            reply.queued = await limiter.wait()
+            async for line in _post(model, body, SLOW if thinking else QUICK):
+                if not line.startswith("data:") or line[5:].strip() == "[DONE]":
+                    continue
+                chunk = json.loads(line[5:])
+                if usage := chunk.get("usage"):
+                    reply.tokens_in = usage.get("prompt_tokens") or 0
+                    reply.tokens_out = usage.get("completion_tokens") or 0
+                for choice in chunk.get("choices") or []:
+                    delta = choice.get("delta") or {}
+                    for call in delta.get("tool_calls") or []:
+                        _merge_tool_call(reply.tool_calls, call)
+                    if text := delta.get("content"):
+                        reply.text += text
+                        yield text
             if reply.text.strip() or reply.tool_calls:
+                _failed_at.pop(model, None)
                 yield reply
                 return
-            problem = f"{model}: empty reply"
+            problem = f"{model.name}: empty reply"
         except (httpx2.HTTPError, json.JSONDecodeError) as error:
             status = getattr(getattr(error, "response", None), "status_code", "")
-            problem = f"{model}: {type(error).__name__} {status}".strip()
+            problem = f"{model.name}: {type(error).__name__} {status}".strip()
             if reply.text:
                 raise LLMError(problem) from error
+        _failed_at[model] = time.monotonic()
         log.warning("LLM attempt failed: %s", problem)
     raise LLMError(problem)

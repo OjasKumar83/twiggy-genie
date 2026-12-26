@@ -3,22 +3,23 @@
 from datetime import timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Request, Response
+from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from sqlalchemy.exc import IntegrityError
 
 from app.api import login_guard
-from app.api.deps import SESSION_COOKIE, CurrentUser, Db
+from app.api.deps import SESSION_COOKIE, CurrentUser, Db, session_token, trusted_origin
+from app.api.rate_limit import Window, client_ip
 from app.config import get_settings
 from app.db.models import User
 from app.domain import accounts
 from app.domain.areas import AREAS
 from app.domain.errors import DomainError
 
-router = APIRouter(prefix="/api/auth", tags=["auth"])
+router = APIRouter(prefix="/auth", tags=["auth"])
 
-SESSION_TTL = timedelta(days=7)
-MCP_TOKEN_TTL = timedelta(days=30)
+_signups = Window(60 * 60)
+OurPages = Depends(trusted_origin)
 
 Email = Annotated[
     str,
@@ -71,35 +72,35 @@ class UserOut(BaseModel):
     budget: int | None
 
 
+class TokenOut(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    expires_in: int  # seconds
+
+
 class McpTokenOut(BaseModel):
     token: str
     mcp_url: str
 
 
 def _cookie_flags() -> dict:
-    secure = get_settings().public_base_url.startswith("https")
-    return {"path": "/", "httponly": True, "samesite": "lax", "secure": secure}
+    s = get_settings()
+    return {"path": "/", "httponly": True, "samesite": s.cookie_samesite, "secure": s.cookie_secure}
+
+
+def _session_ttl() -> timedelta:
+    return timedelta(days=get_settings().session_days)
 
 
 def _sign_in(response: Response, user: User) -> UserOut:
-    token = accounts.issue_token(user, "twiggy-web", SESSION_TTL)
-    max_age = int(SESSION_TTL.total_seconds())
+    token = accounts.issue_token(user, "twiggy-web", _session_ttl())
+    max_age = int(_session_ttl().total_seconds())
     response.set_cookie(SESSION_COOKIE, token, max_age=max_age, **_cookie_flags())
     return UserOut.model_validate(user)
 
 
-@router.post("/signup", status_code=201)
-def signup(body: SignupIn, response: Response, db: Db) -> UserOut:
-    try:
-        user = accounts.create_user(db, **body.model_dump())
-    except IntegrityError:  # two signups with one email can both pass the domain's lookup
-        raise DomainError("EMAIL_TAKEN", "An account with this email already exists.") from None
-    return _sign_in(response, user)
-
-
-@router.post("/login")
-def login(body: LoginIn, request: Request, response: Response, db: Db) -> UserOut:
-    ip = request.client.host if request.client else ""
+def _check_password(body: LoginIn, request: Request, db: Db) -> User:
+    ip = client_ip(request)
     login_guard.check(ip, body.email)
     try:
         user = accounts.authenticate(db, body.email, body.password)
@@ -107,7 +108,33 @@ def login(body: LoginIn, request: Request, response: Response, db: Db) -> UserOu
         login_guard.failed(ip, body.email)
         raise
     login_guard.succeeded(ip, body.email)
+    return user
+
+
+@router.post("/signup", status_code=201, dependencies=[OurPages])
+def signup(body: SignupIn, request: Request, response: Response, db: Db) -> UserOut:
+    _signups.use((client_ip(request),), get_settings().signups_per_hour)
+    try:
+        user = accounts.create_user(db, **body.model_dump())
+    except IntegrityError:  # two signups with one email can both pass the domain's lookup
+        raise DomainError("EMAIL_TAKEN", "An account with this email already exists.") from None
     return _sign_in(response, user)
+
+
+@router.post("/login", dependencies=[OurPages])
+def login(body: LoginIn, request: Request, response: Response, db: Db) -> UserOut:
+    """Sign in with an HttpOnly cookie, which JavaScript cannot read. Best for a website."""
+    return _sign_in(response, _check_password(body, request, db))
+
+
+@router.post("/token")
+def token(body: LoginIn, request: Request, db: Db) -> TokenOut:
+    """Sign in with a bearer token, for a mobile app or a website that cannot use our cookie."""
+    user = _check_password(body, request, db)
+    return TokenOut(
+        access_token=accounts.issue_token(user, "twiggy-web", _session_ttl()),
+        expires_in=int(_session_ttl().total_seconds()),
+    )
 
 
 @router.get("/areas")
@@ -117,7 +144,10 @@ def areas() -> dict[str, list[str]]:
 
 
 @router.post("/logout", status_code=204)
-def logout(response: Response) -> None:
+def logout(request: Request, response: Response, db: Db) -> None:
+    """End this session for good: a copy of the token stops working too."""
+    if token := session_token(request):
+        accounts.end_token(db, token, "twiggy-web")
     response.delete_cookie(SESSION_COOKIE, **_cookie_flags())
 
 
@@ -135,8 +165,8 @@ def update_me(body: ProfileIn, user: CurrentUser, db: Db) -> UserOut:
 @router.post("/mcp-token")
 def mcp_token(user: CurrentUser) -> McpTokenOut:
     return McpTokenOut(
-        token=accounts.issue_token(user, "twiggy-mcp", MCP_TOKEN_TTL),
-        mcp_url=f"{get_settings().public_base_url.rstrip('/')}/mcp",
+        token=accounts.issue_token(user, "twiggy-mcp", timedelta(days=get_settings().mcp_token_days)),
+        mcp_url=get_settings().mcp_url,
     )
 
 

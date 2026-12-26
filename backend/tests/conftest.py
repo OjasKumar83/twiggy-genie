@@ -20,6 +20,10 @@ if _external and not _external.partition("?")[0].rsplit("/", 1)[-1].startswith("
 os.environ["DATABASE_URL"] = _external or f"sqlite:///{(Path(_tmp.name) / 'test.db').as_posix()}"
 os.environ["JWT_SECRET"] = "test-secret-that-is-long-enough-for-hs256"
 os.environ["PUBLIC_BASE_URL"] = BASE
+os.environ["CORS_ORIGINS"] = "https://shop.example.com, http://localhost:5173"
+# The tests make many users from one address.
+os.environ |= {"SIGNUPS_PER_HOUR": "10000", "EVAL_TOKENS_PER_HOUR": "10000", "MCP_INTERNAL_URL": ""}
+os.environ |= {"API_PREFIX": "/api", "MCP_PATH": "/mcp", "COOKIE_SAMESITE": "lax"}
 
 import httpx2  # noqa: E402
 import pytest  # noqa: E402

@@ -119,6 +119,14 @@ class Confirmation(Base):
     used_at: Mapped[datetime | None]
 
 
+class EndedToken(Base):
+    """A token signed out before it expired. Rows are deleted once the token would have expired anyway."""
+
+    __tablename__ = "ended_tokens"
+    jti: Mapped[str] = mapped_column(String(32), primary_key=True)
+    expires_at: Mapped[datetime] = mapped_column(index=True)
+
+
 class ChatState(Base):
     """Genie's memory of one user's conversation. See app/agent/memory.py for its shape."""
 

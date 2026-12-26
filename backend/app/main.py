@@ -1,12 +1,14 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import APIRouter, FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app.api import auth, cart, catalog, chat, orders, saved
 from app.api import eval as eval_api
+from app.api.middleware import BodyLimit, McpDispatch, SecurityHeaders, UnexpectedErrors
+from app.config import get_settings
 from app.db.seed import seed
 from app.domain.errors import FOR_PEOPLE, DomainError
 from app.mcp.server import build_mcp_app
@@ -19,6 +21,8 @@ _STATUS = {
     "ORDER_NOT_FOUND": 404,
     "EMAIL_TAKEN": 409,
     "TOO_MANY_TRIES": 429,
+    "TOO_MANY_REQUESTS": 429,
+    "UNTRUSTED_ORIGIN": 403,
     "DIFFERENT_RESTAURANT": 409,
     "ALLERGEN_CONFLICT": 409,
     "DIET_CONFLICT": 409,
@@ -30,20 +34,8 @@ _STATUS = {
 }
 
 
-class McpDispatch:
-    """Send /mcp and its OAuth metadata to the MCP app; everything else goes to FastAPI."""
-
-    def __init__(self, app: ASGIApp, mcp_app: ASGIApp):
-        self.app = app
-        self.mcp_app = mcp_app
-
-    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        path = scope.get("path", "")
-        is_mcp = path == "/mcp" or path.startswith("/.well-known/oauth-protected-resource")
-        await (self.mcp_app if is_mcp else self.app)(scope, receive, send)
-
-
 def create_app() -> FastAPI:
+    settings = get_settings()
     mcp_app = build_mcp_app()
 
     @asynccontextmanager
@@ -52,20 +44,42 @@ def create_app() -> FastAPI:
         async with mcp_app.router.lifespan_context(mcp_app):
             yield
 
-    app = FastAPI(title="Twiggy Commerce API", lifespan=lifespan)
-    app.add_middleware(McpDispatch, mcp_app=mcp_app)
-    for module in (eval_api, auth, catalog, cart, orders, chat, saved):
-        app.include_router(module.router)
+    app = FastAPI(
+        title="Twiggy Commerce API",
+        lifespan=lifespan,
+        docs_url="/docs" if settings.docs_enabled else None,
+        redoc_url=None,
+        openapi_url="/openapi.json" if settings.docs_enabled else None,
+    )
+    # The last one added runs first.
+    app.add_middleware(McpDispatch, mcp_app=mcp_app, mcp_path=settings.mcp_path)
+    app.add_middleware(UnexpectedErrors)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.allowed_origins,
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+        allow_headers=["Authorization", "Content-Type", "Mcp-Protocol-Version", "Mcp-Session-Id"],
+        expose_headers=["Mcp-Session-Id", "WWW-Authenticate"],
+        max_age=600,
+    )
+    app.add_middleware(BodyLimit, max_bytes=settings.max_body_bytes)
+    app.add_middleware(SecurityHeaders)
 
     @app.exception_handler(DomainError)
     async def on_domain_error(_: Request, error: DomainError) -> JSONResponse:
         body = {"code": error.code, "message": FOR_PEOPLE.get(error.code, error.message)}
         return JSONResponse(body, status_code=_STATUS.get(error.code, 400))
 
-    @app.get("/api/health")
+    routes = APIRouter(prefix=settings.api_prefix)
+    for module in (eval_api, auth, catalog, cart, orders, chat, saved):
+        routes.include_router(module.router)
+
+    @routes.get("/health")
     def health() -> dict[str, str]:
         return {"status": "ok"}
 
+    app.include_router(routes)
     return app
 
 

@@ -1,22 +1,23 @@
 """Users, passwords and tokens."""
 
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from types import EllipsisType
 from typing import Literal
 
 import jwt
 from argon2 import PasswordHasher
 from argon2.exceptions import VerificationError
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
-from app.db.models import User, utcnow
+from app.db.models import EndedToken, User, new_id, utcnow
 from app.domain.delivery import normalise_city, pin_for
 from app.domain.errors import DomainError
 from app.domain.guardrails import normalise_allergens, normalise_diet
 
 Audience = Literal["twiggy-web", "twiggy-mcp"]
+ISSUER = "twiggy"
 _hasher = PasswordHasher()
 _DUMMY_HASH = _hasher.hash("timing-equaliser")
 
@@ -69,7 +70,11 @@ def authenticate(db: Session, email: str, password: str) -> User:
 
 
 def issue_token(user: User, audience: Audience, ttl: timedelta) -> str:
-    claims = {"sub": user.id, "aud": audience, "ver": user.token_version, "exp": utcnow() + ttl}
+    now = utcnow()
+    claims = {
+        "iss": ISSUER, "sub": user.id, "aud": audience, "iat": now, "exp": now + ttl,
+        "ver": user.token_version, "jti": new_id(),
+    }  # fmt: skip
     return jwt.encode(claims, get_settings().jwt_secret, algorithm="HS256")
 
 
@@ -79,16 +84,30 @@ def revoke_tokens(db: Session, user: User) -> None:
     db.flush()
 
 
-def user_from_token(db: Session, token: str, audience: Audience) -> User | None:
+def _read_token(token: str, audience: Audience) -> dict | None:
     try:
-        claims = jwt.decode(
+        return jwt.decode(
             token,
             get_settings().jwt_secret,
             algorithms=["HS256"],
             audience=audience,
-            options={"require": ["sub", "aud", "exp"]},
+            issuer=ISSUER,
+            options={"require": ["iss", "sub", "aud", "iat", "exp", "jti"]},
         )
     except jwt.InvalidTokenError:
+        return None
+
+
+def end_token(db: Session, token: str, audience: Audience) -> None:
+    """Stop one token from working before it expires."""
+    db.execute(delete(EndedToken).where(EndedToken.expires_at < utcnow()))
+    if claims := _read_token(token, audience):
+        db.merge(EndedToken(jti=claims["jti"], expires_at=datetime.fromtimestamp(claims["exp"], UTC)))
+
+
+def user_from_token(db: Session, token: str, audience: Audience) -> User | None:
+    claims = _read_token(token, audience)
+    if claims is None or db.get(EndedToken, claims["jti"]):
         return None
     user = db.get(User, claims["sub"])
     return user if user and user.token_version == claims.get("ver") else None

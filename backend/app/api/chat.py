@@ -6,7 +6,7 @@ from collections.abc import AsyncIterator
 from typing import Annotated
 
 from anyio import to_thread
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel, Field, StringConstraints
 
@@ -14,10 +14,13 @@ from app.agent import chips, llm
 from app.agent import state as memory
 from app.agent.graph import Event, run_turn, summarise
 from app.api.deps import CurrentUser
+from app.api.rate_limit import Window
+from app.config import get_settings
 from app.db.models import User
 
-router = APIRouter(prefix="/api/chat", tags=["chat"])
+router = APIRouter(prefix="/chat", tags=["chat"])
 log = logging.getLogger(__name__)
+_sent = Window(60)
 _busy: set[str] = set()
 _running: set[asyncio.Task] = set()  # asyncio keeps only weak references to tasks
 
@@ -68,7 +71,12 @@ async def _run(user: User, body: MessageIn, events: asyncio.Queue[Event | None])
         log.warning("Could not summarise the chat; it will be tried again after the next message")
 
 
-@router.post("", response_class=EventSourceResponse)
+def within_limit(user: CurrentUser) -> None:
+    """One user must not use up the model's request limit for everybody."""
+    _sent.use((user.id,), get_settings().chat_messages_per_minute)
+
+
+@router.post("", response_class=EventSourceResponse, dependencies=[Depends(within_limit)])
 async def send(body: MessageIn, user: CurrentUser) -> AsyncIterator[ServerSentEvent]:
     if user.id in _busy:
         yield ServerSentEvent(event="error", data={"message": "Genie is still answering your last message."})

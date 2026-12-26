@@ -7,7 +7,7 @@ from app.api.deps import CurrentUser, Db
 from app.domain import catalog
 from app.domain.schemas import MenuResult, SearchResult
 
-router = APIRouter(prefix="/api/restaurants", tags=["catalog"])
+router = APIRouter(prefix="/restaurants", tags=["catalog"])
 
 
 class SearchFilters(BaseModel):

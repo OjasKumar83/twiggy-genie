@@ -77,8 +77,7 @@ def _summary(tool: str, result: dict) -> str:
 @asynccontextmanager
 async def open_toolbox(user: User) -> AsyncIterator[ToolBox]:
     """Connect to our own /mcp with a token that lasts five minutes."""
-    settings = get_settings()
-    url = settings.mcp_internal_url or f"{settings.public_base_url.rstrip('/')}/mcp"
+    url = get_settings().mcp_internal_url or get_settings().mcp_url
     token = accounts.issue_token(user, "twiggy-mcp", timedelta(minutes=5))
     async with (
         httpx2.AsyncClient(headers={"Authorization": f"Bearer {token}"}, timeout=30) as http,

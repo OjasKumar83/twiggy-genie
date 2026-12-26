@@ -5,7 +5,7 @@ from app.api.deps import CurrentUser, Db
 from app.domain import cart, offers, ordering
 from app.domain.schemas import CartOfferOut, CartOut, OfferOut, PreviewResult
 
-router = APIRouter(prefix="/api", tags=["cart"])
+router = APIRouter(tags=["cart"])
 
 
 class AddItemIn(BaseModel):
