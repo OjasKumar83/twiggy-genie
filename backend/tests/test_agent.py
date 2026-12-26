@@ -240,9 +240,9 @@ def test_usual_order_is_remembered_and_chats_are_private(model, user):
     with httpx2.Client(base_url=BASE, timeout=30) as other:
         assert other.get("/api/chat").status_code == 401
         sign_up(other, name="Ravi")
-        assert other.get("/api/chat").json() == {"messages": []}
+        assert other.get("/api/chat").json()["messages"] == []
     assert user.delete("/api/chat").status_code == 204
-    assert user.get("/api/chat").json() == {"messages": []}
+    assert user.get("/api/chat").json()["messages"] == []
 
 
 def test_closing_the_browser_midway_does_not_lose_the_order(model, user):
@@ -289,3 +289,26 @@ def test_steps_shown_to_people_have_no_instructions_for_the_model(model, user):
     events = say(user, "seven dosas") + say(user, "yes")
     shown = " ".join(d["summary"] for n, d in events if n == "tool_end").lower()
     assert "ask the user" not in shown and "place_order" not in shown
+
+
+def test_reload_still_shows_the_waiting_bill(model, user):
+    sign_up(user)
+    model.steps = [FIND, ("add_to_cart", {"dish_id": DOSA, "quantity": 7}), ("preview_order", {}), "OK?"]
+    say(user, "seven dosas")
+    assert user.get("/api/chat").json()["preview"]["second_ask"] is False
+    say(user, "yes")
+    waiting = user.get("/api/chat").json()["preview"]
+    assert waiting["second_ask"] is True and waiting["cart"]["total"] == 2401
+    say(user, "yes")
+    assert user.get("/api/chat").json()["preview"] is None
+
+
+def test_revoking_ends_ai_connections_but_keeps_this_browser(user):
+    sign_up(user)
+    token = user.post("/api/auth/mcp-token").json()["token"]
+    call = {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
+    headers = {"Authorization": f"Bearer {token}", "Accept": "application/json, text/event-stream"}
+    assert httpx2.post(f"{BASE}/mcp", json=call, headers=headers).status_code != 401
+    assert user.post("/api/auth/revoke-tokens").status_code == 200
+    assert httpx2.post(f"{BASE}/mcp", json=call, headers=headers).status_code == 401
+    assert user.get("/api/auth/me").status_code == 200

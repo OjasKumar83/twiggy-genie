@@ -15,7 +15,7 @@ _VEG = {"veg", "vegetarian", "veggie", "shakahari"}
 _NONVEG = {"nonveg", "nonvegetarian"}
 _SYNONYMS = {"sweet": "dessert", "meetha": "dessert", "mithai": "dessert"}
 _FILLER = set(
-    "a an and any the of for in on at to with me my i want get give order find some something food dish "
+    "a an and any the of for from in on at to with me my i want get give order find some something food dish "
     "meal item restaurant place near nearby best good nice tasty top please lunch dinner breakfast snack "
     "option rupee rs inr none null pure only cheap light quick fast that which arrive arriving deliver "
     "delivered people person one two three four five six seven eight nine ten "
@@ -52,9 +52,17 @@ def tokens(text: str) -> set[str]:
 
 def matches(word: str, name_tokens: set[str]) -> bool:
     """Whole words, or the start of one. Numbers must match exactly: "7" is not "77"."""
-    if word in name_tokens:
+    if word in name_tokens or _SYNONYMS.get(word) in name_tokens:
         return True
     return len(word) >= 3 and not word.isdigit() and any(t.startswith(word) for t in name_tokens)
+
+
+def score(words: list[str], dish_and_cuisine: str, restaurant: str) -> int:
+    """How many words match. One shared word does not name a restaurant: a search for biryani must not
+    return the desserts of "Biryani Express"."""
+    food, place = tokens(dish_and_cuisine), tokens(restaurant)
+    names_place = sum(w in place for w in words) >= 2
+    return sum(matches(w, food) or (names_place and w in place) for w in words)
 
 
 def parse(text: str | None) -> ParsedQuery:
@@ -83,5 +91,5 @@ def parse(text: str | None) -> ParsedQuery:
         elif raw == "jain":
             result.jain = True
         elif raw not in _FILLER and word not in _FILLER:
-            result.words.append(_SYNONYMS.get(word, word))
+            result.words.append(word)
     return result

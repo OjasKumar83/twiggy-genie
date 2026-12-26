@@ -80,3 +80,15 @@ async def test_unknown_cuisine_is_treated_as_text():
     async with connect(make_token()) as c:
         found = dishes(await c.ok("search_restaurants", cuisine="Dosa"))
         assert found and all("dosa" in d["name"].lower() for d in found[:3])
+
+
+async def test_a_restaurant_name_is_not_a_dish():
+    async with connect(make_token(city="Bengaluru")) as c:  # no biryani here, but a "Biryani Express 31"
+        result = await c.ok("search_restaurants", query="veg biryani")
+        assert dishes(result) == [] and "Nothing" in result["note"]
+        named = await c.ok("search_restaurants", query="Biryani Express")
+        assert [r["name"] for r in named["restaurants"]] == ["Biryani Express 31"]
+        both = await c.ok("search_restaurants", query="gulab jamun from Biryani Express")
+        assert dishes(both) and all("Gulab Jamun" in d["name"] for d in dishes(both))
+        sweets = await c.ok("search_restaurants", query="something sweet")
+        assert dishes(sweets) and all(r["cuisine"] == "Desserts" for r in sweets["restaurants"])

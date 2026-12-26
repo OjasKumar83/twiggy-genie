@@ -48,7 +48,7 @@ def _second_ask_reasons(user: User, total: int) -> list[str]:
     if total > threshold:
         reasons.append(f"The total of ₹{total} is above ₹{threshold}.")
     if user.budget is not None and total > user.budget:
-        reasons.append(f"The total of ₹{total} is above the user's usual budget of ₹{user.budget}.")
+        reasons.append(f"The total of ₹{total} is above your usual budget of ₹{user.budget}.")
     return reasons
 
 
@@ -124,6 +124,7 @@ def place(db: Session, user: User, confirmation_id: str) -> PlaceOrderResult:
         return PlaceOrderResult(
             result="second_confirmation_required",
             confirmation_id=second.id,
+            reasons=reasons,
             message=f"NOT PLACED. {' '.join(reasons)} Ask the user to confirm again. "
             "Only if they say yes, call place_order with this new confirmation_id.",
         )

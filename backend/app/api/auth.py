@@ -122,3 +122,10 @@ def mcp_token(user: CurrentUser) -> McpTokenOut:
         token=accounts.issue_token(user, "twiggy-mcp", MCP_TOKEN_TTL),
         mcp_url=f"{get_settings().public_base_url.rstrip('/')}/mcp",
     )
+
+
+@router.post("/revoke-tokens")
+def revoke_tokens(user: CurrentUser, response: Response, db: Db) -> UserOut:
+    """Disconnect every AI app and sign out every other device. This browser stays signed in."""
+    accounts.revoke_tokens(db, user)
+    return _sign_in(response, user)

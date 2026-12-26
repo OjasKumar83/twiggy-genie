@@ -118,7 +118,7 @@ class Turn:
 
     def _show_preview(self, result: dict) -> Event:
         shown = {k: result[k] for k in ("cart", "delivery_address", "eta_minutes", "warnings")}
-        self.memory.pending = {"id": result["confirmation_id"], "preview": shown}
+        self.memory.pending = {"id": result["confirmation_id"], "preview": shown | {"second_ask": False}}
         self.needs_preview = False
         return "preview", shown | {"second_ask": False}
 
@@ -148,8 +148,9 @@ class Turn:
             yield "cart", cart
         elif ok:
             # Above ₹2,000 or over budget: hold the new id and wait for another yes.
-            self.memory.pending = {"id": result["confirmation_id"], "preview": pending["preview"]}
-            yield "preview", pending["preview"] | {"second_ask": True}
+            again = pending["preview"] | {"second_ask": True}
+            self.memory.pending = {"id": result["confirmation_id"], "preview": again}
+            yield "preview", again
         call = {"id": call_id, "type": "function", "function": {"name": "place_order", "arguments": "{}"}}
         self.history += [
             {"role": "assistant", "content": "", "tool_calls": [call]},

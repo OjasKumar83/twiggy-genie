@@ -72,6 +72,12 @@ def issue_token(user: User, audience: Audience, ttl: timedelta) -> str:
     return jwt.encode(claims, get_settings().jwt_secret, algorithm="HS256")
 
 
+def revoke_tokens(db: Session, user: User) -> None:
+    """End every session and AI connection of this user."""
+    user.token_version += 1
+    db.flush()
+
+
 def user_from_token(db: Session, token: str, audience: Audience) -> User | None:
     try:
         claims = jwt.decode(

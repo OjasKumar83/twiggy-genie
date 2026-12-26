@@ -105,8 +105,7 @@ def search(
                 or any(guardrails.contains_allergen(d, a) for a in q.avoid)
             ):
                 continue
-            names = queries.tokens(f"{d.name} {r.name} {r.cuisine}")
-            scored.append((sum(queries.matches(w, names) for w in q.words), r, d))
+            scored.append((queries.score(q.words, f"{d.name} {r.cuisine}", r.name), r, d))
 
     exact = [(r, d) for score, r, d in scored if score == len(q.words)]
     chosen = [(r, d) for r, d in exact if guardrails.is_safe(user, d)]

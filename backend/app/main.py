@@ -8,7 +8,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 from app.api import auth, cart, catalog, chat, orders
 from app.api import eval as eval_api
 from app.db.seed import seed
-from app.domain.errors import DomainError
+from app.domain.errors import FOR_PEOPLE, DomainError
 from app.mcp.server import build_mcp_app
 
 _STATUS = {
@@ -58,7 +58,7 @@ def create_app() -> FastAPI:
 
     @app.exception_handler(DomainError)
     async def on_domain_error(_: Request, error: DomainError) -> JSONResponse:
-        body = {"code": error.code, "message": error.message}
+        body = {"code": error.code, "message": FOR_PEOPLE.get(error.code, error.message)}
         return JSONResponse(body, status_code=_STATUS.get(error.code, 400))
 
     @app.get("/api/health")

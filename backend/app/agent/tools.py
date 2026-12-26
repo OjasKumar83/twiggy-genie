@@ -15,6 +15,7 @@ from app.agent.memory import Memory
 from app.config import get_settings
 from app.db.models import User
 from app.domain import accounts, guardrails, query
+from app.domain.errors import FOR_PEOPLE
 
 # place_order is missing on purpose: only our code can place an order (see gate.py).
 MODEL_TOOLS = (
@@ -147,26 +148,9 @@ def label(name: str, args: dict, memory: Memory) -> str:
     return "Working on it"
 
 
-# Error messages are written for the model ("ask the user..."), so people see these instead.
-_PROBLEMS = {
-    "ALLERGEN_CONFLICT": "Not added: it contains something you avoid",
-    "DIET_CONFLICT": "Not added: it does not fit your diet",
-    "RESTAURANT_CLOSED": "This restaurant is closed right now",
-    "DIFFERENT_RESTAURANT": "Your cart has food from another restaurant",
-    "OUT_OF_DELIVERY_AREA": "This restaurant does not deliver to you",
-    "OVER_REQUEST_LIMIT": "Over the limit you set, so looking again",
-    "UNKNOWN_DISH": "Checking the menu first",
-    "CART_EMPTY": "Your cart is empty",
-    "CART_CHANGED": "Your cart changed, so here is a new bill",
-    "CONFIRMATION_EXPIRED": "That bill expired, so here is a new one",
-    "CANNOT_CANCEL": "Too late to cancel: the kitchen has started",
-    "ORDER_NOT_FOUND": "No order found",
-}
-
-
 def summary(name: str, ok: bool, result: dict | str) -> str:
     if not ok:
-        return _PROBLEMS.get(str(result).partition(":")[0], "That did not work, trying another way")
+        return FOR_PEOPLE.get(str(result).partition(":")[0], "That did not work, trying another way")
     match name:
         case "search_restaurants":
             count = result["total_restaurants"]

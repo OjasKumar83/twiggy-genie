@@ -94,4 +94,5 @@ class PlaceOrderResult(BaseModel):
     result: Literal["order_placed", "second_confirmation_required"]
     order: OrderOut | None = None
     confirmation_id: str | None = None
+    reasons: list[str] = []
     message: str

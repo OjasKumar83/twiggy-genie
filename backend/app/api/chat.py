@@ -31,6 +31,7 @@ class MessageOut(BaseModel):
 
 class HistoryOut(BaseModel):
     messages: list[MessageOut]
+    preview: dict | None = None  # the bill still waiting for a yes, so a reload can show it again
 
 
 async def _run(turn: Turn, events: asyncio.Queue[Event | None]) -> None:
@@ -69,11 +70,12 @@ async def send(body: MessageIn, user: CurrentUser) -> AsyncIterator[ServerSentEv
 async def history(user: CurrentUser) -> HistoryOut:
     saved = await to_thread.run_sync(memory.load, user.id)
     return HistoryOut(
+        preview=saved.pending and saved.pending["preview"],
         messages=[
             MessageOut(role=m["role"], text=m["content"])
             for m in saved.messages
             if m["role"] in ("user", "assistant") and m["content"]
-        ]
+        ],
     )
 
 
