@@ -12,13 +12,15 @@ _YES_PHRASES = (
     "order now", "book it", "kar do", "kardo", "kar dijiye", "kar dijie", "kar de", "de do", "bhej do",
     "mangwa do", "theek hai", "thik hai", "looks good", "sounds good", "all good",
     "कर दो", "कर दीजिए", "ठीक है", "भेज दो", "मंगवा दो",
+    "कर दें", "कर दे", "मँगवा दो",
 )  # fmt: skip
 _YES_WORDS = set(
     "yes yeah yep yup yess ya y ok okay okk sure confirm confirmed proceed done absolutely definitely "
-    "haan haa han haanji hanji bilkul chalega sahi हाँ हां हा बिल्कुल".split()
+    "haan haa han haanji hanji bilkul chalega sahi हाँ हां हा यस येस ओके ओक बिल्कुल बिलकुल".split()
 )
 _POLITE = set(
-    "please pls plz thanks thank you ji जी genie bhai yaar now and it this that the my order".split()
+    "please pls plz thanks thank you ji जी genie bhai yaar now and it this that the my order "
+    "ऑर्डर आर्डर प्लीज".split()
 )
 
 

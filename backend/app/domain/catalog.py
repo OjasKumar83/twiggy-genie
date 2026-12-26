@@ -50,7 +50,7 @@ def _allergen_note(user: User) -> str | None:
     if unknown := guardrails.unverifiable_allergens(user):
         return (
             f"Menus carry no label for: {', '.join(unknown)}. Only dish names were checked. "
-            "Tell the user to confirm with the restaurant."
+            "Please confirm with the restaurant."
         )
     return None
 
@@ -112,8 +112,8 @@ def search(
     notes = [_allergen_note(user)]
     if exact and not chosen:
         notes.append(
-            f"{len(exact)} dishes matched, but every one conflicts with the user's diet or allergies. "
-            "Say so and offer a safe alternative."
+            f"{len(exact)} dishes matched, but every one conflicts with the diet or allergies "
+            "on this profile. Try a different dish."
         )
     if not chosen and q.words:
         near = [(score, r, d) for score, r, d in scored if score and guardrails.is_safe(user, d)]
@@ -122,10 +122,12 @@ def search(
         if chosen:
             notes.append(
                 f"Nothing available matches '{' '.join(q.words)}' exactly. These are the closest dishes. "
-                "Tell the user they are different before adding one."
+                "They are not the same dish, so check before adding one."
             )
     if not chosen and not exact:
-        notes.append(f"Nothing in {user.city} matches these filters. Say so and suggest relaxing one.")
+        notes.append(
+            f"Nothing in {user.city} matches these filters. Changing one, such as the price, may help."
+        )
 
     by_restaurant: dict[str, tuple[Restaurant, list[Dish]]] = {}
     for r, d in chosen:

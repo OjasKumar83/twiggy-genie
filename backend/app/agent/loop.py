@@ -66,7 +66,7 @@ class Turn:
         definitions = [] if self.placed or self.memory.pending else await self.box.definitions()
         for step in range(MAX_STEPS):
             _, cart = await self.box.call("view_cart", {})
-            system = {"role": "system", "content": prompt.build_system(self.user, cart, usual)}
+            system = {"role": "system", "content": prompt.build_system(self.user, cart, usual, self.text)}
             available = definitions if step < MAX_STEPS - 1 else []  # the last step must answer
             answer = llm.Reply()
             async for part in llm.stream([system, *self.history], available):

@@ -9,8 +9,8 @@ class DomainError(Exception):
 
 # Messages above are written for models ("ask the user..."). People see these instead.
 FOR_PEOPLE = {
-    "ALLERGEN_CONFLICT": "Not added: it contains something you avoid",
-    "DIET_CONFLICT": "Not added: it does not fit your diet",
+    "ALLERGEN_CONFLICT": "This contains something you avoid",
+    "DIET_CONFLICT": "This does not fit your diet",
     "RESTAURANT_CLOSED": "This restaurant is closed right now",
     "DIFFERENT_RESTAURANT": "Your cart has food from another restaurant",
     "OUT_OF_DELIVERY_AREA": "This restaurant does not deliver to you",

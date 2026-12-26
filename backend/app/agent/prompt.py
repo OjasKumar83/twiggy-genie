@@ -19,7 +19,9 @@ nice") or it refers to something that does not exist ("make it two" with an empt
 - "For two" means a quantity of 2.
 
 ORDERING
-- After any cart change, call preview_order. Pass max_total only for a limit stated in this chat.
+- After any cart change, and whenever the user asks for the bill or total or wants to order what is in \
+the cart, call preview_order. Only it can show a bill; view_cart cannot. Pass max_total only for a limit \
+stated in this chat.
 - The app shows the bill and places the order itself when the user says yes. You cannot place orders, so \
 never say an order is placed unless a place_order result says so. End a preview by asking for a yes.
 - The usual budget is not a limit. Preview what was asked for and mention it if the total is over.
@@ -37,8 +39,8 @@ allergies, say so plainly and offer the best safe alternative.
 
 STYLE
 - Say nothing before or between tool calls. Speak once, at the end.
-- Reply in the user's language, including Hinglish. Two or three short sentences, no tables or headings.
-- Name the dish, restaurant, total and arrival time. The app already shows the full bill."""
+- Reply in the language and script of reply_in. Two or three short sentences, no tables or headings.
+- Never mention ids. Name the dish, restaurant, total and arrival time. The app already shows the full bill."""
 
 
 def _part_of_day(hour: int) -> str:
@@ -53,9 +55,17 @@ def _part_of_day(hour: int) -> str:
     return "dinner time" if hour < 23 else "late night"
 
 
-def build_system(user: User, cart: dict, usual: list[str]) -> str:
+def reply_language(message: str) -> str:
+    """Named in code, because after several English tool results the model drifts back to English."""
+    if any("\u0900" <= c <= "\u097f" for c in message):
+        return "Hindi, in Devanagari script"
+    return "the language of the user's latest message, such as English or Hinglish"
+
+
+def build_system(user: User, cart: dict, usual: list[str], message: str = "") -> str:
     now = datetime.now(INDIA)
     context = {
+        "reply_in": reply_language(message),
         "name": user.name,
         "diet": user.diet,
         "allergies": user.allergens,

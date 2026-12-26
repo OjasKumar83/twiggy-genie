@@ -7,7 +7,8 @@ from collections.abc import Iterator
 import httpx2
 import pytest
 
-from app.agent import gate, llm
+from app.agent import gate, llm, prompt
+from app.db.models import User
 from tests.conftest import BASE
 
 DOSA = "D0001"  # ₹343, Bengaluru
@@ -18,6 +19,7 @@ DOSA = "D0001"  # ₹343, Bengaluru
     [
         "yes", "Yes!", "yes please", "ok", "haan", "haan ji", "haan kar do", "place it", "yes, place it",
         "go ahead", "confirm the order", "theek hai", "Yes, order", "हाँ", "ठीक है", "👍 yes",
+        "यस", "ओके", "ऑर्डर कर दो", "हाँ ऑर्डर कर दो", "जी हाँ", "हाँ जी, कर दीजिए",
     ],
 )  # fmt: skip
 def test_clear_yes(text):
@@ -30,10 +32,21 @@ def test_clear_yes(text):
         "", "no", "yes but make it three", "haan do kar do", "ok what about dessert", "make it two",
         "yes or no?", "not yes", "don't place it", "is it spicy", "order biryani", "please", "👍",
         "yes and add a lassi", "cancel it", "nahi", "yes 2", "okay wait",
+        "जी", "ऑर्डर", "नहीं", "मत कर दो", "हाँ दो कर दो", "ऑर्डर कैंसल कर दो",
     ],
 )  # fmt: skip
 def test_not_a_clear_yes(text):
     assert not gate.is_clear_yes(text)
+
+
+@pytest.mark.parametrize(
+    ("message", "hindi"),
+    [("कुछ मीठा चाहिए", True), ("kuch meetha chahiye", False), ("something sweet", False)],
+)
+def test_a_hindi_message_asks_for_a_hindi_reply(message, hindi):
+    user = User(name="Asha", diet="veg", allergens=[], city="Pune", budget=None)
+    text = prompt.build_system(user, {"items": [], "restaurant_name": None}, [], message)
+    assert ('"reply_in": "Hindi, in Devanagari script"' in text) is hindi
 
 
 class Script:

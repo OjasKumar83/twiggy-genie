@@ -28,14 +28,16 @@ class Offer:
 
 
 OFFERS = (
-    Offer("20% off, up to ₹100", min_subtotal=199, max_saving=100, percent=20),
+    Offer("20% off above ₹199, up to ₹100", min_subtotal=199, max_saving=100, percent=20),
     Offer("₹75 off above ₹399", min_subtotal=399, max_saving=75),
     Offer("10% off, up to ₹150", min_subtotal=0, max_saving=150, percent=10),
 )
 
 
 def for_restaurant(restaurant_id: str) -> Offer:
-    return OFFERS[int(restaurant_id.removeprefix("R")) % len(OFFERS)]
+    # The dataset deals restaurants out to six cities in turn, so step once per round of six. Using the
+    # number alone would give every restaurant in a city the same offer.
+    return OFFERS[(int(restaurant_id.removeprefix("R")) // 6 + 1) % len(OFFERS)]
 
 
 def discount(cart: Cart, subtotal: int) -> int:

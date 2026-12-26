@@ -55,6 +55,10 @@ Why Twiggy Genie works the way it does. Newest decisions go at the bottom of eac
   The code now adds "nothing is ordered yet".
 - **Model: Nemotron 3.5 Super, with Lightning as fallback.** Of nine NVIDIA-hosted candidates, only these two
   answered on our account.
+- **The reply language is worked out in code.** In testing, a Hindi request got an English reply. Any
+  Devanagari in the message now tells the model to answer in Hindi.
+- **Only `preview_order` can show a bill.** Asked to "show my bill", the model once read the cart and asked for a
+  yes with no bill on screen. That yes would have placed nothing, but it was confusing, so the prompt says so now.
 - **Hidden reasoning stays on.** Turning it off was faster, but in a test it swapped a level 2 dish for a level
   3 one and called it milder.
 

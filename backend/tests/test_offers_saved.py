@@ -98,6 +98,11 @@ def test_offers_list_matches_what_the_cart_applies():
     assert offers and all(o["title"] == for_restaurant(o["restaurant_id"]).title for o in offers)
 
 
+@pytest.mark.parametrize("city", ["Bengaluru", "Chennai", "Delhi", "Hyderabad", "Mumbai", "Pune"])
+def test_every_city_has_every_offer(city):
+    assert {o["title"] for o in user(city=city).get("/api/offers").json()} == {o.title for o in OFFERS}
+
+
 def test_saving_dishes_is_private_repeatable_and_safe():
     me, other = user(), user()
     with ThreadPoolExecutor(5) as pool:  # five quick taps
