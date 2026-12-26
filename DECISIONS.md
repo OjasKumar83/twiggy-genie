@@ -29,3 +29,11 @@ Why Twiggy Genie works the way it does. Newest decisions go at the bottom of eac
 - **Stateless Streamable HTTP with JSON responses**, so any instance can serve any request.
 - **Separate token audiences** for the website and MCP: one cannot be used as the other.
 - **One extra tool, `update_cart_item`**, because "make it two" and swaps need an exact quantity.
+
+## Search
+- **Search understands descriptions, not only names.** In our first model comparison, both models searched for
+  "spicy veg", which is in no dish name, and found nothing. One needed six searches and the other gave up.
+  Words such as spicy, veg, jain, "under 300" and "no peanuts" now become filters. The same request takes one search.
+- **When nothing matches exactly, search returns the closest dishes and says so**, so the agent can be honest.
+- **The text "None" is read as "not given"**, because some models write it for filters they do not need.
+- **The usual budget is not a hard limit.** Going over it asks twice. Only a limit stated in the chat blocks.

@@ -1,0 +1,82 @@
+"""Search must understand how people and models describe food, not only how menus name it."""
+
+import pytest
+
+from tests.conftest import connect, make_token
+
+pytestmark = pytest.mark.anyio
+
+
+@pytest.fixture
+def anyio_backend():
+    return "asyncio"
+
+
+def dishes(result: dict) -> list[dict]:
+    return [d for r in result["restaurants"] for d in r["matching_dishes"]]
+
+
+async def test_descriptions_become_filters():
+    async with connect(make_token(city="Pune")) as c:
+        found = dishes(await c.ok("search_restaurants", query="spicy veg food under 250, no peanuts"))
+        assert found
+        for d in found:
+            assert d["spice_level"] >= 4 and d["veg_type"] == "veg" and d["price"] <= 250
+            assert "peanut" not in d["allergens"]
+
+
+async def test_time_and_diet_words():
+    async with connect(make_token()) as c:
+        quick = dishes(await c.ok("search_restaurants", query="something in 30 minutes"))
+        assert quick and all(d["eta_minutes"] <= 30 for d in quick)
+        jain = dishes(await c.ok("search_restaurants", query="light jain lunch"))
+        assert jain and all(d["jain_friendly"] and d["veg_type"] == "veg" for d in jain)
+        meat = dishes(await c.ok("search_restaurants", query="non-veg"))
+        assert meat and all(d["veg_type"] == "nonveg" for d in meat)
+
+
+async def test_plurals_and_hinglish():
+    async with connect(make_token(city="Chennai")) as c:
+        assert dishes(await c.ok("search_restaurants", query="chicken biryanis for 2 people"))
+        found = dishes(await c.ok("search_restaurants", query="kuch teekha khana"))
+        assert found and all(d["spice_level"] >= 4 for d in found)
+
+
+async def test_no_exact_match_returns_the_closest_and_says_so():
+    async with connect(make_token("veg", city="Pune")) as c:
+        result = await c.ok("search_restaurants", query="paneer biryani")
+        assert dishes(result) and "closest" in result["note"]
+        assert all("paneer" in d["name"].lower() for d in dishes(result))
+
+
+async def test_allergy_conflict_explains_and_offers_alternatives():
+    async with connect(make_token(allergens=["egg"], city="Delhi")) as c:
+        result = await c.ok("search_restaurants", query="egg fried rice")
+        assert "conflicts" in result["note"]
+        assert dishes(result) and all("egg" not in d["allergens"] for d in dishes(result))
+
+
+async def test_restaurant_numbers_match_exactly():
+    async with connect(make_token(city="Bengaluru")) as c:
+        result = await c.ok("search_restaurants", query="Dosa Junction 7")
+        assert [r["restaurant_id"] for r in result["restaurants"]] == ["R007"]
+
+
+async def test_text_none_means_not_given():
+    nothing = {
+        "cuisine": "None",
+        "max_price": "None",
+        "min_rating": "null",
+        "max_eta_minutes": "",
+        "limit": "None",
+    }
+    async with connect(make_token()) as c:
+        assert dishes(await c.ok("search_restaurants", query="none", veg_only="None", **nothing))
+        await c.ok("add_to_cart", dish_id="D0001")
+        await c.ok("preview_order", max_total="None")
+
+
+async def test_unknown_cuisine_is_treated_as_text():
+    async with connect(make_token()) as c:
+        found = dishes(await c.ok("search_restaurants", cuisine="Dosa"))
+        assert found and all("dosa" in d["name"].lower() for d in found[:3])

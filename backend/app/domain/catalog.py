@@ -5,11 +5,16 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.db.models import Dish, Restaurant, User
 from app.domain import guardrails
+from app.domain import query as queries
 from app.domain.delivery import travel_minutes
 from app.domain.errors import DomainError
 from app.domain.schemas import DishOut, MenuResult, RestaurantMatch, RestaurantOut, SearchResult
 
 DISHES_PER_RESTAURANT = 5
+SPICY, MILD = 4, 2
+CUISINES = (
+    "South Indian", "North Indian", "Chinese", "Street Food", "Healthy", "Seafood", "Biryani", "Desserts"
+)  # fmt: skip
 
 
 def _restaurant_fields(r: Restaurant) -> dict:
@@ -65,57 +70,82 @@ def search(
     include_closed: bool = False,
     limit: int = 8,
 ) -> SearchResult:
+    known_cuisine = next((c for c in CUISINES if cuisine and c.lower() == cuisine.strip().lower()), None)
+    if cuisine and not known_cuisine:
+        query = f"{query or ''} {cuisine}"  # "dosa" or "vegetarian" is not a cuisine; treat it as text
+    q = queries.parse(query)
+    veg_only = veg_only or q.veg
+    min_spice = min_spice or (SPICY if q.spicy else None)
+    max_spice = max_spice or (MILD if q.mild else None)
+    max_price = max_price if max_price is not None else q.max_price
+    max_eta_minutes = max_eta_minutes or q.max_eta_minutes
+
     stmt = select(Restaurant).where(Restaurant.city == user.city).options(selectinload(Restaurant.dishes))
     if not include_closed:
         stmt = stmt.where(Restaurant.is_open)
-    if cuisine:
-        stmt = stmt.where(Restaurant.cuisine.ilike(cuisine.strip()))
+    if known_cuisine:
+        stmt = stmt.where(Restaurant.cuisine == known_cuisine)
     if min_rating is not None:
         stmt = stmt.where(Restaurant.rating >= min_rating)
 
-    words = (query or "").lower().split()
-    matches: list[RestaurantMatch] = []
-    blocked_by_profile = 0
+    # Every dish that passes the filters, with how many of the words its names contain.
+    scored: list[tuple[int, Restaurant, Dish]] = []
+    travel: dict[str, int] = {}
     for r in db.scalars(stmt):
-        travel = travel_minutes(user, r)
-        found: list[Dish] = []
+        travel[r.id] = travel_minutes(user, r)
         for d in r.dishes:
-            haystack = f"{d.name} {r.name} {r.cuisine}".lower()
             if (
-                not all(w in haystack for w in words)
-                or (veg_only and d.veg_type != "veg")
+                (veg_only and d.veg_type != "veg")
+                or (q.nonveg and d.veg_type != "nonveg")
+                or (q.jain and not guardrails.fits_diet("jain", d))
                 or (max_price is not None and d.price > max_price)
-                or (max_eta_minutes is not None and d.prep_minutes + travel > max_eta_minutes)
+                or (max_eta_minutes is not None and d.prep_minutes + travel[r.id] > max_eta_minutes)
                 or (min_spice is not None and d.spice_level < min_spice)
                 or (max_spice is not None and d.spice_level > max_spice)
+                or any(guardrails.contains_allergen(d, a) for a in q.avoid)
             ):
                 continue
-            if guardrails.is_safe(user, d):
-                found.append(d)
-            else:
-                blocked_by_profile += 1
-        if found:
-            found.sort(key=lambda d: (-d.rating, d.price, d.id))
-            matches.append(
-                RestaurantMatch(
-                    **_restaurant_fields(r),
-                    matching_dishes=[_dish_out(d, travel) for d in found[:DISHES_PER_RESTAURANT]],
-                    total_matching_dishes=len(found),
-                )
-            )
-    matches.sort(key=lambda m: (-m.rating, m.restaurant_id))
+            names = queries.tokens(f"{d.name} {r.name} {r.cuisine}")
+            scored.append((sum(queries.matches(w, names) for w in q.words), r, d))
 
+    exact = [(r, d) for score, r, d in scored if score == len(q.words)]
+    chosen = [(r, d) for r, d in exact if guardrails.is_safe(user, d)]
     notes = [_allergen_note(user)]
-    if not matches and blocked_by_profile:
+    if exact and not chosen:
         notes.append(
-            f"{blocked_by_profile} dishes matched, but every one conflicts with the user's diet or "
-            "allergies. Say so and offer an alternative."
+            f"{len(exact)} dishes matched, but every one conflicts with the user's diet or allergies. "
+            "Say so and offer a safe alternative."
         )
-    elif not matches:
+    if not chosen and q.words:
+        near = [(score, r, d) for score, r, d in scored if score and guardrails.is_safe(user, d)]
+        best = max((score for score, _, _ in near), default=0)
+        chosen = [(r, d) for score, r, d in near if score == best]
+        if chosen:
+            notes.append(
+                f"Nothing available matches '{' '.join(q.words)}' exactly. These are the closest dishes. "
+                "Tell the user they are different before adding one."
+            )
+    if not chosen and not exact:
         notes.append(f"Nothing in {user.city} matches these filters. Say so and suggest relaxing one.")
+
+    by_restaurant: dict[str, tuple[Restaurant, list[Dish]]] = {}
+    for r, d in chosen:
+        by_restaurant.setdefault(r.id, (r, []))[1].append(d)
+    results = [
+        RestaurantMatch(
+            **_restaurant_fields(r),
+            matching_dishes=[
+                _dish_out(d, travel[r.id])
+                for d in sorted(dishes, key=lambda d: (-d.rating, d.price, d.id))[:DISHES_PER_RESTAURANT]
+            ],
+            total_matching_dishes=len(dishes),
+        )
+        for r, dishes in by_restaurant.values()
+    ]
+    results.sort(key=lambda m: (-m.rating, m.restaurant_id))
     return SearchResult(
-        restaurants=matches[:limit],
-        total_restaurants=len(matches),
+        restaurants=results[:limit],
+        total_restaurants=len(results),
         note=" ".join(n for n in notes if n) or None,
     )
 

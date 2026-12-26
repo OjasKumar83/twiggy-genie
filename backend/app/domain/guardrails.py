@@ -63,13 +63,14 @@ def unverifiable_allergens(user: User) -> list[str]:
     return [a for a in user.allergens if a not in KNOWN_ALLERGENS]
 
 
+def contains_allergen(dish: Dish, allergen: str) -> bool:
+    if allergen in KNOWN_ALLERGENS:
+        return allergen in dish.allergens
+    return allergen.replace("_", " ") in dish.name.lower()  # no label exists, so check the name
+
+
 def allergen_conflicts(user: User, dish: Dish) -> list[str]:
-    name = dish.name.lower()
-    return [
-        a
-        for a in user.allergens
-        if a in dish.allergens or (a not in KNOWN_ALLERGENS and a.replace("_", " ") in name)
-    ]
+    return [a for a in user.allergens if contains_allergen(dish, a)]
 
 
 def fits_diet(diet: str, dish: Dish) -> bool:
