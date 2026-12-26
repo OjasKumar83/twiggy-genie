@@ -1,5 +1,6 @@
 import type { DishOption } from '../../api/chat';
 import { DishImage } from '../../components/DishImage';
+import { ArrivesIn, Rating } from '../../components/Facts';
 import { VegMark } from '../../components/VegMark';
 import { rupees } from '../../lib/format';
 import { baseDishName, variantLabel } from '../../lib/dishImage';
@@ -31,7 +32,9 @@ export function DishOptions({ title, dishes, disabled, onPick }: Props) {
                 {variantLabel(dish.name)} · {dish.restaurant}
               </small>
               <span className={styles.optionFacts}>
-                <b>{rupees(dish.price)}</b> {dish.eta_minutes} min · ★ {dish.rating.toFixed(1)}
+                <b>{rupees(dish.price)}</b>
+                <ArrivesIn minutes={dish.eta_minutes} />
+                <Rating value={dish.rating} />
               </span>
               <VegMark type={dish.veg_type} />
             </button>

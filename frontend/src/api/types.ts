@@ -85,7 +85,7 @@ export interface MenuResult {
   note: string | null;
 }
 
-export interface CartLine {
+interface CartLine {
   dish_id: string;
   name: string;
   unit_price: number;

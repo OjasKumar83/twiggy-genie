@@ -1,0 +1,71 @@
+.table {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+/* Plates fade out before they reach the top bar, so its words stay readable. */
+@media (min-width: 900px) {
+  .table {
+    mask: linear-gradient(transparent 3rem, black 8.5rem);
+  }
+}
+
+.table[data-held] {
+  cursor: grabbing;
+}
+
+.disc {
+  position: absolute;
+  top: var(--disc-y);
+  left: var(--disc-x);
+  width: var(--disc);
+  height: var(--disc);
+  margin: calc(var(--disc) / -2) 0 0 calc(var(--disc) / -2);
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, transparent 99.4%, rgb(255 255 255 / 0.22) 99.6%, transparent),
+    radial-gradient(closest-side, transparent 60%, rgb(0 0 0 / 0.1) 60.2%, transparent 61%),
+    repeating-conic-gradient(from var(--grain), rgb(255 255 255 / 0.045) 0deg 3deg, transparent 5deg 10deg),
+    rgb(255 255 255 / 0.09);
+  box-shadow: 0 40px 90px -20px rgb(0 0 0 / 0.28);
+}
+
+.plate {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--size);
+  height: var(--size);
+  will-change: transform;
+}
+
+/* The shadow stays put while the plate above it turns. */
+.plate::before {
+  content: '';
+  position: absolute;
+  inset: 3% -3% -9%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(0 0 0 / 0.5) 78%, transparent);
+  filter: blur(14px);
+  opacity: 0.75;
+}
+
+.plate img,
+.plate i {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  transform: rotate(var(--turn));
+}
+
+/* An empty plate, waiting for food. */
+.plate i {
+  background:
+    radial-gradient(closest-side, #e9e7e2 66%, #cfccc5 67%, #f4f2ee 70%, #e4e1da 97%, #cbc8c0);
+}

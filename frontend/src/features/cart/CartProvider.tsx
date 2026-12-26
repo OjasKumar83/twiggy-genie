@@ -1,11 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { createContext, type ReactNode, use, useState } from 'react';
+import { createContext, type ReactNode, use, useCallback, useMemo, useState } from 'react';
 import { addItem } from '../../api/cart';
 import { ApiError } from '../../api/http';
 import type { Cart } from '../../api/types';
 import { Button } from '../../components/Button';
 import { Dialog } from '../../components/Dialog';
 import { useToast } from '../../components/Toast';
+import { flyToCart } from '../../lib/flight';
 import { friendlyError } from '../../lib/messages';
 import { CartPanel } from './CartPanel';
 import { cartKey } from './useCart';
@@ -18,7 +19,8 @@ interface DishRef {
 
 interface CartActions {
   openCart: () => void;
-  addDish: (dish: DishRef) => void;
+  /** `from` is the control that was pressed; the dish's picture flies from there to the cart. */
+  addDish: (dish: DishRef, from?: Element) => void;
   addingId: string | null;
 }
 
@@ -37,11 +39,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [addingId, setAddingId] = useState<string | null>(null);
   const [replacing, setReplacing] = useState<DishRef | null>(null);
 
-  async function add(dish: DishRef, replaceCart: boolean) {
+  const add = useCallback(async (dish: DishRef, replaceCart: boolean, from?: Element) => {
     setAddingId(dish.dish_id);
+    // Found before the request, because the pressed button is gone once the dish is in the cart.
+    const card = from?.closest('[data-dish]');
     try {
       queryClient.setQueryData(cartKey, await addItem(dish.dish_id, 1, replaceCart));
-      toast(`Added ${dish.name} to your cart`);
+      flyToCart(card);
+      toast(`Added ${dish.name} to your cart`, 'said');
     } catch (error) {
       // Never empty a cart without asking first.
       if (error instanceof ApiError && error.code === 'DIFFERENT_RESTAURANT') setReplacing(dish);
@@ -49,12 +54,17 @@ export function CartProvider({ children }: { children: ReactNode }) {
     } finally {
       setAddingId(null);
     }
-  }
+  }, [queryClient, toast]);
+
+  const actions = useMemo<CartActions>(
+    () => ({ openCart: () => setOpen(true), addDish: (dish, from) => void add(dish, false, from), addingId }),
+    [add, addingId],
+  );
 
   const oldPlace = queryClient.getQueryData<Cart>(cartKey)?.restaurant_name ?? 'another restaurant';
 
   return (
-    <CartContext value={{ openCart: () => setOpen(true), addDish: (dish) => void add(dish, false), addingId }}>
+    <CartContext value={actions}>
       {children}
       <Dialog open={open} onClose={() => setOpen(false)} title="Your cart" variant="drawer">
         <CartPanel onLeave={() => setOpen(false)} />

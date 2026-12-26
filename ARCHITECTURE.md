@@ -27,7 +27,6 @@ Genie has to go through MCP like any outside client. No route skips a check.
 | `backend/app/agent` | Genie: the graph, its state, the actions, the "yes" gate, the model client |
 | `backend/evals` | The 40-intent runner and the model comparison |
 | `frontend/src/features` | One folder for each part of the app: home, restaurant, cart, chat, orders, profile |
-| `frontend/src/seasons` | One file for each season's look |
 | `deploy` | Server setup, service, HTTPS and update scripts |
 
 ## Placing an order

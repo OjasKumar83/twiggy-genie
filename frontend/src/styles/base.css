@@ -13,20 +13,22 @@ body {
   min-height: 100dvh;
   background: var(--bg);
   color: var(--ink);
-  font-family: var(--font-body);
+  font-family: var(--font);
   font-size: var(--text-body);
+  font-weight: 440;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
 
+/* Headings use the wide cut of the same typeface. */
 h1,
 h2,
 h3 {
   margin: 0;
-  font-family: var(--font-display);
-  font-weight: 750;
-  line-height: 1.12;
-  letter-spacing: -0.015em;
+  font-weight: 780;
+  font-stretch: 112%;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
   text-wrap: balance;
 }
 
@@ -38,7 +40,14 @@ h2 {
 }
 h3 {
   font-size: var(--text-h3);
+  font-stretch: 105%;
   line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+
+strong,
+b {
+  font-weight: 700;
 }
 
 p {
@@ -47,7 +56,9 @@ p {
 }
 
 ul,
-ol {
+ol,
+dl,
+dd {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -78,6 +89,7 @@ textarea {
 
 button {
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 
 button:disabled {
@@ -90,10 +102,18 @@ textarea {
   width: 100%;
   min-height: var(--tap-large);
   padding: var(--space-3) var(--space-4);
-  border: 2px solid var(--line-strong);
+  border: 1.5px solid var(--line-strong);
   border-radius: var(--radius-m);
   background: var(--surface);
   color: var(--ink);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  border-color: var(--ink);
+  outline-offset: 1px;
 }
 
 textarea {
@@ -102,7 +122,7 @@ textarea {
 
 ::placeholder {
   color: var(--ink-soft);
-  opacity: 0.85;
+  opacity: 1;
 }
 
 :focus-visible {
@@ -124,6 +144,17 @@ main:focus {
   white-space: nowrap;
 }
 
+/* Full-width bands keep their contents in the page's column with this. */
+.wrap {
+  padding-inline: max(var(--space-4), calc((100% - var(--page)) / 2));
+}
+
+@media (min-width: 56rem) {
+  .wrap {
+    padding-inline: max(var(--space-6), calc((100% - var(--page)) / 2));
+  }
+}
+
 .skip-link {
   position: fixed;
   top: var(--space-2);
@@ -132,6 +163,7 @@ main:focus {
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-s);
   background: var(--surface);
+  color: var(--ink);
   transform: translateY(-200%);
 }
 
@@ -145,7 +177,9 @@ main:focus {
   *::after {
     scroll-behavior: auto !important;
     animation-duration: 0.001ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
+    transition-delay: 0ms !important;
   }
 }

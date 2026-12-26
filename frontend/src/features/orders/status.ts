@@ -1,7 +1,8 @@
 import { Bike, ChefHat, CircleCheck, CircleX, PackageCheck, ReceiptText, type LucideIcon } from 'lucide-react';
-import type { OrderStatus } from '../../api/types';
+import type { Order, OrderStatus } from '../../api/types';
 
-export const FINAL: OrderStatus[] = ['DELIVERED', 'CANCELLED'];
+/** Still on its way: neither delivered nor cancelled. */
+export const isActive = ({ status }: Pick<Order, 'status'>) => status !== 'DELIVERED' && status !== 'CANCELLED';
 
 export const STEPS: OrderStatus[] = ['PLACED', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED'];
 

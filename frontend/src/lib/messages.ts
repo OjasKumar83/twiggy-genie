@@ -7,6 +7,7 @@ import { ApiError } from '../api/http';
 
 const OUR_WORDS: Record<string, string> = {
   NETWORK: 'We can’t reach Twiggy. Check your internet, then try again.',
+  SLOW: 'Twiggy is very busy right now. Wait a moment, then try again.',
   TOO_MANY_REQUESTS: 'That was a lot at once. Wait a minute, then try again.',
   UNTRUSTED_ORIGIN: 'This website is not allowed to use Twiggy yet. Its address must be added to the backend.',
   SERVER: 'Something went wrong on our side. Wait a moment, then try again.',

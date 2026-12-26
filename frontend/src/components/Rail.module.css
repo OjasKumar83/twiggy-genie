@@ -1,0 +1,127 @@
+.section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: var(--tap);
+}
+
+.arrows {
+  display: none;
+  gap: var(--space-2);
+}
+
+.arrows button {
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  transition: opacity 0.2s, transform 0.2s;
+}
+
+.arrows button:active {
+  transform: scale(0.92);
+}
+
+.arrows button:disabled {
+  opacity: 0.4;
+}
+
+.row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: min(62vw, 15.5rem);
+  gap: var(--space-4);
+  /* Room for shadows and focus rings, and photos that run to the screen's edge. */
+  margin: -0.5rem calc(var(--space-4) * -1);
+  padding: 0.5rem var(--space-4);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: var(--space-4);
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+
+.row > * {
+  scroll-snap-align: start;
+}
+
+@media (min-width: 56rem) {
+  .arrows {
+    display: flex;
+  }
+}
+
+/*
+ * Cards swing open as the row scrolls into view. The scrollbar itself drives this (a "view timeline"),
+ * so scrolling stays the browser's own. The row scrolls sideways, so the timeline has to be the section's.
+ */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .section {
+      view-timeline: --row block;
+    }
+
+    .head h2 {
+      animation: open linear both;
+      animation-timeline: --row;
+      animation-range: entry 15% entry 70%;
+    }
+
+    .row {
+      overflow-y: hidden;
+    }
+
+    .row > * {
+      transform-origin: left;
+      animation: deal linear both;
+      animation-timeline: --row;
+      animation-range: entry calc(var(--i, 5) * 7%) entry calc(60% + var(--i, 5) * 8%);
+    }
+
+    .row > :nth-child(1) {
+      --i: 0;
+    }
+
+    .row > :nth-child(2) {
+      --i: 1;
+    }
+
+    .row > :nth-child(3) {
+      --i: 2;
+    }
+
+    .row > :nth-child(4) {
+      --i: 3;
+    }
+
+    .row > :nth-child(5) {
+      --i: 4;
+    }
+  }
+}
+
+/* Hinged on the left edge, which never moves: the row snaps to those edges, so a slide would scroll it. */
+@keyframes deal {
+  from {
+    opacity: 0;
+    transform: perspective(50rem) rotateY(-72deg) scale(0.88);
+  }
+}
+
+/* The title's letters start narrow and stretch to full width. */
+@keyframes open {
+  from {
+    font-stretch: 75%;
+  }
+}

@@ -1,4 +1,4 @@
-import { RotateCcw, Send } from 'lucide-react';
+import { ArrowUp, RotateCcw } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { Button } from '../../components/Button';
@@ -23,7 +23,7 @@ import { openPreviewKey } from './chatReducer';
 import { spokenReply } from './voice/speech';
 import { useReadAloud } from './voice/useReadAloud';
 import { useSpeechInput } from './voice/useSpeechInput';
-import { Listening, useVoiceLang, VoiceBar } from './voice/VoiceBar';
+import { Listening, SpeakButton, useVoiceLang, VoiceNote } from './voice/VoiceBar';
 
 export function ChatPage() {
   useDocumentTitle('Genie');
@@ -74,7 +74,7 @@ export function ChatPage() {
   // Follow new messages unless the reader has scrolled up.
   useEffect(() => {
     const box = log.current;
-    if (box && stick.current) box.scrollTop = box.scrollHeight;
+    if (box && stick.current && items.length) box.scrollTop = box.scrollHeight;
   }, [items, busy]);
 
   // A voice problem is shown at the end of the conversation, so bring it into view.
@@ -105,13 +105,13 @@ export function ChatPage() {
     <div className={styles.page}>
       <section className={styles.chat} aria-labelledby="chat-title">
         <header className={styles.head}>
-          <GenieMark size={44} />
+          <GenieMark size={44} busy={busy} />
           <div>
             <h1 id="chat-title">Genie</h1>
-            <p>Your ordering helper</p>
+            <p>{busy ? 'On it…' : 'Orders only after your yes'}</p>
           </div>
           {items.length > 0 && (
-            <Button variant="secondary" onClick={() => setConfirmReset(true)} icon={<RotateCcw aria-hidden size={20} />}>
+            <Button variant="quiet" onClick={() => setConfirmReset(true)} icon={<RotateCcw aria-hidden size={18} />}>
               Start over
             </Button>
           )}
@@ -142,14 +142,13 @@ export function ChatPage() {
             </>
           ) : !items.length && !wish ? (
             <div className={styles.welcome}>
-              <GenieMark size={72} />
               <h2>Hi {firstName(user.name)}, what sounds good?</h2>
               <p>Say it your way. I find dishes, fill your cart and wait for your yes before ordering.</p>
               <div className={styles.ideas}>
                 {suggestions.map((idea) => (
-                  <Button key={idea} variant="secondary" wide onClick={() => say(idea)}>
+                  <button key={idea} type="button" onClick={() => say(idea)}>
                     {idea}
-                  </Button>
+                  </button>
                 ))}
               </div>
             </div>
@@ -167,12 +166,8 @@ export function ChatPage() {
           )}
           {thinking && (
             <p className={styles.thinking}>
-              <span aria-hidden>
-                <i />
-                <i />
-                <i />
-              </span>
-              Genie is thinking
+              <GenieMark size={36} busy />
+              <span>Genie is thinking</span>
             </p>
           )}
           {voice.problem && (
@@ -210,6 +205,14 @@ export function ChatPage() {
                   setText('');
                 }}
               >
+                <SpeakButton
+                  input={voice}
+                  disabled={busy || history !== 'ready'}
+                  onSpeak={() => {
+                    stopSpeaking(); // so the microphone does not hear Genie
+                    voice.start(lang);
+                  }}
+                />
                 <label htmlFor="message" className="visually-hidden">
                   Message to Genie
                 </label>
@@ -218,26 +221,15 @@ export function ChatPage() {
                   value={text}
                   maxLength={1000}
                   autoComplete="off"
-                  placeholder="Type here"
+                  placeholder="Tell Genie what you want"
                   disabled={history !== 'ready'}
                   onChange={(event) => setText(event.target.value)}
                 />
-                <Button type="submit" busy={busy} disabled={history !== 'ready' || !text.trim()} icon={<Send aria-hidden size={22} />}>
-                  Send
-                </Button>
+                <button type="submit" className={styles.send} disabled={busy || history !== 'ready' || !text.trim()} aria-label="Send">
+                  <ArrowUp aria-hidden size={22} strokeWidth={2.5} />
+                </button>
               </form>
-              <VoiceBar
-                input={voice}
-                disabled={busy || history !== 'ready'}
-                speaking={speaking}
-                lang={lang}
-                onLang={setLang}
-                onStopSpeaking={stopSpeaking}
-                onSpeak={() => {
-                  stopSpeaking(); // so the microphone does not hear Genie
-                  voice.start(lang);
-                }}
-              />
+              <VoiceNote input={voice} speaking={speaking} onStopSpeaking={stopSpeaking} lang={lang} onLang={setLang} />
             </>
           )}
         </div>

@@ -2,6 +2,7 @@
 .panel,
 .foot {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
 }
 
@@ -17,48 +18,66 @@
   color: var(--accent);
 }
 
+.empty p {
+  color: var(--ink-soft);
+}
+
+.from {
+  color: var(--ink-soft);
+}
+
 .lines {
   display: grid;
+  gap: var(--space-4);
 }
 
 .lines li {
   display: grid;
-  grid-template-columns: 1fr auto;
-  gap: var(--space-3);
-  padding: var(--space-4) 0;
-  border-top: 1px solid var(--line);
+  grid-template-columns: 3.75rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.thumb {
+  align-self: start;
+  width: 3.75rem;
+  height: 3.75rem;
+  border-radius: 50%;
 }
 
 .name {
-  font-weight: 700;
+  font-weight: 650;
   line-height: 1.3;
 }
 
 .each {
   color: var(--ink-soft);
+  font-size: var(--text-label);
 }
 
 .lineTotal {
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
+  align-self: start;
+  font-weight: 700;
 }
 
 .stepper {
-  grid-column: 1 / -1;
+  grid-column: 2 / -1;
   justify-self: end;
 }
 
 .foot {
-  padding-top: var(--space-3);
-  border-top: 2px dashed var(--line-strong);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
 }
 
 .total {
   display: flex;
+  align-items: baseline;
   justify-content: space-between;
-  font-family: var(--font-display);
   font-size: 1.625rem;
   font-weight: 800;
+  font-stretch: 110%;
+  letter-spacing: -0.02em;
 }
 
 .inline {
@@ -66,19 +85,20 @@
   vertical-align: -0.2em;
 }
 
-/* Stays at the bottom of the drawer or side cart while the bill scrolls behind it. */
+/* Stays in reach at the bottom while the bill scrolls behind it. */
 .actions {
   position: sticky;
   bottom: -1.5rem;
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-2);
   margin: 0 -0.25rem -1.5rem;
   padding: var(--space-3) 0.25rem 1.5rem;
-  background: var(--bg);
+  background: linear-gradient(to top, var(--surface) 85%, transparent);
 }
 
 .note {
   color: var(--ink-soft);
+  font-size: var(--text-label);
   text-align: center;
 }
 
@@ -88,28 +108,24 @@
   justify-content: space-between;
   gap: var(--space-3);
   width: 100%;
-  min-height: 4rem;
-  padding: var(--space-3) var(--space-5);
+  min-height: var(--tap-large);
+  padding: 0 var(--space-5);
   border: 0;
-  border-radius: var(--radius-m);
-  background: var(--accent);
-  color: var(--on-accent);
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--on-accent-soft);
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  box-shadow: var(--shadow-lift);
 }
 
 .barAction {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  font-size: var(--text-lead);
 }
 
 .sums {
   display: grid;
   gap: var(--space-1);
-  font-variant-numeric: tabular-nums;
 }
 
 .sums div {

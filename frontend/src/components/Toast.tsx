@@ -2,7 +2,8 @@ import { CircleCheck, TriangleAlert } from 'lucide-react';
 import { createContext, type ReactNode, use, useCallback, useRef, useState } from 'react';
 import styles from './Toast.module.css';
 
-type Tone = 'success' | 'error';
+/** `said` is for screen readers only, when the screen already shows what happened. */
+type Tone = 'success' | 'error' | 'said';
 type ShowToast = (message: string, tone?: Tone) => void;
 
 const ToastContext = createContext<ShowToast>(() => undefined);
@@ -23,7 +24,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext value={show}>
       {children}
       <div className={styles.region} role="status" aria-live="polite">
-        {toast && (
+        {toast?.tone === 'said' && (
+          <p key={toast.key} className="visually-hidden">
+            {toast.message}
+          </p>
+        )}
+        {toast && toast.tone !== 'said' && (
           <div key={toast.key} className={styles.toast} data-tone={toast.tone}>
             {toast.tone === 'success' ? <CircleCheck aria-hidden size={24} /> : <TriangleAlert aria-hidden size={24} />}
             <p>{toast.message}</p>

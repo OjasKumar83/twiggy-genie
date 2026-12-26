@@ -1,21 +1,17 @@
-import { useQuery } from '@tanstack/react-query';
-import { listOrders } from '../../api/orders';
 import { LinkButton } from '../../components/Button';
+import { Plate } from '../../components/Plate';
 import { EmptyState, ErrorState, Loading } from '../../components/States';
 import { dayAndTime, rupees } from '../../lib/format';
 import { orderPath, PATHS } from '../../lib/paths';
+import { bestPlate } from '../../lib/plates';
 import { useDocumentTitle } from '../../lib/useDocumentTitle';
 import styles from './Orders.module.css';
-import { FINAL, STATUS } from './status';
+import { isActive, STATUS } from './status';
+import { useOrders } from './useOrders';
 
 export function OrdersPage() {
   useDocumentTitle('Your orders');
-  const orders = useQuery({
-    queryKey: ['orders'],
-    queryFn: listOrders,
-    staleTime: 0,
-    refetchInterval: (query) => (query.state.data?.some((order) => !FINAL.includes(order.status)) ? 10_000 : false),
-  });
+  const orders = useOrders();
 
   return (
     <div className={styles.page}>
@@ -33,22 +29,23 @@ export function OrdersPage() {
         <ul className={styles.list}>
           {orders.data.map((order) => {
             const { short, Icon } = STATUS[order.status];
-            const active = !FINAL.includes(order.status);
+            const active = isActive(order);
             return (
-              <li key={order.order_id} className={styles.card}>
-                <p className={styles.badge} data-status={order.status}>
-                  <Icon aria-hidden size={20} /> {short}
-                </p>
-                <h2>{order.restaurant_name}</h2>
-                <p>{order.items.map((line) => `${line.quantity} × ${line.name}`).join(', ')}</p>
-                <p className={styles.soft}>
-                  {rupees(order.total)} · {dayAndTime(order.placed_at)}
-                </p>
-                <div>
-                  <LinkButton to={orderPath(order.order_id)} variant={active ? 'primary' : 'secondary'}>
-                    {active ? 'Track order' : 'See details'}
-                  </LinkButton>
+              <li key={order.order_id} className={styles.row}>
+                <Plate name={bestPlate(order.items.map((line) => line.name))} className={styles.small} />
+                <div className={styles.about}>
+                  <p className={styles.badge} data-status={order.status}>
+                    <Icon aria-hidden size={16} /> {short}
+                  </p>
+                  <h2>{order.restaurant_name}</h2>
+                  <p>{order.items.map((line) => `${line.quantity} × ${line.name}`).join(', ')}</p>
+                  <p className={styles.soft}>
+                    {rupees(order.total)} · {dayAndTime(order.placed_at)}
+                  </p>
                 </div>
+                <LinkButton to={orderPath(order.order_id)} variant={active ? 'primary' : 'secondary'}>
+                  {active ? 'Track order' : 'See details'}
+                </LinkButton>
               </li>
             );
           })}

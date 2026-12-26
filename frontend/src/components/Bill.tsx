@@ -15,7 +15,7 @@ interface BillProps {
 }
 
 /** The order, laid out like a paper bill, exactly as it will be placed. */
-export function Bill({ cart, address, etaMinutes, warnings = [], children }: BillProps) {
+export function Bill({ cart, address, etaMinutes, warnings, children }: BillProps) {
   return (
     <div className={styles.bill}>
       <div className={styles.paper}>
@@ -64,7 +64,7 @@ export function Bill({ cart, address, etaMinutes, warnings = [], children }: Bil
           </div>
         </dl>
       </div>
-      {warnings.length > 0 && (
+      {warnings && warnings.length > 0 && (
         <Notice tone="warn">
           {warnings.map((warning) => (
             <p key={warning}>{warning}</p>

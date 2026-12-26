@@ -13,5 +13,6 @@ export const dishSlug = (name: string) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
 
-/** Photo for a dish. <DishImage> shows a drawn placeholder when the file is missing. */
+/** Photo for a dish, 960 wide, or 640 for most screens. <DishImage> shows a drawn plate when the file is missing. */
 export const dishImage = (name: string) => `${APP_PATH}food/${dishSlug(name)}.webp`;
+export const smallDishImage = (name: string) => `${APP_PATH}food/small/${dishSlug(name)}.webp`;

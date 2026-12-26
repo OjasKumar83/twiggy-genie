@@ -19,7 +19,7 @@ export type ChatItem = { key: number } & (
 
 type NewItem = ChatItem extends infer T ? (T extends ChatItem ? Omit<T, 'key'> : never) : never;
 
-export type ChatAction =
+type ChatAction =
   | { type: 'history'; messages: ChatMessage[]; preview: ChatPreview | null }
   | { type: 'send'; text: string }
   | { type: 'event'; event: ChatEvent }

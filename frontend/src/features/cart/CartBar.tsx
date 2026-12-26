@@ -4,13 +4,13 @@ import styles from './Cart.module.css';
 import { useCartActions } from './CartProvider';
 import { itemCount, useCart } from './useCart';
 
-/** Phones: a bar that stays in reach whenever the cart has something in it. */
+/** In the chat on phones: the cart, one tap away, above the message box. */
 export function CartBar() {
   const { data } = useCart();
   const { openCart } = useCartActions();
   if (!data?.items.length) return null;
   return (
-    <button type="button" className={styles.bar} onClick={openCart}>
+    <button type="button" className={styles.bar} onClick={openCart} data-cart-target>
       <span>
         {plural(itemCount(data), 'item')} · {rupees(data.total)}
       </span>

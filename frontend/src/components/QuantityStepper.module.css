@@ -1,42 +1,43 @@
 .stepper {
-  display: inline-flex;
-  align-items: stretch;
-  border: 2px solid var(--accent);
-  border-radius: var(--radius-m);
-  background: var(--surface);
-  overflow: hidden;
+  display: inline-grid;
+  grid-template-columns: var(--tap) 2rem var(--tap);
+  height: var(--tap);
+  border-radius: var(--radius-pill);
+  background: var(--ink);
+  color: var(--surface);
+  animation: open 0.35s var(--ease-out);
 }
 
 .stepper button {
   display: grid;
-  justify-items: center;
-  align-content: center;
-  min-width: 4rem;
-  min-height: 3.25rem;
-  padding: var(--space-1);
+  place-items: center;
   border: 0;
-  background: var(--accent-soft);
-  color: var(--on-accent-soft);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: inherit;
+  transition: background-color 0.15s, transform 0.2s;
 }
 
-.stepper button:focus-visible {
-  outline-offset: -4px;
+.stepper button:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.16);
 }
 
-.stepper button:disabled {
-  opacity: 0.5;
-}
-
-.stepper small {
-  font-size: var(--text-label);
-  font-weight: 700;
-  line-height: 1.1;
+.stepper button:active:not(:disabled) {
+  transform: scale(0.88);
 }
 
 .stepper output {
   display: grid;
   place-items: center;
-  min-width: 2.75rem;
-  font-size: var(--text-lead);
-  font-weight: 800;
+  font-weight: 750;
+}
+
+/* Grows out of the round plus it replaces. */
+@keyframes open {
+  from {
+    clip-path: inset(0 0 0 calc(100% - var(--tap)) round 999px);
+  }
+  to {
+    clip-path: inset(0 round 999px);
+  }
 }

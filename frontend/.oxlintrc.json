@@ -1,0 +1,26 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["react", "jsx-a11y", "import", "typescript", "unicorn", "oxc"],
+  "categories": { "correctness": "error", "perf": "error" },
+  "rules": {
+    "react/react-in-jsx-scope": "off",
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error",
+
+    // Lists that never reorder: chat text and the credits page.
+    "react/no-array-index-key": "off",
+    // Focus moves on purpose when a step or the search box opens.
+    "jsx-a11y/no-autofocus": "off",
+    // A native <dialog> closes with Escape by itself; the click is only for the area around it.
+    "jsx-a11y/click-events-have-key-events": "off",
+    "jsx-a11y/no-noninteractive-element-interactions": "off",
+    // The chat log scrolls, so the keyboard must be able to reach it.
+    "jsx-a11y/no-noninteractive-tabindex": "off",
+    // role="status" and role="group" are read out more reliably than <output> and <fieldset>.
+    "jsx-a11y/prefer-tag-over-role": "off",
+    // A stream is read piece by piece.
+    "no-await-in-loop": "off",
+    "oxc/no-map-spread": "off"
+  },
+  "ignorePatterns": ["dist"]
+}

@@ -1,15 +1,14 @@
-import { Plus } from 'lucide-react';
+import { useState } from 'react';
 import type { Restaurant } from '../../api/types';
-import { Button } from '../../components/Button';
+import { AddControl } from '../../components/AddControl';
 import { DishImage } from '../../components/DishImage';
 import { ArrivesIn, Rating, Spice } from '../../components/Facts';
-import { QuantityStepper } from '../../components/QuantityStepper';
+import { RollingNumber } from '../../components/RollingNumber';
 import { VegMark } from '../../components/VegMark';
 import { variantLabel } from '../../lib/dishImage';
-import { plural, rupees } from '../../lib/format';
+import { rupees } from '../../lib/format';
 import { allergenLabel } from '../../lib/labels';
-import { useCartActions } from '../cart/CartProvider';
-import { useCart, useSetQuantity } from '../cart/useCart';
+import { useCart } from '../cart/useCart';
 import { asSaved, HeartButton } from '../saved/HeartButton';
 import type { DishGroup } from './groupDishes';
 import styles from './Restaurant.module.css';
@@ -20,74 +19,65 @@ interface Props {
   canOrder: boolean;
 }
 
+/** One dish. Its versions are pills; the price, spice and allergens are always those of the chosen one. */
 export function DishGroupCard({ group, restaurant, canOrder }: Props) {
   const { data: cart } = useCart();
-  const { addDish, addingId } = useCartActions();
-  const quantity = useSetQuantity();
-  const vegType = group.options[0]!.veg_type;
-  const sameType = group.options.every((dish) => dish.veg_type === vegType);
+  const inCart = (id: string) => cart?.items.find((line) => line.dish_id === id)?.quantity;
+  // Opens on a version that is in the cart already, if there is one.
+  const [chosen, setChosen] = useState(() => (group.options.find((dish) => inCart(dish.dish_id)) ?? group.options[0]!).dish_id);
+  const dish = group.options.find((option) => option.dish_id === chosen) ?? group.options[0]!;
 
   return (
-    <li className={styles.group} data-enter>
-      <DishImage name={group.name} className={styles.photo} />
-      <div className={styles.groupHead}>
+    <li className={styles.group} data-dish>
+      <div className={styles.photo}>
+        <DishImage name={group.name} />
+        <HeartButton item={asSaved(dish, restaurant)} className={styles.heart} />
+      </div>
+      <div className={styles.about}>
         <h3>{group.name}</h3>
         <p className={styles.facts}>
-          {sameType && <VegMark type={vegType} />}
-          <Rating value={group.rating} />
-          <span>{plural(group.options.length, 'choice')}</span>
+          <VegMark type={dish.veg_type} />
+          <Rating value={dish.rating} />
+          <ArrivesIn minutes={dish.eta_minutes} />
         </p>
       </div>
-      <ul>
-        {group.options.map((dish) => {
-          const label = variantLabel(dish.name);
-          const inCart = cart?.items.find((line) => line.dish_id === dish.dish_id);
-          return (
-            <li key={dish.dish_id} className={styles.option}>
-              <p className={styles.price}>
-                <span>{label}</span>
-                <strong>{rupees(dish.price)}</strong>
-              </p>
-              <div className={styles.action}>
-                {inCart ? (
-                  <QuantityStepper
-                    name={dish.name}
-                    quantity={inCart.quantity}
-                    disabled={quantity.isPending}
-                    onChange={(next) => quantity.mutate({ dishId: dish.dish_id, quantity: next })}
-                  />
-                ) : (
-                  <Button
-                    variant="secondary"
-                    disabled={!canOrder}
-                    busy={addingId === dish.dish_id}
-                    icon={<Plus aria-hidden size={20} />}
-                    onClick={() => addDish(dish)}
-                    aria-label={`Add ${dish.name}, ${rupees(dish.price)}`}
-                  >
-                    Add
-                  </Button>
+      {group.options.length > 1 && (
+        <fieldset className={styles.versions}>
+          <legend className="visually-hidden">Version of {group.name}</legend>
+          {group.options.map((option) => (
+            <label key={option.dish_id}>
+              <input
+                type="radio"
+                name={`${restaurant.restaurant_id}-${group.name}`}
+                className="visually-hidden"
+                checked={option.dish_id === dish.dish_id}
+                onChange={() => setChosen(option.dish_id)}
+              />
+              <span>
+                {variantLabel(option.name)} <small>{rupees(option.price)}</small>
+                {inCart(option.dish_id) && (
+                  <b>
+                    {inCart(option.dish_id)}
+                    <span className="visually-hidden"> in your cart</span>
+                  </b>
                 )}
-              </div>
-              <div className={styles.details}>
-                <p className={styles.facts}>
-                  {!sameType && <VegMark type={dish.veg_type} />}
-                  <Spice level={dish.spice_level} />
-                  <ArrivesIn minutes={dish.eta_minutes} />
-                </p>
-                <div className={styles.foot}>
-                  <p className={styles.allergens}>
-                    {dish.allergens.length
-                      ? `Contains: ${dish.allergens.map(allergenLabel).join(', ')}`
-                      : 'No allergens listed'}
-                  </p>
-                  <HeartButton item={asSaved(dish, restaurant)} />
-                </div>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+      )}
+      <p className={styles.allergens}>
+        <Spice level={dish.spice_level} />
+        <span>
+          {dish.allergens.length ? `Contains ${dish.allergens.map(allergenLabel).join(', ')}` : 'No allergens listed'}
+        </span>
+      </p>
+      <div className={styles.buy}>
+        <strong>
+          <RollingNumber value={rupees(dish.price)} />
+        </strong>
+        <AddControl key={dish.dish_id} dish={dish} disabled={!canOrder} />
+      </div>
     </li>
   );
 }

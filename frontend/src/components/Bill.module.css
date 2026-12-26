@@ -1,35 +1,35 @@
 .bill {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
 }
 
 .paper {
   position: relative;
-  padding: var(--space-5) var(--space-5) var(--space-6);
-  background: var(--paper);
-  filter: drop-shadow(0 4px 10px rgb(40 24 10 / 0.14));
-  /* Torn edge along the bottom. */
-  mask:
-    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 18px 100%;
+  padding: var(--space-5);
+  border-radius: var(--radius-m);
+  background: var(--bg);
 }
 
 .from {
   color: var(--ink-soft);
+  font-size: var(--text-label);
 }
 
 .name {
-  font-family: var(--font-display);
-  font-size: var(--text-h3);
-  font-weight: 750;
+  font-size: 1.25rem;
+  font-weight: 780;
+  font-stretch: 108%;
+  letter-spacing: -0.02em;
   line-height: 1.2;
 }
 
 .lines {
-  margin: var(--space-4) 0;
-  padding: var(--space-4) 0;
-  border-block: 2px dashed var(--line-strong);
   display: grid;
   gap: var(--space-3);
+  margin: var(--space-4) 0;
+  padding: var(--space-4) 0;
+  border-block: 1px solid var(--line);
 }
 
 .lines li,
@@ -37,7 +37,6 @@
   display: flex;
   justify-content: space-between;
   gap: var(--space-4);
-  font-variant-numeric: tabular-nums;
 }
 
 .lines li > span:last-child {
@@ -45,44 +44,47 @@
 }
 
 .total {
-  font-family: var(--font-display);
+  align-items: baseline;
   font-size: 1.625rem;
   font-weight: 800;
+  font-stretch: 110%;
+  letter-spacing: -0.02em;
 }
 
-.small {
+.small,
+.spice {
   color: var(--ink-soft);
+  font-size: var(--text-label);
+}
+
+.spice {
+  display: block;
 }
 
 .delivery {
   display: grid;
   gap: var(--space-3);
   margin: var(--space-4) 0 0;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
 }
 
 .delivery dt {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  font-weight: 700;
+  font-weight: 650;
 }
 
 .delivery dd {
-  margin: 0;
   padding-left: 1.75rem;
   overflow-wrap: anywhere;
-}
-
-.spice {
-  display: block;
-  color: var(--ink-soft);
 }
 
 .sums {
   display: grid;
   gap: var(--space-1);
-  padding-top: var(--space-3);
-  font-variant-numeric: tabular-nums;
+  padding-bottom: var(--space-3);
 }
 
 .sums div {

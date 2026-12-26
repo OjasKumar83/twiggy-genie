@@ -1,89 +1,282 @@
 .section,
 .page {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-5);
 }
 
 .head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.filters {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
 }
 
-.search {
+.dial {
   display: grid;
-  grid-template-columns: 1fr auto;
   gap: var(--space-2);
+  max-width: 28rem;
 }
 
-.search label {
-  grid-column: 1 / -1;
-  font-weight: 700;
+.dial label {
+  display: flex;
+  align-items: center;
+  font-weight: 650;
 }
 
-.search input {
-  min-height: var(--tap-large);
+.dial label svg {
+  margin-right: var(--space-2);
+}
+
+.dial b {
+  font-size: 1.375rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.dial input {
+  --knob: 2rem;
+  min-height: var(--tap);
+  margin: 0;
+  padding: 0;
+  border: 0;
   border-radius: var(--radius-pill);
+  background: transparent;
+  appearance: none;
+  cursor: grab;
+}
+
+.dial input:active {
+  cursor: grabbing;
+}
+
+.dial input::-webkit-slider-runnable-track {
+  height: 0.75rem;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(to right, var(--ink) var(--fill), var(--line) var(--fill));
+}
+
+.dial input::-moz-range-track {
+  height: 0.75rem;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(to right, var(--ink) var(--fill), var(--line) var(--fill));
+}
+
+.dial input::-webkit-slider-thumb {
+  width: var(--knob);
+  height: var(--knob);
+  margin-top: calc((0.75rem - var(--knob)) / 2);
+  border: 5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 6px 14px -4px rgb(0 0 0 / 0.4);
+  appearance: none;
+  transition: transform 0.25s var(--ease-out);
+}
+
+.dial input::-moz-range-thumb {
+  width: var(--knob);
+  height: var(--knob);
+  border: 5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+.dial input:active::-webkit-slider-thumb {
+  transform: scale(1.18);
+}
+
+.chips {
+  display: flex;
+  gap: var(--space-2);
+  margin-inline: calc(var(--space-4) * -1);
+  padding: 4px var(--space-4);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap);
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 0.2s, color 0.2s, transform 0.25s var(--ease-out);
+}
+
+.chip:active {
+  transform: scale(0.95);
+}
+
+.chip[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--surface);
 }
 
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
-  gap: var(--space-4);
+  gap: var(--space-6) var(--space-5);
 }
 
 .card {
   display: grid;
-  grid-template-columns: 6.5rem 1fr;
-  height: 100%;
-  overflow: hidden;
-  border-radius: var(--radius-l);
-  background: var(--surface);
-  box-shadow: var(--shadow-card);
+  gap: 2px;
   color: var(--ink);
   text-decoration: none;
-  transition:
-    transform 0.2s,
-    box-shadow 0.2s;
+  border-radius: var(--radius-l);
+}
+
+.strips {
+  position: relative;
+  display: flex;
+  gap: 4px;
+  height: 13rem;
+  margin-bottom: var(--space-3);
+  overflow: hidden;
+  border-radius: var(--radius-l);
+  transition: box-shadow 0.5s, transform 0.5s var(--ease-out);
+}
+
+.strip {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  transition: flex-grow 0.6s var(--ease-out);
+}
+
+.strip > span:first-child {
+  position: absolute;
+  inset: 0;
+}
+
+.strip > span:last-child {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: var(--space-6) var(--space-3) var(--space-3);
+  background: linear-gradient(to top, rgb(0 0 0 / 0.66), transparent);
+  color: #fff;
+  font-size: var(--text-label);
+  font-weight: 650;
+  opacity: 0;
+  transition: opacity 0.25s;
+  white-space: nowrap;
+}
+
+/* At rest the first dish has most of the room. */
+.strip:first-child {
+  flex-grow: 3.4;
+}
+
+.strip:first-child > span:last-child {
+  opacity: 1;
 }
 
 @media (hover: hover) {
-  .card:hover {
-    transform: translateY(-3px);
-    box-shadow: var(--shadow-lift);
+  .card:hover .strips {
+    box-shadow: 0 2.25rem 3.5rem -1.5rem var(--glow);
+    transform: translateY(-6px);
+  }
+
+  .strips:hover .strip {
+    flex-grow: 1;
+  }
+
+  .strips:hover .strip > span:last-child {
+    opacity: 0;
+  }
+
+  .strips .strip:hover {
+    flex-grow: 3.4;
+  }
+
+  .strips .strip:hover > span:last-child {
+    opacity: 1;
   }
 }
 
-.card[data-closed] .image {
+/* Kitchens stand up as they scroll into view, and the food drifts a little behind its window. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .head h2 {
+      animation: open linear both;
+      animation-timeline: view();
+      animation-range: cover 8% cover 35%;
+    }
+
+    .card {
+      view-timeline: --card block;
+      transform-origin: bottom;
+      animation: stand linear both;
+      animation-timeline: --card;
+      animation-range: entry 0% entry 85%;
+    }
+
+    .strip > span:first-child {
+      inset: -1.25rem 0;
+      animation: drift linear both;
+      animation-timeline: --card;
+    }
+  }
+}
+
+/* The offer sits on the photos. */
+.strips > :last-child:not(.strip) {
+  position: absolute;
+  top: var(--space-3);
+  left: var(--space-3);
+  pointer-events: none;
+}
+
+.card[data-closed] .strips {
   filter: grayscale(1);
+  opacity: 0.7;
 }
 
-.image {
-  height: 100%;
-  min-height: 7.5rem;
-}
-
-.body {
-  display: grid;
-  align-content: center;
-  gap: var(--space-1);
-  padding: var(--space-3) var(--space-4);
+.line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
 }
 
 .name {
-  font-family: var(--font-display);
   font-size: var(--text-h3);
   font-weight: 750;
-  line-height: 1.2;
+  font-stretch: 106%;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
 }
 
 .soft {
-  color: var(--ink-soft);
-}
-
-.facts {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1) var(--space-4);
+  justify-content: space-between;
+  gap: 0 var(--space-3);
+  color: var(--ink-soft);
+  font-size: var(--text-label);
+}
+
+/* Full ink, so small print stays readable in any light. */
+[data-lit] .grid .soft {
+  color: var(--ink);
 }
 
 .closed {
@@ -97,8 +290,9 @@
 
 .result {
   display: grid;
-  gap: var(--space-3);
-  padding: var(--space-4);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  padding: var(--space-5);
   border-radius: var(--radius-l);
   background: var(--surface);
   box-shadow: var(--shadow-card);
@@ -107,37 +301,49 @@
 .resultHead {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-2) var(--space-4);
 }
 
+.resultHead h2 {
+  font-size: 1.375rem;
+}
+
 .matches {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
-  gap: var(--space-3);
+  grid-auto-flow: column;
+  grid-auto-columns: min(58vw, 13rem);
+  gap: var(--space-4);
+  margin: -0.5rem calc(var(--space-5) * -1);
+  padding: 0.5rem var(--space-5);
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
-.match {
-  display: grid;
-  grid-template-columns: 5rem 1fr;
-  gap: var(--space-3);
-  align-items: center;
-}
-
-.thumb {
-  width: 5rem;
-  height: 5rem;
-  border-radius: var(--radius-m);
-}
-
-@media (min-width: 56rem) {
-  .head {
-    grid-template-columns: 1fr minmax(0, 28rem);
-    align-items: end;
+@keyframes stand {
+  from {
+    opacity: 0;
   }
+  45% {
+    opacity: 1;
+  }
+  from {
+    transform: perspective(70rem) translateY(4rem) rotateX(-28deg) scale(0.92);
+  }
+}
 
-  .result {
-    padding: var(--space-5);
+@keyframes drift {
+  from {
+    transform: translateY(-1.25rem);
+  }
+  to {
+    transform: translateY(1.25rem);
+  }
+}
+
+@keyframes open {
+  from {
+    font-stretch: 75%;
   }
 }

@@ -1,0 +1,137 @@
+.pill {
+  display: flex;
+  width: 100%;
+  max-width: 30rem;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--ink);
+  color: var(--surface);
+  box-shadow: var(--shadow-lift);
+  animation: surface 0.55s var(--ease-out);
+}
+
+.order,
+.cart {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: 4rem;
+  padding: var(--space-2);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  text-decoration: none;
+  transition: background-color 0.2s;
+}
+
+.order:hover,
+.cart:hover {
+  background: rgb(255 255 255 / 0.08);
+}
+
+.order:focus-visible,
+.cart:focus-visible {
+  border-radius: var(--radius-pill);
+  outline-color: var(--surface);
+  outline-offset: -4px;
+}
+
+.order > span:last-child,
+.amount {
+  display: grid;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.order + .cart {
+  flex: none;
+  padding-right: var(--space-4);
+  border-left: 1px solid rgb(255 255 255 / 0.16);
+}
+
+.pill small {
+  overflow: hidden;
+  color: rgb(255 255 255 / 0.72);
+  font-size: 0.875rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.thumbs {
+  display: flex;
+}
+
+.thumb {
+  width: 3rem;
+  height: 3rem;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+}
+
+.thumb + .thumb {
+  margin-left: -1.4rem;
+}
+
+.go {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+  padding-right: var(--space-3);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.order + .cart .go {
+  padding-right: 0;
+}
+
+.progress {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+}
+
+.progress svg:first-child {
+  position: absolute;
+  inset: 0;
+  rotate: -90deg;
+}
+
+.progress circle {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.2);
+  stroke-width: 3;
+}
+
+.progress circle + circle {
+  stroke: #7fe0a3;
+  stroke-linecap: round;
+  transition: stroke-dasharray 0.8s var(--ease-out);
+}
+
+@media (min-width: 56rem) {
+  .cartOnly,
+  .cart {
+    display: none;
+  }
+
+  .pill:not(.cartOnly) {
+    width: fit-content;
+    padding-right: var(--space-5);
+  }
+}
+
+@keyframes surface {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.9);
+  }
+}

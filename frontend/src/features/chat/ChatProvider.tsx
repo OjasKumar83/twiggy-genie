@@ -1,8 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { createContext, type ReactNode, use, useCallback, useReducer, useRef, useState } from 'react';
+import { createContext, type ReactNode, use, useCallback, useMemo, useReducer, useRef, useState } from 'react';
 import { type GenieMemory, getHistory, resetChat, streamChat } from '../../api/chat';
 import { friendlyError } from '../../lib/messages';
 import { cartKey } from '../cart/useCart';
+import { ordersKey, storeOrder } from '../orders/useOrders';
 import { type ChatItem, chatReducer } from './chatReducer';
 
 interface ChatValue {
@@ -75,8 +76,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
             if (event.type === 'cart') queryClient.setQueryData(cartKey, event.data);
             if (event.type === 'preview') queryClient.setQueryData(cartKey, event.data.cart);
             if (event.type === 'order') {
-              queryClient.setQueryData(['order', event.data.order_id], event.data);
-              void queryClient.invalidateQueries({ queryKey: ['orders'] });
+              storeOrder(queryClient, event.data);
+              void queryClient.invalidateQueries({ queryKey: ordersKey });
               void queryClient.invalidateQueries({ queryKey: cartKey });
             }
             if (event.type === 'suggestions') setSuggestions(event.data.chips);
@@ -116,9 +117,9 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     setMemory(fresh.memory);
   }, []);
 
-  return (
-    <ChatContext value={{ items, busy, suggestions, memory, history, historyError, load, send, reset }}>
-      {children}
-    </ChatContext>
+  const value = useMemo(
+    () => ({ items, busy, suggestions, memory, history, historyError, load, send, reset }),
+    [items, busy, suggestions, memory, history, historyError, load, send, reset],
   );
+  return <ChatContext value={value}>{children}</ChatContext>;
 }

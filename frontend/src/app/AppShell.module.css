@@ -7,89 +7,113 @@
 .header {
   position: sticky;
   top: 0;
-  z-index: 20;
-  border-bottom: 1px solid var(--line);
-  background: var(--surface);
+  z-index: 30;
+  height: var(--header);
+  color: var(--ink);
+  transition: color 0.4s;
+}
+
+/* Behind the bar rather than on it, so what is below blurs without trapping the menus inside. */
+.header::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
+  backdrop-filter: blur(18px) saturate(1.6);
+  transition: opacity 0.3s;
+}
+
+/* Over a stage the bar takes the stage's ink until the page is scrolled. */
+.staged {
+  margin-bottom: calc(var(--header) * -1);
+}
+
+:global(html[data-staged]) .staged:not([data-scrolled]) {
+  color: var(--stage-ink);
+}
+
+:global(html[data-staged]) .staged:not([data-scrolled])::before {
+  opacity: 0;
+}
+
+.header[data-scrolled] {
+  box-shadow: 0 1px 0 rgb(20 22 26 / 0.07);
 }
 
 .headerInner {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-4);
-  max-width: var(--page);
-  min-height: 4.5rem;
-  margin: 0 auto;
-  padding: var(--space-2) var(--space-4);
+  height: 100%;
 }
 
 .brand {
   display: inline-flex;
   align-items: center;
   min-height: var(--tap);
+  color: inherit;
   text-decoration: none;
 }
 
-.topNav {
-  display: none;
-}
-
-.link {
-  display: flex;
-  flex-direction: column;
+.city {
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 2px;
-  min-height: 3.75rem;
-  border-radius: var(--radius-m);
-  color: var(--ink-soft);
-  font-size: var(--text-label);
+  gap: 0.35rem;
+  min-height: var(--tap);
+  margin-left: auto;
+  color: inherit;
   font-weight: 600;
   text-decoration: none;
 }
 
-.link:hover {
-  background: var(--surface-alt);
-  color: var(--ink);
+.city:hover {
+  text-decoration: underline;
 }
 
-.link:global(.active) {
-  background: var(--accent-soft);
-  color: var(--on-accent-soft);
-  font-weight: 800;
-}
-
-.cart {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--tap);
-  padding: 0 var(--space-5);
-  border: 2px solid var(--line-strong);
+.ask {
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  border: 0;
   border-radius: var(--radius-pill);
-  background: var(--surface);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
+  background: color-mix(in srgb, currentColor 10%, transparent);
 }
 
-.cartFull {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--on-accent);
+.ask span,
+.ask kbd,
+.topNav,
+.headerCart {
+  display: none;
 }
 
 .main {
   flex: 1;
   width: 100%;
-  max-width: var(--page);
-  margin: 0 auto;
-  padding: var(--space-4) var(--space-4) var(--space-7);
+  min-width: 0;
 }
 
+.plain {
+  padding-block: var(--space-4) var(--space-7);
+}
+
+.link {
+  display: flex;
+  align-items: center;
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Phones: what is happening now, above four tabs, floating over the page. */
 .dock {
   position: sticky;
   bottom: 0;
   z-index: 20;
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3) max(var(--space-3), env(safe-area-inset-bottom));
   pointer-events: none;
 }
 
@@ -97,22 +121,87 @@
   pointer-events: auto;
 }
 
-.cartBar:not(:empty) {
-  padding: var(--space-2) var(--space-3);
-}
-
 .tabs {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: var(--space-1);
-  padding: var(--space-1) var(--space-2) max(var(--space-1), env(safe-area-inset-bottom));
-  border-top: 1px solid var(--line);
-  background: var(--surface);
+  width: 100%;
+  max-width: 30rem;
+  margin: 0 auto;
+  padding: 0.3rem;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(20px) saturate(1.7);
+  box-shadow: var(--shadow-lift);
 }
 
-/* The header cart button gives way to the bar at the bottom on phones. */
-.headerCart {
-  display: none;
+/* One pill that glides to the tab you pick. */
+.tabs::before {
+  content: '';
+  position: absolute;
+  inset: 0.3rem auto 0.3rem 0.3rem;
+  width: calc((100% - 0.6rem) / 4);
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  transform: translateX(calc(var(--at) * 100%));
+  transition: transform 0.45s var(--ease-out), opacity 0.2s;
+}
+
+.tabs[data-none]::before {
+  opacity: 0;
+}
+
+.tabs .link {
+  position: relative;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  min-height: 3.25rem;
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  transition: color 0.2s;
+}
+
+.tabs .link:global(.active) {
+  color: var(--on-accent-soft);
+}
+
+.cart {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap);
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  font-weight: 650;
+  transition: background-color 0.3s, color 0.3s;
+}
+
+.cartFull {
+  background: var(--ink);
+  color: var(--surface);
+}
+
+:global(html[data-staged]) .staged:not([data-scrolled]) .cartFull {
+  background: var(--stage-ink);
+  color: var(--stage-bg);
+}
+
+.cart b {
+  display: grid;
+  place-items: center;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  margin-right: -0.4rem;
+  padding: 0 0.4rem;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, currentColor 22%, transparent);
+  font-size: 0.8125rem;
+  animation: pop 0.45s cubic-bezier(0.2, 1.8, 0.4, 1);
 }
 
 /* Chat fills the screen and scrolls inside itself. */
@@ -123,43 +212,105 @@
 .fixed .main {
   display: flex;
   min-height: 0;
-  padding-bottom: var(--space-3);
+  padding-block: var(--space-2) var(--space-2);
+}
+
+/* In the chat the dock takes its own room instead of floating over the message box. */
+.fixed .dock {
+  position: static;
+  padding-top: 0;
+}
+
+.fixed .tabs {
+  box-shadow: var(--shadow-card);
 }
 
 @media (min-width: 56rem) {
-  .headerInner {
-    padding-inline: var(--space-6);
+  .city {
+    margin-left: 0;
   }
 
-  .main {
-    padding: var(--space-6) var(--space-6) var(--space-8);
+  .ask {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    width: min(24rem, 30vw);
+    margin-inline: auto;
+    padding: 0 var(--space-2) 0 var(--space-4);
+    text-align: left;
+    transition: background-color 0.2s;
+  }
+
+  .ask:hover {
+    background: color-mix(in srgb, currentColor 15%, transparent);
+  }
+
+  .ask span {
+    display: block;
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .topNav {
     display: flex;
-    gap: var(--space-2);
+    gap: var(--space-1);
   }
 
   .topNav .link {
-    flex-direction: row;
-    gap: var(--space-2);
+    position: relative;
     min-height: var(--tap);
-    padding: 0 var(--space-4);
-    border-radius: var(--radius-pill);
-    font-size: var(--text-body);
+    padding: 0 var(--space-3);
+    font-weight: 600;
+  }
+
+  .topNav .link svg {
+    display: none;
+  }
+
+  .topNav .link::after {
+    content: '';
+    position: absolute;
+    right: var(--space-3);
+    bottom: 0.55rem;
+    left: var(--space-3);
+    height: 2.5px;
+    border-radius: 2px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: right;
+    transition: transform 0.4s var(--ease-out);
+  }
+
+  .topNav .link:hover::after,
+  .topNav .link:global(.active)::after {
+    transform: scaleX(1);
+    transform-origin: left;
   }
 
   .headerCart {
     display: flex;
     justify-content: flex-end;
-    min-width: 13rem;
   }
 
-  .brand {
-    min-width: 13rem;
+  .plain {
+    padding-block: var(--space-6) var(--space-8);
+  }
+
+  .tabs {
+    display: none;
   }
 
   .dock {
+    padding: var(--space-4);
+  }
+
+  .dock:not(:has(> :not(.tabs))) {
+    display: none;
+  }
+
+  .fixed .dock {
     display: none;
   }
 
@@ -168,13 +319,26 @@
   }
 }
 
-/* A control reached by keyboard must not end up hidden behind the sticky bars. */
-:global(html) {
-  scroll-padding-top: 5.5rem;
+@media (min-width: 72rem) {
+  .ask kbd {
+    display: block;
+    padding: 0.25rem 0.6rem;
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, currentColor 10%, transparent);
+    font: inherit;
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
 }
 
-@media (max-width: 55.99rem) {
-  :global(html) {
-    scroll-padding-bottom: 10rem;
+/* A control reached by keyboard must not end up hidden behind the bars. */
+:global(html) {
+  scroll-padding-top: 6rem;
+  scroll-padding-bottom: 10rem;
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.4);
   }
 }

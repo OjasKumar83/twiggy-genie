@@ -67,7 +67,7 @@ const EVENT_TYPES = new Set<string>([
   'done',
 ]);
 
-export interface ChatHistory {
+interface ChatHistory {
   messages: ChatMessage[];
   /** A bill still waiting for a yes. */
   preview: ChatPreview | null;

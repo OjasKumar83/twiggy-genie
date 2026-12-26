@@ -1,0 +1,32 @@
+.number {
+  position: relative;
+  display: inline-block;
+  line-height: 1.2;
+}
+
+.reels {
+  display: inline-flex;
+  vertical-align: bottom;
+}
+
+.reel {
+  position: relative;
+  height: 1.2em;
+  overflow: hidden;
+}
+
+.reel i {
+  visibility: hidden;
+}
+
+.reel > span {
+  position: absolute;
+  inset: 0 -0.2em auto;
+  text-align: center;
+  transition: transform 0.55s var(--ease-out);
+}
+
+.reel > span > span {
+  display: block;
+  height: 1.2em;
+}

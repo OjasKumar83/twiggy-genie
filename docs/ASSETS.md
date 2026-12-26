@@ -1,6 +1,6 @@
 # Image assets
 
-Dish photos in `frontend/public/food/`. All come from Wikimedia Commons; the licence and author of each were read from the Commons API (`extmetadata`). Only CC0, CC BY and CC BY-SA files are used. Each photo was cropped to 4:3, resized to 960x720 and saved as WebP with its metadata removed (colours converted to sRGB where the original had another profile).
+Dish photos in `frontend/public/food/`. All come from Wikimedia Commons; the licence and author of each were read from the Commons API (`extmetadata`). Only CC0, CC BY and CC BY-SA files are used. Each photo was cropped to 4:3, resized to 960x720 and saved as WebP with its metadata removed (colours converted to sRGB where the original had another profile). `food/small/` holds the same photos at 640x480, which most screens load.
 
 - CC BY and CC BY-SA photos require the credit below: keep this table with the app, or show the same credit next to the images.
 - The CC BY-SA photos, including our cropped and resized versions, stay under that CC BY-SA licence (same version). The licence covers the images, not the app's code.
@@ -54,3 +54,15 @@ Dish photos in `frontend/public/food/`. All come from Wikimedia Commons; the lic
 | veg-hakka-noodles.webp | Veg Hakka Noodles | Chowmein.jpg | TanBanMi | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Chowmein.jpg) | cropped, resized, converted to WebP |
 | veg-manchurian.webp | Veg Manchurian | Veg manchurian Balls.jpg | Fatimahope | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Veg_manchurian_Balls.jpg) | cropped, resized, converted to WebP |
 | veg-thali.webp | Veg Thali | Vegetarian thali-MB-42.jpg | Rajeeb Dutta | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Vegetarian_thali-MB-42.jpg) | cropped, resized, converted to WebP |
+
+## Round plates
+
+The plates on the turning table are in `frontend/public/plates/`. They are made from the photos above that have the same file name, so the same author, source and licence apply to each, including share-alike for the CC BY-SA ones.
+
+- Files: crab-masala.webp, dal-makhani.webp, egg-biryani.webp, grilled-chicken-bowl.webp, idli-sambar.webp, kadai-paneer.webp, masala-dosa.webp, millet-khichdi.webp, mutton-biryani.webp, paneer-butter-masala.webp, pav-bhaji.webp, quinoa-salad.webp, rasmalai.webp, rogan-josh.webp, veg-thali.webp.
+- Changes made: cut out of the background, stretched to a circle, resized to 720x720 and converted to WebP.
+- These also have a dish edge that we drew, because the real one was cropped or hidden: dal-makhani.webp, kadai-paneer.webp, mutton-biryani.webp, paneer-butter-masala.webp, quinoa-salad.webp, rasmalai.webp, veg-thali.webp.
+
+## Font
+
+The website uses Mona Sans by GitHub, under the [SIL Open Font License 1.1](https://openfontlicense.org), from the npm package `@fontsource-variable/mona-sans`.

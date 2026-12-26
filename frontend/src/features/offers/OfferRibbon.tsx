@@ -8,7 +8,7 @@ export function OfferRibbon({ offer, detail = false }: { offer: Offer; detail?: 
   const minimum = rupees(offer.min_subtotal);
   return (
     <span className={styles.ribbon}>
-      <BadgePercent aria-hidden size={20} />
+      <BadgePercent aria-hidden size={18} />
       <span>
         <span className="visually-hidden">Offer: </span>
         {offer.title}

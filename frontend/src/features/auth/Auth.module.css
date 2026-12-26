@@ -1,45 +1,62 @@
 .screen {
   display: grid;
-  grid-template-rows: auto 1fr;
+  grid-template-rows: 44svh 1fr;
   min-height: 100dvh;
 }
 
 .art {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  overflow: hidden;
-  background: var(--hero-bg);
-  color: var(--hero-ink);
+  height: 100%;
 }
 
-.scene {
-  height: 12rem;
-  margin-top: 2.5rem;
-  padding: 0 var(--space-5);
-}
-
-.greeting {
-  display: none;
+/* On a phone the plates are cropped by the form's sheet, so only their near half shows. */
+.art > :has([data-plate]) {
+  inset: 0 0 -45%;
 }
 
 /* Signing in on a phone: a slim picture, so the form and its button are on screen. */
-.screen[data-compact] .scene {
-  height: 5.5rem;
-  margin-top: 1.75rem;
+.screen[data-compact] {
+  grid-template-rows: 11rem 1fr;
+}
+
+.screen[data-compact] .art > :has([data-plate]) {
+  inset: 0 0 -16rem;
+}
+
+.dish {
+  display: none;
+}
+
+.pause {
+  position: absolute;
+  z-index: 30;
+  top: var(--space-3);
+  right: var(--space-3);
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--stage-bg) 55%, transparent);
+  color: inherit;
 }
 
 .side {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
-  padding: var(--space-4) var(--space-4) var(--space-5);
+  margin-top: calc(var(--radius-xl) * -1);
+  padding: var(--space-4) var(--space-5) var(--space-5);
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  background: var(--surface);
 }
 
 .top a {
   display: inline-flex;
   align-items: center;
   min-height: var(--tap);
+  color: var(--ink);
   text-decoration: none;
 }
 
@@ -49,24 +66,28 @@
   flex-direction: column;
   justify-content: center;
   width: 100%;
-  max-width: 32rem;
+  max-width: 28rem;
   margin: 0 auto;
-  padding: var(--space-5) 0 var(--space-6);
+  padding: var(--space-4) 0 var(--space-6);
 }
 
 .form {
   display: grid;
-  gap: var(--space-5);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.form h1 {
+  font-size: clamp(2.125rem, 1.6rem + 2vw, 3.25rem);
+  font-weight: 830;
+  font-stretch: 118%;
+  line-height: 1;
+  letter-spacing: -0.04em;
 }
 
 .lead {
-  font-size: var(--text-lead);
   color: var(--ink-soft);
-}
-
-.foot {
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--line);
+  font-size: var(--text-lead);
 }
 
 .center {
@@ -80,19 +101,23 @@
   gap: var(--space-3);
 }
 
+.row > :first-child {
+  margin-left: calc(var(--space-4) * -1);
+}
+
 .progress {
-  height: 8px;
+  height: 6px;
+  overflow: hidden;
   border-radius: var(--radius-pill);
   background: var(--surface-alt);
-  overflow: hidden;
 }
 
 .progress span {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--accent);
-  transition: width 0.35s ease;
+  background: var(--ink);
+  transition: width 0.6s var(--ease-out);
 }
 
 .quick {
@@ -103,44 +128,54 @@
 }
 
 @media (min-width: 60rem) {
-  .screen {
-    grid-template-columns: 1.05fr 1fr;
+  .screen,
+  .screen[data-compact] {
+    grid-template-columns: 1.15fr 1fr;
     grid-template-rows: none;
   }
 
   .art {
+    --from-x: 71%;
+    --from-y: 52%;
+
     position: sticky;
     top: 0;
     height: 100dvh;
   }
 
-  .scene,
-  .screen[data-compact] .scene {
-    height: auto;
-    max-height: 62dvh;
-    flex: 1;
-    margin-top: 5rem;
-    padding: 0 var(--space-6);
+  .art > :has([data-plate]),
+  .screen[data-compact] .art > :has([data-plate]) {
+    inset: 0;
+    mask: none; /* there is no top bar to fade under here */
   }
 
-  .greeting {
-    display: grid;
-    gap: var(--space-2);
-    padding: var(--space-6) var(--space-7) var(--space-7);
-  }
-
-  .greeting strong {
-    font-family: var(--font-display);
-    font-size: var(--text-h1);
-    line-height: 1.05;
-  }
-
-  .greeting span {
-    color: var(--hero-ink-soft);
-    font-size: var(--text-lead);
+  .dish {
+    position: absolute;
+    bottom: var(--space-6);
+    left: var(--space-6);
+    z-index: 30;
+    display: block;
+    max-width: 8ch;
+    font-size: clamp(3rem, 5vw, 5.5rem);
+    font-weight: 850;
+    font-stretch: 122%;
+    line-height: 0.92;
+    letter-spacing: -0.045em;
+    pointer-events: none;
+    animation: rise 0.7s var(--ease-out);
   }
 
   .side {
-    padding: var(--space-5) var(--space-7) var(--space-6);
+    margin: 0;
+    padding: var(--space-5) var(--space-7) var(--space-5);
+    border-radius: 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translateY(24px);
   }
 }

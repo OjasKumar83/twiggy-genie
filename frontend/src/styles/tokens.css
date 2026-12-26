@@ -1,14 +1,14 @@
-/* Fixed tokens. Seasonal colours are set on <html> by SeasonProvider. */
+/* Every fixed value the design uses. Only the stage colours change, with the dish in front. */
 :root {
-  --font-display: 'Bricolage Grotesque Variable', 'Trebuchet MS', sans-serif;
-  --font-body: 'Atkinson Hyperlegible Next Variable', Verdana, sans-serif;
+  --font: 'Mona Sans Variable', 'Segoe UI', system-ui, sans-serif;
 
-  --text-label: 1rem;
-  --text-body: 1.125rem;
-  --text-lead: 1.3125rem;
-  --text-h3: 1.375rem;
-  --text-h2: clamp(1.625rem, 1.35rem + 1vw, 2.125rem);
-  --text-h1: clamp(2.125rem, 1.6rem + 2.2vw, 3.25rem);
+  --text-label: 0.9375rem;
+  --text-body: 1.0625rem;
+  --text-lead: 1.25rem;
+  --text-h3: 1.1875rem;
+  --text-h2: clamp(1.5rem, 1.25rem + 1vw, 2rem);
+  --text-h1: clamp(2rem, 1.5rem + 2vw, 3rem);
+  --text-hero: clamp(2.25rem, 1.2rem + 5vw, 6rem);
 
   --space-1: 0.25rem;
   --space-2: 0.5rem;
@@ -17,31 +17,53 @@
   --space-5: 1.5rem;
   --space-6: 2rem;
   --space-7: 3rem;
-  --space-8: 4rem;
+  --space-8: 4.5rem;
 
   --radius-s: 10px;
   --radius-m: 16px;
   --radius-l: 24px;
-  --radius-xl: 32px;
+  --radius-xl: 36px;
   --radius-pill: 999px;
 
   --tap: 3rem;
   --tap-large: 3.5rem;
-  --page: 74rem;
+  --page: 80rem;
+  --header: 4.5rem;
 
-  --shadow-card: 0 1px 2px rgb(40 24 10 / 0.06), 0 6px 20px -8px rgb(40 24 10 / 0.14);
-  --shadow-lift: 0 2px 4px rgb(40 24 10 / 0.08), 0 16px 34px -12px rgb(40 24 10 / 0.24);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-move: cubic-bezier(0.65, 0.05, 0, 1);
 
-  /* Meaning colours stay the same in every season. */
+  --shadow-card: 0 0 0 1px rgb(20 22 26 / 0.06), 0 1px 2px rgb(20 22 26 / 0.05), 0 8px 24px -14px rgb(20 22 26 / 0.18);
+  --shadow-lift: 0 0 0 1px rgb(20 22 26 / 0.06), 0 4px 8px -2px rgb(20 22 26 / 0.08), 0 24px 48px -20px rgb(20 22 26 / 0.32);
+
+  /* Quiet greys, so the food is what stands out, and one green for what is chosen. */
+  --bg: #f5f6f8;
+  --surface: #ffffff;
+  --surface-alt: #eceef2;
+  --ink: #14161a;
+  --ink-soft: #555b66;
+  --line: #e1e4ea;
+  --line-strong: #7e8591;
+  --accent: #0a6c62;
+  --on-accent: #ffffff;
+  --accent-strong: #085a52;
+  --accent-soft: #dbf1ec;
+  --on-accent-soft: #07483f;
+
+  /* The home screen, menus and order tracking take these from the dish in front. */
+  --stage-bg: #12513d;
+  --stage-ink: #ffffff;
+
+  /* Colours that carry a meaning. */
   --veg: #0e6b2e;
   --nonveg: #8b3a1a;
   --egg: #8a5b00;
   --danger: #a11c1c;
-  --danger-soft: #fde8e6;
+  --danger-soft: #fdeceb;
   --success: #136434;
-  --success-soft: #e2f3e6;
+  --success-soft: #e4f4e9;
   --warn-ink: #5c3b00;
-  --warn-soft: #ffefc9;
+  --warn-soft: #fff1cf;
+  --star: #b87400;
   --focus: #1a5fb4;
-  --paper: #fffdf6;
 }

@@ -1,10 +1,12 @@
-import { ArrowLeft, ArrowRight, ShieldAlert, ShoppingBag, Sparkle } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ShieldAlert, ShoppingBag } from 'lucide-react';
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { Bill } from '../../components/Bill';
 import { Button, LinkButton } from '../../components/Button';
+import { DishImage } from '../../components/DishImage';
 import { QuantityStepper } from '../../components/QuantityStepper';
-import { RollingPrice } from '../../components/RollingPrice';
+import { RollingNumber } from '../../components/RollingNumber';
+import { Sprig } from '../../components/Sprig';
 import { ErrorState, Loading, Notice } from '../../components/States';
 import { ApiError } from '../../api/http';
 import { rupees } from '../../lib/format';
@@ -18,14 +20,15 @@ import styles from './Cart.module.css';
 import { useCart, useSetQuantity } from './useCart';
 import { useCheckout } from './useCheckout';
 
-const CART_CONFLICTS = ['ALLERGEN_CONFLICT', 'DIET_CONFLICT'];
+const CART_CONFLICTS = new Set(['ALLERGEN_CONFLICT', 'DIET_CONFLICT']);
 
 /** The cart, used in the drawer and beside the menu. */
-export function CartPanel({ onLeave = () => undefined }: { onLeave?: () => void }) {
+export function CartPanel({ onLeave }: { onLeave?: () => void }) {
   const cart = useCart();
   const quantity = useSetQuantity();
   const checkout = useCheckout(cart.data, onLeave);
   const { review } = checkout;
+  const withGenie = useLocation().pathname === PATHS.genie;
 
   if (cart.isPending) return <Loading label="Opening your cart…" />;
   if (cart.isError) return <ErrorState error={cart.error} onRetry={() => void cart.refetch()} />;
@@ -36,9 +39,11 @@ export function CartPanel({ onLeave = () => undefined }: { onLeave?: () => void 
         <ShoppingBag aria-hidden size={40} />
         <h3>Your cart is empty</h3>
         <p>Add a dish from a menu, or tell Genie what you feel like eating.</p>
-        <LinkButton to={PATHS.genie} onClick={onLeave} icon={<Sparkle aria-hidden size={20} />}>
-          Ask Genie
-        </LinkButton>
+        {!withGenie && (
+          <LinkButton to={PATHS.genie} onClick={onLeave} icon={<Sprig size={20} />}>
+            Ask Genie
+          </LinkButton>
+        )}
       </div>
     );
   }
@@ -53,7 +58,7 @@ export function CartPanel({ onLeave = () => undefined }: { onLeave?: () => void 
           </Link>{' '}
           before you try again.
         </p>
-      ) : checkout.error instanceof ApiError && CART_CONFLICTS.includes(checkout.error.code) ? (
+      ) : checkout.error instanceof ApiError && CART_CONFLICTS.has(checkout.error.code) ? (
         // The server's wording is about adding a dish; here the dish is already in the cart.
         'Something in your cart doesn’t fit your diet or allergies. Remove it, then check again.'
       ) : (
@@ -75,6 +80,14 @@ export function CartPanel({ onLeave = () => undefined }: { onLeave?: () => void 
           <Notice tone="warn">
             <p role="alert">{checkout.renewed}</p>
           </Notice>
+        )}
+        {!secondAsk && (
+          <p className={styles.note}>
+            Wrong address?{' '}
+            <Link to={PATHS.profile} onClick={onLeave}>
+              Change it in your profile
+            </Link>
+          </p>
         )}
         <div className={styles.actions}>
           {secondAsk && (
@@ -117,14 +130,6 @@ export function CartPanel({ onLeave = () => undefined }: { onLeave?: () => void 
             {secondAsk ? 'No, go back' : 'Change my cart'}
           </Button>
         </div>
-        {!secondAsk && (
-          <p className={styles.note}>
-            Wrong address?{' '}
-            <Link to={PATHS.profile} onClick={onLeave}>
-              Change it in your profile
-            </Link>
-          </p>
-        )}
       </Bill>
     );
   }
@@ -132,7 +137,7 @@ export function CartPanel({ onLeave = () => undefined }: { onLeave?: () => void 
   return (
     <div className={styles.panel}>
       {cart.data.restaurant_id && (
-        <p>
+        <p className={styles.from}>
           From{' '}
           <Link to={restaurantPath(cart.data.restaurant_id)} onClick={onLeave}>
             {cart.data.restaurant_name}
@@ -142,6 +147,7 @@ export function CartPanel({ onLeave = () => undefined }: { onLeave?: () => void 
       <ul className={styles.lines}>
         {cart.data.items.map((line) => (
           <li key={line.dish_id}>
+            <DishImage name={line.name} className={styles.thumb} />
             <div>
               <p className={styles.name}>{line.name}</p>
               <p className={styles.each}>
@@ -177,9 +183,9 @@ export function CartPanel({ onLeave = () => undefined }: { onLeave?: () => void 
 /** The offer, then what there is to pay. */
 function Totals({ cart }: { cart: Cart }) {
   const { offer, updating, change } = useCartOffer(cart);
-  /** The totals either side of pressing "Save", while that press is being celebrated. */
-  const [applied, setApplied] = useState<{ from: number; to: number } | null>(null);
-  const celebrate = applied !== null && applied.to === cart.total; // over once the cart moves on
+  /** The total after pressing "Save", while that press is being celebrated. */
+  const [applied, setApplied] = useState<number | null>(null);
+  const celebrate = applied === cart.total; // over once the cart moves on
   const off = cart.discount > 0;
 
   return (
@@ -193,7 +199,7 @@ function Totals({ cart }: { cart: Cart }) {
           onChange={(apply) => {
             setApplied(null);
             change.mutate(apply, {
-              onSuccess: (next) => apply && setApplied({ from: cart.total, to: next.total }),
+              onSuccess: (next) => apply && setApplied(next.total),
             });
           }}
         />
@@ -213,7 +219,7 @@ function Totals({ cart }: { cart: Cart }) {
       )}
       <p className={styles.total}>
         <span>{off ? 'To pay' : 'Total'}</span>
-        <RollingPrice value={cart.total} from={celebrate ? applied.from : null} />
+        <RollingNumber value={rupees(cart.total)} />
       </p>
     </>
   );

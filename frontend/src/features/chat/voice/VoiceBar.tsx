@@ -20,16 +20,6 @@ export function useVoiceLang() {
   ] as const;
 }
 
-interface VoiceBarProps {
-  input: ReturnType<typeof useSpeechInput>;
-  disabled: boolean;
-  speaking: boolean;
-  onSpeak: () => void;
-  onStopSpeaking: () => void;
-  lang: VoiceLang;
-  onLang: (lang: VoiceLang) => void;
-}
-
 const PRIVACY = 'Your browser may use an online service to understand speech.';
 
 /** The panel shown while the microphone is open. */
@@ -37,8 +27,12 @@ export function Listening({ input }: { input: ReturnType<typeof useSpeechInput> 
   return (
     <div className={styles.listening}>
       <p className={styles.title} role="status">
-        <span className={styles.pulse} aria-hidden>
-          <Mic size={22} />
+        <span className={styles.wave} aria-hidden>
+          <i />
+          <i />
+          <i />
+          <i />
+          <i />
         </span>
         Listening. Speak now.
       </p>
@@ -58,46 +52,60 @@ export function Listening({ input }: { input: ReturnType<typeof useSpeechInput> 
   );
 }
 
-/** Always in reach under the message box, and never taller than one row and a caption. */
-export function VoiceBar({ input, disabled, speaking, onSpeak, onStopSpeaking, lang, onLang }: VoiceBarProps) {
-  const stop = speaking && (
-    <Button variant="secondary" onClick={onStopSpeaking} icon={<Square aria-hidden size={20} />}>
-      Stop reading
-    </Button>
+interface SpeakProps {
+  input: ReturnType<typeof useSpeechInput>;
+  disabled: boolean;
+  onSpeak: () => void;
+}
+
+/** The microphone, inside the message box. */
+export function SpeakButton({ input, disabled, onSpeak }: SpeakProps) {
+  if (!input.supported) return null;
+  return (
+    <button type="button" className={styles.mic} disabled={disabled} onClick={onSpeak} aria-label="Speak to Genie">
+      <Mic aria-hidden size={22} />
+    </button>
   );
+}
+
+interface NoteProps {
+  input: ReturnType<typeof useSpeechInput>;
+  speaking: boolean;
+  onStopSpeaking: () => void;
+  lang: VoiceLang;
+  onLang: (lang: VoiceLang) => void;
+}
+
+/** One line under the message box: which language Genie listens for, or how to stop it reading. */
+export function VoiceNote({ input, speaking, onStopSpeaking, lang, onLang }: NoteProps) {
+  if (speaking) {
+    return (
+      <div className={styles.note}>
+        <Button variant="secondary" onClick={onStopSpeaking} icon={<Square aria-hidden size={16} fill="currentColor" />}>
+          Stop reading
+        </Button>
+      </div>
+    );
+  }
   if (!input.supported) {
     return (
-      <>
-        {stop}
-        <p className={styles.unsupported}>
-          <MicOff aria-hidden size={20} />
-          Voice isn’t available in this browser, so please type.
-        </p>
-      </>
+      <p className={styles.note}>
+        <MicOff aria-hidden size={16} />
+        Voice isn’t available in this browser, so please type.
+      </p>
     );
   }
   return (
-    <div className={styles.voice}>
-      <div className={styles.row}>
-        <Button variant="secondary" disabled={disabled} onClick={onSpeak} icon={<Mic aria-hidden size={22} />}>
-          Speak
-        </Button>
-        {stop || (
-          <>
-            <label className="visually-hidden" htmlFor="voice-lang">
-              Voice language
-            </label>
-            <select id="voice-lang" value={lang} onChange={(event) => onLang(event.target.value as VoiceLang)}>
-              {VOICE_LANGS.map((option) => (
-                <option key={option.id} value={option.id}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </>
-        )}
-      </div>
-      <p className={styles.privacy}>Voice may use an online service.</p>
+    <div className={styles.note}>
+      <label htmlFor="voice-lang">Speak in</label>
+      <select id="voice-lang" value={lang} onChange={(event) => onLang(event.target.value as VoiceLang)}>
+        {VOICE_LANGS.map((option) => (
+          <option key={option.id} value={option.id}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+      <span>Voice may use an online service.</span>
     </div>
   );
 }

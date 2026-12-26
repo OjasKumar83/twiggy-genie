@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { cx } from '../lib/cx';
-import { dishImage } from '../lib/dishImage';
+import { dishImage, smallDishImage } from '../lib/dishImage';
 import styles from './DishImage.module.css';
+
+/** Cards are at most about this wide; the browser multiplies it by the screen's sharpness to pick a file. */
+const SIZES = '300px';
 
 /** A dish photo, or a drawn plate if there is none. Decorative: the dish name is always written beside it. */
 export function DishImage({ name, className }: { name: string; className?: string }) {
@@ -19,7 +22,7 @@ export function DishImage({ name, className }: { name: string; className?: strin
           <path d="M20 26v38M16 26v10a4 4 0 0 0 8 0V26M100 26c-6 3-7 14 0 18v20" className={styles.cutlery} />
         </svg>
       ) : (
-        <img src={src} alt="" loading="lazy" decoding="async" onError={() => setFailed(src)} />
+        <img src={src} srcSet={`${smallDishImage(name)} 640w, ${src} 960w`} sizes={SIZES} alt="" loading="lazy" decoding="async" onError={() => setFailed(src)} />
       )}
     </span>
   );

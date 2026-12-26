@@ -6,11 +6,10 @@
 }
 
 .star {
-  fill: #e8a317;
-  color: #8a5b00;
+  color: var(--star);
 }
 
 .hot {
   fill: #f59a62;
-  color: #a11c1c;
+  color: var(--danger);
 }

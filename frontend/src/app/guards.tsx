@@ -22,7 +22,7 @@ export function SignedOutOnly() {
   return me.data ? <Navigate to={PATHS.home} replace /> : <Outlet />;
 }
 
-const Splash = () => (
+export const Splash = () => (
   <main style={{ display: 'grid', placeItems: 'center', minHeight: '100dvh' }}>
     <Loading label="Opening Twiggy…" />
   </main>

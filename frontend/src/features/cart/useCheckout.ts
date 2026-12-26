@@ -7,6 +7,7 @@ import { placeOrder } from '../../api/orders';
 import type { Cart, Preview } from '../../api/types';
 import { friendlyError } from '../../lib/messages';
 import { orderPath } from '../../lib/paths';
+import { ordersKey, storeOrder } from '../orders/useOrders';
 import { cartKey, cartSignature } from './useCart';
 
 interface Review {
@@ -17,12 +18,15 @@ interface Review {
 }
 
 /** The old bill can't be used any more, but a new one can be shown straight away. */
-const STALE_BILL = ['CART_CHANGED', 'CONFIRMATION_EXPIRED'];
+const STALE_BILL = new Set(['CART_CHANGED', 'CONFIRMATION_EXPIRED']);
+
+/** Lost, late or broken replies. The order may still have gone through, so nobody is asked to press "yes" again. */
+const noClearAnswer = (error: ApiError) => error.status === 0 || error.status >= 500;
 
 const NEW_BILL_PAUSE_MS = 1500;
 
 /** Preview, then a separate confirm. Nothing here places an order without a button press for that exact bill. */
-export function useCheckout(cart: Cart | undefined, onPlaced: () => void) {
+export function useCheckout(cart: Cart | undefined, onPlaced?: () => void) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [review, setReview] = useState<Review | null>(null);
@@ -46,14 +50,14 @@ export function useCheckout(cart: Cart | undefined, onPlaced: () => void) {
       }
       if (!result.order) return;
       setReview(null);
-      onPlaced();
-      queryClient.setQueryData(['order', result.order.order_id], result.order);
+      onPlaced?.();
+      storeOrder(queryClient, result.order);
       await navigate(orderPath(result.order.order_id), { state: { justPlaced: true } });
       void queryClient.invalidateQueries({ queryKey: cartKey });
-      void queryClient.invalidateQueries({ queryKey: ['orders'] });
+      void queryClient.invalidateQueries({ queryKey: ordersKey });
     },
     onError: async (error) => {
-      if (!(error instanceof ApiError) || !STALE_BILL.includes(error.code)) return;
+      if (!(error instanceof ApiError) || !STALE_BILL.has(error.code)) return;
       setRenewed(friendlyError(error));
       setReview(null);
       place.reset();
@@ -65,19 +69,20 @@ export function useCheckout(cart: Cart | undefined, onPlaced: () => void) {
   const current = review && cart && cartSignature(review.preview.cart) === cartSignature(cart) ? review : null;
 
   // A new "yes" button appears where the old one was, so it waits a moment before it can be pressed.
-  const [armed, setArmed] = useState(true);
   const pauseFor = current && (current.secondAsk || renewed) ? current.confirmationId : null;
+  /** The bill whose pause is over. */
+  const [waitedFor, setWaitedFor] = useState<string | null>(null);
+  const armed = pauseFor === null || waitedFor === pauseFor;
   useEffect(() => {
     if (!pauseFor) return;
-    setArmed(false);
-    const timer = window.setTimeout(() => setArmed(true), NEW_BILL_PAUSE_MS);
+    const timer = window.setTimeout(() => setWaitedFor(pauseFor), NEW_BILL_PAUSE_MS);
     return () => window.clearTimeout(timer);
   }, [pauseFor]);
 
   return {
     armed,
     renewed,
-    unsure: place.error instanceof ApiError && ['NETWORK', 'SERVER'].includes(place.error.code),
+    unsure: place.error instanceof ApiError && noClearAnswer(place.error),
     review: current,
     checking: check.isPending,
     placing: place.isPending,

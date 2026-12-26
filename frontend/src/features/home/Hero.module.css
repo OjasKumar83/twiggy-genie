@@ -1,91 +1,291 @@
+/* Stays put while the rest of the page slides over it. */
 .hero {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  border-radius: var(--radius-xl);
-  background: var(--hero-bg);
-  color: var(--hero-ink);
+  position: sticky;
+  top: 0;
+  z-index: 0;
+  height: calc(100svh - 4rem);
+  min-height: 41rem;
+  max-height: 60rem;
 }
 
-.scene {
-  order: 0;
-  height: 8.75rem;
-  margin-top: 1.25rem;
-  padding: 0 var(--space-4);
-  align-self: stretch;
+.over {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: flex-end;
+  padding-bottom: 6.5rem;
+  pointer-events: none;
 }
 
 .copy {
-  position: relative;
   display: grid;
   gap: var(--space-3);
-  padding: var(--space-4) var(--space-4) var(--space-5);
+  width: 100%;
+}
+
+.copy :is(a, button) {
+  pointer-events: auto;
 }
 
 .greeting {
-  color: var(--hero-ink-soft);
-  font-size: var(--text-lead);
-  font-weight: 700;
-}
-
-.copy h1 {
-  max-width: 14ch;
-}
-
-.tagline {
-  max-width: 34rem;
-  color: var(--hero-ink-soft);
-}
-
-.form {
-  display: grid;
-  gap: var(--space-3);
-  max-width: 38rem;
-  margin-top: var(--space-2);
-}
-
-.form input {
-  min-height: 4rem;
-  border-color: transparent;
-  box-shadow: var(--shadow-card);
   font-size: var(--text-body);
+  font-weight: 650;
+  font-stretch: 100%;
+  letter-spacing: 0;
 }
 
-.form button {
-  min-height: 4rem;
+.name {
+  max-width: 9ch;
+  font-size: var(--text-hero);
+  font-weight: 850;
+  font-stretch: 122%;
+  line-height: 0.92;
+  letter-spacing: -0.045em;
 }
 
-/* The focus ring must show against dark festive panels as well as light ones. */
-.form :focus-visible {
-  outline-color: var(--hero-ink);
+/* Each word rises from behind its own line. */
+.name > span {
+  display: inline-block;
+  margin-bottom: -0.16em;
+  padding-bottom: 0.16em;
+  overflow: hidden;
+  white-space: pre;
+  vertical-align: top;
 }
 
-.note {
-  color: var(--hero-ink-soft);
+.name > span > span {
+  display: inline-block;
+  animation: lift 0.75s calc(var(--i) * 60ms + 60ms) var(--ease-out) backwards;
 }
 
-@media (min-width: 56rem) {
-  .hero {
-    flex-direction: row;
-    min-height: 28rem;
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin-top: var(--space-3);
+  font-weight: 600;
+  animation: fade 0.5s 0.25s backwards;
+}
+
+.facts svg {
+  color: inherit;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap-large);
+}
+
+.actions a {
+  padding-inline: var(--space-3);
+}
+
+.turn {
+  display: flex;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.turn button {
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--stage-ink) 13%, transparent);
+  transition: background-color 0.2s, transform 0.2s;
+}
+
+.turn button:hover {
+  background: color-mix(in srgb, var(--stage-ink) 22%, transparent);
+}
+
+.turn button:active {
+  transform: scale(0.9);
+}
+
+.ask {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: 30rem;
+  min-height: 3.75rem;
+  padding: 0 var(--space-5);
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 16px 40px -18px rgb(0 0 0 / 0.45);
+  text-align: left;
+  white-space: nowrap;
+  transition: transform 0.35s var(--ease-out);
+}
+
+/* One line, ending in dots when the phone is narrow. */
+.ask > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ask em {
+  color: var(--ink-soft);
+  font-style: normal;
+}
+
+.hero :focus-visible {
+  outline-color: var(--stage-ink);
+}
+
+@media (hover: hover) {
+  .ask:hover {
+    transform: scale(1.02);
+  }
+}
+
+@media (max-width: 899px) {
+  .turn {
+    display: none;
   }
 
   .copy {
-    flex: 1.25;
-    align-content: center;
-    padding: var(--space-8) 0 var(--space-7) var(--space-7);
+    justify-items: start;
   }
 
-  .scene {
-    order: 1;
-    flex: 1;
-    height: auto;
-    margin-top: 3.5rem;
-    padding: 0 var(--space-6) 0 0;
+  /* Still the page's heading, but a phone needs the room for the food. */
+  .greeting {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
   }
 
-  .form {
-    grid-template-columns: 1fr auto;
+  .name {
+    max-width: none;
+  }
+
+  .facts {
+    margin-top: var(--space-2);
+  }
+
+  .actions {
+    flex-wrap: nowrap;
+  }
+
+  .actions a,
+  .actions button {
+    padding-inline: var(--space-4);
+    white-space: nowrap;
+  }
+}
+
+@media (min-width: 900px) {
+  .hero {
+    height: calc(100svh - 5.5rem);
+  }
+
+  .over {
+    align-items: center;
+    padding-top: var(--header);
+    padding-bottom: 2.5rem;
+  }
+
+  .copy {
+    max-width: 44%;
+    gap: var(--space-4);
+  }
+
+  /*
+   * The words always have room for three lines and sit at the bottom of it, so whatever the dish is called,
+   * the buttons under them never move. The greeting glides down to meet a shorter name.
+   */
+  .dish {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    height: calc(3 * 0.92 * var(--text-hero) + 2.75rem);
+  }
+
+  .name {
+    max-width: none;
+  }
+
+  .name > span {
+    display: block;
+  }
+
+  .greeting {
+    font-size: var(--text-lead);
+    transform: translateY(calc((3 - min(var(--lines), 3)) * 0.92 * var(--text-hero)));
+    transition: transform 0.6s var(--ease-out);
+  }
+
+  .facts {
+    flex-wrap: nowrap;
+    font-size: 1.125rem;
+    white-space: nowrap;
+  }
+
+  /* As wide as the search box, so the arrows keep their place whatever the first button says. */
+  .actions {
+    max-width: 30rem;
+    margin-top: var(--space-2);
+  }
+
+  .ask {
+    margin-top: var(--space-5);
+  }
+}
+
+@media (min-width: 900px) and (max-width: 1199px) {
+  .turn {
+    flex-basis: 100%;
+  }
+}
+
+/* The words drift up and fade as the page slides over them. */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .copy {
+      animation: leave linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 70vh;
+    }
+  }
+}
+
+/* A small phone, or one on its side, has no height to spare. */
+@media (max-height: 42rem) {
+  .hero {
+    position: relative;
+  }
+}
+
+@keyframes lift {
+  from {
+    transform: translateY(110%) rotate(4deg);
+  }
+}
+
+@keyframes leave {
+  to {
+    opacity: 0;
+    transform: translateY(-9rem);
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
   }
 }

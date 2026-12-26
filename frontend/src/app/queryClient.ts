@@ -8,14 +8,19 @@ function onError(error: unknown) {
   }
 }
 
+/** Asking again would get the same answer, or would only add to the load of a server that is too slow. */
+const isFinal = (error: Error) =>
+  error instanceof ApiError && (error.code === 'SLOW' || (error.status >= 400 && error.status < 500));
+
 export const queryClient: QueryClient = new QueryClient({
   queryCache: new QueryCache({ onError }),
   mutationCache: new MutationCache({ onError }),
   defaultOptions: {
     queries: {
       staleTime: 30_000,
-      retry: (failures, error) =>
-        failures < 1 && !(error instanceof ApiError && error.status >= 400 && error.status < 500),
+      retry: (failures, error) => failures < 1 && !isFinal(error),
+      // Spread out, so a server that is recovering does not meet everyone again in the same second.
+      retryDelay: () => 1000 + Math.random() * 2000,
     },
   },
 });

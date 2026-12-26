@@ -1,7 +1,17 @@
-.page {
+/* Slides up over the stage like a sheet of paper over a table. */
+.sheet {
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-7);
+  margin-top: calc(var(--radius-xl) * -1);
+  padding-block: var(--space-6) var(--space-6);
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  background: var(--bg);
+  /* The light behind the kitchens reaches both sides of the screen; this keeps the page from widening. */
+  overflow-x: clip;
+  box-shadow: 0 -20px 60px -30px rgb(0 0 0 / 0.4);
 }
 
 .footer {
@@ -18,4 +28,12 @@
   display: inline-flex;
   align-items: center;
   min-height: var(--tap);
+  color: var(--ink-soft);
+}
+
+@media (min-width: 56rem) {
+  .sheet {
+    gap: var(--space-8);
+    padding-top: var(--space-7);
+  }
 }

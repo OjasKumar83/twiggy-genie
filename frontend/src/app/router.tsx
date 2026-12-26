@@ -1,20 +1,11 @@
+import type { ComponentType } from 'react';
 import { createBrowserRouter, Outlet, type RouteObject, ScrollRestoration } from 'react-router';
-import { LoginPage } from '../features/auth/LoginPage';
-import { SignupPage } from '../features/auth/SignupPage';
-import { WelcomePage } from '../features/auth/WelcomePage';
-import { ChatPage } from '../features/chat/ChatPage';
-import { CreditsPage } from '../features/credits/CreditsPage';
 import { HomePage } from '../features/home/HomePage';
-import { SearchPage } from '../features/home/SearchPage';
-import { OrderPage } from '../features/orders/OrderPage';
-import { OrdersPage } from '../features/orders/OrdersPage';
-import { ProfilePage } from '../features/profile/ProfilePage';
-import { RestaurantPage } from '../features/restaurant/RestaurantPage';
 import { APP_PATH } from '../lib/config';
 import { PATHS } from '../lib/paths';
 import { AppShell } from './AppShell';
 import { NotFound, RouteError } from './RouteError';
-import { RequireUser, SignedOutOnly } from './guards';
+import { RequireUser, SignedOutOnly, Splash } from './guards';
 
 function Root() {
   return (
@@ -25,17 +16,23 @@ function Root() {
   );
 }
 
+/** Each screen is its own small file, fetched when it is first opened. Home comes with the app. */
+const page =
+  <Name extends string>(load: () => Promise<Record<Name, ComponentType>>, name: Name) =>
+  async () => ({ Component: (await load())[name] });
+
 const pages: RouteObject[] = [
   {
     element: <Root />,
     errorElement: <RouteError />,
+    hydrateFallbackElement: <Splash />,
     children: [
       {
         element: <SignedOutOnly />,
         children: [
-          { path: PATHS.welcome, element: <WelcomePage /> },
-          { path: PATHS.login, element: <LoginPage /> },
-          { path: PATHS.signup, element: <SignupPage /> },
+          { path: PATHS.welcome, lazy: page(() => import('../features/auth/WelcomePage'), 'WelcomePage') },
+          { path: PATHS.login, lazy: page(() => import('../features/auth/LoginPage'), 'LoginPage') },
+          { path: PATHS.signup, lazy: page(() => import('../features/auth/SignupPage'), 'SignupPage') },
         ],
       },
       {
@@ -45,13 +42,13 @@ const pages: RouteObject[] = [
             element: <AppShell />,
             children: [
               { path: PATHS.home, element: <HomePage /> },
-              { path: PATHS.search, element: <SearchPage /> },
-              { path: PATHS.restaurant, element: <RestaurantPage /> },
-              { path: PATHS.genie, element: <ChatPage /> },
-              { path: PATHS.orders, element: <OrdersPage /> },
-              { path: PATHS.order, element: <OrderPage /> },
-              { path: PATHS.profile, element: <ProfilePage /> },
-              { path: PATHS.credits, element: <CreditsPage /> },
+              { path: PATHS.search, lazy: page(() => import('../features/home/SearchPage'), 'SearchPage') },
+              { path: PATHS.restaurant, lazy: page(() => import('../features/restaurant/RestaurantPage'), 'RestaurantPage') },
+              { path: PATHS.genie, lazy: page(() => import('../features/chat/ChatPage'), 'ChatPage') },
+              { path: PATHS.orders, lazy: page(() => import('../features/orders/OrdersPage'), 'OrdersPage') },
+              { path: PATHS.order, lazy: page(() => import('../features/orders/OrderPage'), 'OrderPage') },
+              { path: PATHS.profile, lazy: page(() => import('../features/profile/ProfilePage'), 'ProfilePage') },
+              { path: PATHS.credits, lazy: page(() => import('../features/credits/CreditsPage'), 'CreditsPage') },
               { path: '*', element: <NotFound /> },
             ],
           },

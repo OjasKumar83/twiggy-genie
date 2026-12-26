@@ -1,0 +1,32 @@
+.control {
+  display: inline-flex;
+}
+
+.round {
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-lift);
+  transition: transform 0.3s var(--ease-out), background-color 0.2s, color 0.2s;
+}
+
+.round:disabled {
+  opacity: 0.6;
+}
+
+.round:active:not(:disabled) {
+  transform: scale(0.88);
+}
+
+@media (hover: hover) {
+  .round:hover:not(:disabled) {
+    background: var(--ink);
+    color: var(--surface);
+    transform: rotate(90deg);
+  }
+}

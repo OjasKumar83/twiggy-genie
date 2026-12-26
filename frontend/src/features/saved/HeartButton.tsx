@@ -1,5 +1,3 @@
-import { useGSAP } from '@gsap/react';
-import gsap from 'gsap';
 import { Heart } from 'lucide-react';
 import { useRef } from 'react';
 import type { Dish, Restaurant, SavedDish } from '../../api/types';
@@ -22,28 +20,26 @@ export const asSaved = (
 export function HeartButton({ item, className }: { item: SavedDish; className?: string }) {
   const { saved, toggle } = useHeart(item);
   const icon = useRef<HTMLSpanElement>(null);
-  const { contextSafe } = useGSAP();
 
-  const pop = contextSafe(() => {
+  const pop = () => {
     if (saved || !window.matchMedia(MOTION_OK).matches) return;
-    gsap.fromTo(icon.current, { scale: 0.5 }, { scale: 1, duration: 0.6, ease: 'elastic.out(1.2, 0.4)' });
-  });
+    icon.current?.animate({ scale: [0.5, 1.25, 0.92, 1] }, { duration: 450, easing: 'ease-out' });
+  };
 
   return (
     <button
       type="button"
       className={cx(styles.heart, className)}
       aria-pressed={saved}
-      aria-label={`${saved ? 'Saved' : 'Save'} ${item.name}`}
+      aria-label={`Save ${item.name}`}
       onClick={() => {
         pop();
         toggle();
       }}
     >
       <span ref={icon} className={styles.icon}>
-        <Heart aria-hidden size={22} fill={saved ? 'currentColor' : 'none'} />
+        <Heart aria-hidden size={20} strokeWidth={2.25} fill={saved ? 'currentColor' : 'none'} />
       </span>
-      {saved ? 'Saved' : 'Save'}
     </button>
   );
 }

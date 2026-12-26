@@ -4,7 +4,7 @@ import { cx } from '../lib/cx';
 import styles from './Button.module.css';
 
 interface Look {
-  variant?: 'primary' | 'secondary' | 'quiet' | 'danger' | 'hero';
+  variant?: 'primary' | 'secondary' | 'quiet' | 'danger' | 'stage';
   wide?: boolean;
   large?: boolean;
   icon?: ReactNode;

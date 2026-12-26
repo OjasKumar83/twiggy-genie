@@ -25,7 +25,7 @@
 }
 
 .food {
-  fill: var(--deco1);
+  fill: var(--accent);
 }
 
 .steam,

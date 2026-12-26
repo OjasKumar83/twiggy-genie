@@ -1,7 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { baseDishName } from './dishImage';
-import { mealAt, mealDishes, MEALS } from './meals';
+import { CITIES } from './labels';
+import { mealAt, MEALS } from './meals';
 
 /** A moment given as India time. */
 const ist = (time: string) => new Date(`2026-12-26T${time}:00+05:30`);
@@ -22,21 +23,28 @@ describe('mealAt', () => {
     ];
     for (const [time, meal] of cases) expect(mealAt(ist(time)).id, time).toBe(meal);
   });
-
-  it('puts dishes that also suit the season first', () => {
-    const dinner = MEALS.find((meal) => meal.id === 'dinner')!;
-    expect(mealDishes(dinner, ['Mutton Biryani'])[0]).toBe('Mutton Biryani');
-    expect(mealDishes(dinner, ['Mutton Biryani'])).toHaveLength(dinner.dishes.length);
-  });
 });
 
-const dataset = new URL('../../../backend/data/dishes.json', import.meta.url);
+const data = (file: string) => new URL(`../../../backend/data/${file}`, import.meta.url);
 
-describe.skipIf(!existsSync(dataset))('meal dishes', () => {
+describe.skipIf(!existsSync(data('dishes.json')))('meal dishes', () => {
+  const load = <T>(file: string) => JSON.parse(readFileSync(data(file), 'utf8')) as T;
+  const dishes = load<{ restaurant_id: string; name: string; veg_type: string }[]>('dishes.json');
+
   it('are all names that exist on a menu', () => {
-    const names = new Set(
-      [...readFileSync(dataset, 'utf8').matchAll(/"name":\s*"([^"]+)"/g)].map((match) => baseDishName(match[1]!)),
-    );
+    const names = new Set(dishes.map((dish) => baseDishName(dish.name)));
     expect(MEALS.flatMap((meal) => meal.dishes).filter((dish) => !names.has(dish))).toEqual([]);
+  });
+
+  it.each(CITIES)('give a vegetarian at least four dishes at any hour in %s', (city) => {
+    const open = new Set(
+      load<{ id: string; city: string; is_open: boolean }[]>('restaurants.json')
+        .filter((restaurant) => restaurant.city === city && restaurant.is_open)
+        .map((restaurant) => restaurant.id),
+    );
+    const sold = new Set(dishes.filter((dish) => dish.veg_type === 'veg' && open.has(dish.restaurant_id)).map((dish) => baseDishName(dish.name)));
+    for (const meal of MEALS) {
+      expect(meal.dishes.filter((name) => sold.has(name)).length, meal.id).toBeGreaterThanOrEqual(4);
+    }
   });
 });

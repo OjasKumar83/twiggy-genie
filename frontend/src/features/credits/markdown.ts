@@ -1,6 +1,6 @@
 /** Just enough Markdown for a credits file: headings, paragraphs, lists, tables and links. */
 
-export type Block =
+type Block =
   | { kind: 'heading'; text: string }
   | { kind: 'paragraph'; text: string }
   | { kind: 'list'; items: string[] }
@@ -40,7 +40,7 @@ export function parseMarkdown(source: string): Block[] {
   return blocks;
 }
 
-export type Span = { text: string; href?: string };
+type Span = { text: string; href?: string };
 
 /** Splits out links, written either way, and drops bold and code marks. Only web addresses become links. */
 export function spans(text: string): Span[] {
