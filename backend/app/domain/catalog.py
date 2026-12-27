@@ -1,5 +1,7 @@
 """Restaurant search and menus. Results only ever contain dishes that are safe for the user."""
 
+from dataclasses import dataclass
+
 from app.db.models import Dish, Restaurant, User
 from app.domain import guardrails, menus
 from app.domain import query as queries
@@ -8,10 +10,33 @@ from app.domain.errors import DomainError
 from app.domain.schemas import DishOut, MenuResult, RestaurantMatch, RestaurantOut, SearchResult
 
 DISHES_PER_RESTAURANT = 5
-SPICY, MILD = 4, 2
 CUISINES = (
     "South Indian", "North Indian", "Chinese", "Street Food", "Healthy", "Seafood", "Biryani", "Desserts"
 )  # fmt: skip
+
+
+@dataclass(frozen=True)
+class _Filters:
+    """What a dish has to satisfy, whether it was a filter or in the words of the query."""
+
+    veg: bool
+    nonveg: bool
+    jain: bool
+    max_price: int | None
+    max_eta_minutes: int | None
+    min_spice: int | None
+    max_spice: int | None
+
+    def allow(self, d: Dish, eta_minutes: int) -> bool:
+        return not (
+            (self.veg and d.veg_type != "veg")
+            or (self.nonveg and d.veg_type != "nonveg")
+            or (self.jain and not guardrails.fits_diet("jain", d))
+            or (self.max_price is not None and d.price > self.max_price)
+            or (self.max_eta_minutes is not None and eta_minutes > self.max_eta_minutes)
+            or (self.min_spice is not None and d.spice_level < self.min_spice)
+            or (self.max_spice is not None and d.spice_level > self.max_spice)
+        )
 
 
 def _restaurant_fields(r: Restaurant) -> dict:
@@ -70,12 +95,15 @@ def search(
     if cuisine and not known_cuisine:
         query = f"{query or ''} {cuisine}"  # "dosa" or "vegetarian" is not a cuisine; treat it as text
     q = queries.parse(query)
-    veg_only = veg_only or q.veg
-    min_spice = min_spice or q.min_spice or (SPICY if q.spicy else None)
-    max_spice = max_spice or q.max_spice or (MILD if q.mild else None)
-    max_price = max_price if max_price is not None else q.max_price
-    max_eta_minutes = max_eta_minutes or q.max_eta_minutes
-
+    filters = _Filters(
+        veg=veg_only or q.veg,
+        nonveg=q.nonveg,
+        jain=q.jain,
+        max_price=max_price if max_price is not None else q.max_price,
+        max_eta_minutes=max_eta_minutes or q.max_eta_minutes,
+        min_spice=min_spice or q.min_spice or (queries.SPICY if q.spicy else None),
+        max_spice=max_spice or q.max_spice or (queries.MILD if q.mild else None),
+    )
     restaurants = [
         r
         for r in menus.in_city(user.city)
@@ -84,22 +112,13 @@ def search(
         and (min_rating is None or r.rating >= min_rating)
     ]
     # Every dish that passes the filters, with how many of the words its names contain.
-    scored: list[tuple[int, Restaurant, Dish]] = []
-    travel: dict[str, int] = {}
-    for r in restaurants:
-        travel[r.id] = travel_minutes(user, r)
-        for d in r.dishes:
-            if (
-                (veg_only and d.veg_type != "veg")
-                or (q.nonveg and d.veg_type != "nonveg")
-                or (q.jain and not guardrails.fits_diet("jain", d))
-                or (max_price is not None and d.price > max_price)
-                or (max_eta_minutes is not None and d.prep_minutes + travel[r.id] > max_eta_minutes)
-                or (min_spice is not None and d.spice_level < min_spice)
-                or (max_spice is not None and d.spice_level > max_spice)
-            ):
-                continue
-            scored.append((queries.score(q.words, f"{d.name} {r.cuisine}", r.name), r, d))
+    travel = {r.id: travel_minutes(user, r) for r in restaurants}
+    scored = [
+        (queries.score(q.words, f"{d.name} {r.cuisine}", r.name), r, d)
+        for r in restaurants
+        for d in r.dishes
+        if filters.allow(d, d.prep_minutes + travel[r.id])
+    ]
 
     def safe(d: Dish) -> bool:
         return guardrails.is_safe(user, d) and not any(guardrails.contains_allergen(d, a) for a in q.avoid)
@@ -128,11 +147,23 @@ def search(
             f"Nothing in {user.city} matches these filters. Changing one, such as the price, may help."
         )
 
-    by_restaurant: dict[str, tuple[Restaurant, list[Dish]]] = {}
+    return SearchResult(
+        restaurants=_best_restaurants(chosen, travel, limit),
+        total_restaurants=len({r.id for r, _ in chosen}),
+        match=match,
+        note=" ".join(n for n in notes if n) or None,
+    )
+
+
+def _best_restaurants(
+    chosen: list[tuple[Restaurant, Dish]], travel: dict[str, int], limit: int
+) -> list[RestaurantMatch]:
+    """The best restaurants first, each with its best dishes."""
+    groups: dict[str, tuple[Restaurant, list[Dish]]] = {}
     for r, d in chosen:
-        by_restaurant.setdefault(r.id, (r, []))[1].append(d)
-    best_first = sorted(by_restaurant.values(), key=lambda m: (-m[0].rating, m[0].id))
-    results = [
+        groups.setdefault(r.id, (r, []))[1].append(d)
+    best_first = sorted(groups.values(), key=lambda m: (-m[0].rating, m[0].id))
+    return [
         RestaurantMatch(
             **_restaurant_fields(r),
             matching_dishes=[
@@ -143,12 +174,6 @@ def search(
         )
         for r, dishes in best_first[:limit]
     ]
-    return SearchResult(
-        restaurants=results,
-        total_restaurants=len(by_restaurant),
-        match=match,
-        note=" ".join(n for n in notes if n) or None,
-    )
 
 
 def get_menu(user: User, restaurant_id: str) -> MenuResult:

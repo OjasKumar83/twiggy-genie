@@ -30,7 +30,7 @@ def run(model: Model, position: int) -> dict:
     name = f"rank_{position}"
     command = [sys.executable, "-m", "evals.run_intents", "--ids", "1,2,3,4,5,6,7,8,9,10,11,12,13"]
     done = subprocess.run(
-        [*command, "--name", name], env=env, capture_output=True, text=True, encoding="utf-8"
+        [*command, "--name", name], env=env, capture_output=True, text=True, encoding="utf-8", check=False
     )
     file = RESULTS / f"{name}.json"
     if done.returncode or not file.exists():

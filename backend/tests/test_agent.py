@@ -8,7 +8,7 @@ import uuid
 import httpx2
 import pytest
 
-from app.agent import gate, listen, llm, state, taste
+from app.agent import claims, gate, listen, llm, state, taste
 from app.agent.graph import summarise
 from tests.conftest import BASE, Script
 
@@ -572,7 +572,7 @@ def test_long_chats_are_summarised(model, user):
 
 
 @pytest.mark.parametrize(
-    ("text", "claims"),
+    ("text", "is_claim"),
     [
         ("Your order has been placed.", True),
         ("Order confirmed! Enjoy.", True),
@@ -584,8 +584,8 @@ def test_long_chats_are_summarised(model, user):
         ("Say yes when you want it on its way.", False),
     ],
 )
-def test_claims_order_placed(text, claims):
-    assert gate.claims_order_placed(text) == claims
+def test_claims_order_placed(text, is_claim):
+    assert claims.claims_order_placed(text) == is_claim
 
 
 @pytest.mark.parametrize(

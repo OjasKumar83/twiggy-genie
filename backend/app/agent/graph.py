@@ -21,9 +21,10 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.runtime import Runtime
 from pydantic import ValidationError
 
-from app.agent import chips, gate, listen, llm, prompt, words
+from app.agent import chips, claims, gate, listen, llm, prompt, words
 from app.agent import state as memory
-from app.agent.actions import ACTIONS, Hands, base_name, definitions
+from app.agent.actions import ACTIONS, definitions
+from app.agent.hands import Hands, base_name
 from app.agent.state import State
 from app.agent.tools import ToolBox, ToolError, open_toolbox
 from app.db.models import User
@@ -82,24 +83,28 @@ async def hear(state: State, runtime: Run) -> dict:
             update["options"] = [card | {"number": 1}]
             update["calls"] = [_call("pick_option", {"number": 1})]
             return update
-    if number := listen.which_option(text, state["options"]):
-        update["calls"] = [_call("pick_option", {"number": number})]
-    elif tapped_chip := chips.shortcut(text, state | {"cart": cart}):
-        update["calls"] = [_call(*tapped_chip)]
-    elif listen.asks_where_the_order_is(text):
-        update["calls"] = [_call("track_order", {})]
-    elif (
-        cart["items"]
-        and not (state["bill"] or state["offer"] or state["options"])
-        and gate.asks_to_order(state["text"])
-    ):
-        update["calls"] = [_call("show_bill", {})]  # the bill had expired
-    elif len(cart["items"]) == 1 and (level := listen.asks_level_of_this(text)) is not None:
-        said = words.spice(cart["items"][0], level, update["reply_in"])
-        update["calls"] = [_call("talk", {"text": said})]
-    elif listen.only_wants_heat(text) and (state["options"] or not query.parse(text).hotter):
-        update["calls"] = [_call("show_dishes", {})]
+    if call := _understood(state, text, cart, update["reply_in"]):
+        update["calls"] = [call]
     return update
+
+
+def _understood(state: State, text: str, cart: dict, reply_in: str) -> dict | None:
+    """The action, when plain code is sure what the user means. No model is asked then."""
+    if number := listen.which_option(text, state["options"]):
+        return _call("pick_option", {"number": number})
+    if tapped_chip := chips.shortcut(text, state | {"cart": cart}):
+        return _call(*tapped_chip)
+    if listen.asks_where_the_order_is(text):
+        return _call("track_order", {})
+    waiting_for_an_answer = state["bill"] or state["offer"] or state["options"]
+    if cart["items"] and not waiting_for_an_answer and gate.asks_to_order(state["text"]):
+        return _call("show_bill", {})  # the bill had expired
+    level = listen.asks_level_of_this(text)
+    if level is not None and len(cart["items"]) == 1:
+        return _call("talk", {"text": words.spice(cart["items"][0], level, reply_in)})
+    if listen.only_wants_heat(text) and (state["options"] or not query.parse(text).hotter):
+        return _call("show_dishes", {})
+    return None
 
 
 def after_hear(state: State) -> str:
@@ -172,7 +177,7 @@ def after_decide(state: State) -> str:
 
 
 async def act(state: State, runtime: Run) -> dict:
-    """Carry out what was decided. The rules live in actions.py and on the server, not in the prompt."""
+    """Carry out what was decided. The rules live in hands.py and on the server, not in the prompt."""
     s = State(**state) | {"bill": None, "offer": None}
     hands = Hands(s, runtime.context.box, runtime.stream_writer)
     results = []
@@ -283,37 +288,37 @@ def after_order(state: State) -> str:
 
 
 async def speak(state: State, runtime: Run) -> dict:
-    """Put what happened into words. If the model fails here, plain sentences do the job."""
-    ctx, emit = runtime.context, runtime.stream_writer
-    if state["order"]:
-        # Good news should be instant, and must never be wrong.
-        said = words.placed(state["order"], state["reply_in"])
-        emit(("text", {"delta": said}))
-        return {"reply": said}
-    if state["checked_order"]:
-        said = words.STATUS[state["reply_in"]][state["outcome"][-1]["status"]]
-        emit(("text", {"delta": said}))
-        return {"reply": said}
-    if state["group_shown"] and not state["outcome"]:
-        said = words.group(state["group_shown"], state["reply_in"])  # a model could misspell the link
-        emit(("text", {"delta": said}))
-        return {"reply": said}
+    """Put what happened into words."""
+    ctx = runtime.context
     avoid = sorted({*ctx.user.allergens, *state["avoid"]})
-    if len(state["outcome"]) == 1 and state["outcome"][0].get("conflict"):
-        # Why a dish was left out matters too much to depend on how well a model explains it.
-        said = words.left_out(
-            state["outcome"][0].get("asked_for", ""), ctx.user.diet, avoid, state["reply_in"]
-        )
-        emit(("text", {"delta": said}))
-        return {"reply": said}
+    said = _fixed_words(state, ctx.user.diet, avoid)
+    if said is None:
+        said = await _model_words(state, ctx, avoid)
+    runtime.stream_writer(("text", {"delta": said}))
+    return {"reply": said}
+
+
+def _fixed_words(state: State, diet: str, avoid: list[str]) -> str | None:
+    """What must be instant and can never be wrong is not left to a model."""
+    outcome, reply_in = state["outcome"], state["reply_in"]
+    if state["order"]:
+        return words.placed(state["order"], reply_in)
+    if state["checked_order"]:
+        return words.STATUS[reply_in][outcome[-1]["status"]]
+    if state["group_shown"] and not outcome:
+        return words.group(state["group_shown"], reply_in)  # a model could misspell the link
+    if len(outcome) == 1 and outcome[0].get("conflict"):  # why a dish was left out for their safety
+        return words.left_out(outcome[0].get("asked_for", ""), diet, avoid, reply_in)
     asks_first = state["offer"] and "new_limit" not in state["offer"]
     if state["no_model"] or asks_first:  # do not wait a second time; and a new cart needs a clear question
-        said = words.plain(state, avoid)
-        emit(("text", {"delta": said}))
-        return {"reply": said}
-    said = ""
+        return words.plain(state, avoid)
+    return None
+
+
+async def _model_words(state: State, ctx: Context, avoid: list[str]) -> str:
+    """The model words it. If it fails, is slow or says something untrue, plain sentences do the job."""
+    said, finished = "", False
     asked = prompt.to_speak(state)
-    finished = False
     with suppress(llm.LLMError), move_on_after(WORDS_MAY_TAKE):
         async for part in llm.stream(asked, [], temperature=0.4, longest_queue=WORDS_MAY_WAIT):
             if isinstance(part, str):
@@ -324,12 +329,10 @@ async def speak(state: State, runtime: Run) -> dict:
     # Checked as a whole before anybody sees it. It is one or two sentences, so waiting costs very little.
     if not finished or not _can_say(said, state, asked[-1]["content"]):
         said = words.plain(state, avoid)
-    elif state["bill"] and not gate.asks_to_confirm(said):
+    elif state["bill"] and not claims.asks_to_confirm(said):
         said = f"{said.rstrip()} {words.ASK[state['reply_in']]}"
     said = re.sub(r"\bcard(s?)\b", lambda m: "dishes" if m[1] else "dish", said)  # our word, not theirs
-    said = said.replace("कार्ड", "डिश")
-    emit(("text", {"delta": said}))
-    return {"reply": said}
+    return said.replace("कार्ड", "डिश")
 
 
 def _can_say(said: str, state: State, facts: str) -> bool:
@@ -341,7 +344,7 @@ def _can_say(said: str, state: State, facts: str) -> bool:
         return False
     if state["reply_in"] == listen.HINGLISH and listen.language(said, listen.HINGLISH) != listen.HINGLISH:
         return False
-    if gate.claims_order_placed(said) or (gate.claims_action(said) and not state["cart_changed"]):
+    if claims.claims_order_placed(said) or (claims.claims_action(said) and not state["cart_changed"]):
         return False
     gone = [d for done in state["outcome"] if done["did"] == "added" for d in done.get("took_out", [])]
     if any(base_name(d).lower() in said.lower() for d in gone) and not listen.wants_to_replace(said):
@@ -349,14 +352,14 @@ def _can_say(said: str, state: State, facts: str) -> bool:
     bill = state["bill"] and state["bill"]["preview"]["cart"]["items"]
     levels = {d["spice_level"] for d in (bill or state["options"])}
     hotter = any(done["did"] == "swapped" for done in state["outcome"])
-    return not gate.is_untrue(said, facts, levels, hotter=hotter, bill=bool(bill))
+    return not claims.is_untrue(said, facts, levels, hotter=hotter, bill=bool(bill))
 
 
 async def finish(state: State, runtime: Run) -> dict:
     """Correct false claims, offer quick replies and remember the turn."""
     ctx, emit = runtime.context, runtime.stream_writer
     reply = state["reply"]
-    if gate.claims_order_placed(reply) and not (state["order"] or state["checked_order"]):
+    if claims.claims_order_placed(reply) and not (state["order"] or state["checked_order"]):
         correction = f"\n\n{words.NOT_YET[state['reply_in']]}"
         reply += correction
         emit(("text", {"delta": correction}))

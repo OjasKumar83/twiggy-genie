@@ -1,4 +1,5 @@
-"""What the model is told. Safety does not depend on this text: see gate.py, actions.py and app/domain."""
+"""What the model is told. Safety does not depend on this text: see gate.py, claims.py,
+hands.py and app/domain."""
 
 import json
 from datetime import datetime

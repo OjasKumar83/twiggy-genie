@@ -24,7 +24,7 @@ Genie has to go through MCP like any outside client. No route skips a check.
 | `backend/app/domain` | Diet and allergy rules, search, cart, group orders, offers, confirmation, order status |
 | `backend/app/mcp` | The MCP tools and token check |
 | `backend/app/api` | REST routes, chat streaming and live tracking |
-| `backend/app/agent` | Genie: the graph, its state, the actions, the "yes" gate, the model client |
+| `backend/app/agent` | Genie: the graph (`graph.py`), what it can do (`actions.py`) and how that is done (`hands.py`), the "yes" gate (`gate.py`), the check on what the model says (`claims.py`), the model client |
 | `backend/evals` | The 40-intent runner and the model comparison |
 | `frontend/src/features` | One folder for each part of the app: home, restaurant, cart, chat, orders, profile |
 | `deploy` | Server setup, service, HTTPS and update scripts |

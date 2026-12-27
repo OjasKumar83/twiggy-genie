@@ -8,7 +8,7 @@ A group order goes through the same steps, so it gets the same protection.
 import hashlib
 import json
 import secrets
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session, selectinload
@@ -110,8 +110,8 @@ def preview(
     )
 
 
-def place(db: Session, user: User, confirmation_id: str) -> PlaceOrderResult:
-    now = utcnow()
+def _usable_confirmation(db: Session, user: User, confirmation_id: str, now: datetime) -> Confirmation:
+    """The id must exist, belong to this user, be unused and still be in time."""
     confirmation = db.scalar(
         select(Confirmation).where(Confirmation.id == confirmation_id, Confirmation.user_id == user.id)
     )
@@ -121,7 +121,13 @@ def place(db: Session, user: User, confirmation_id: str) -> PlaceOrderResult:
         raise DomainError("CONFIRMATION_USED", "This confirmation id was already used. Preview again.")
     if confirmation.expires_at <= now:
         raise DomainError("CONFIRMATION_EXPIRED", "This confirmation id has expired. Preview again.")
+    return confirmation
 
+
+def place(db: Session, user: User, confirmation_id: str) -> PlaceOrderResult:
+    """The only way to an order. Everything is checked again here, whoever calls it."""
+    now = utcnow()
+    confirmation = _usable_confirmation(db, user, confirmation_id, now)
     cart = _load(db, user, confirmation.group_id)
     _validate(user, cart)
     out = carts.to_out(cart)
