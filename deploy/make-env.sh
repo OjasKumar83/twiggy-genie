@@ -28,6 +28,7 @@ done
 # Both copies share these keys, so the demo copy gets a small part of each limit.
 if [ "$name" = demo ]; then
   models+="LLM__GEMINI__PER_MINUTE=2"$'\n'"LLM__GROQ__PER_MINUTE=1"$'\n'"LLM__GROQ__PER_DAY=20"$'\n'
+  models+="LLM__CLOUDFLARE__PER_DAY=50"$'\n'
 fi
 # The same ranking as in .env.example.
 models+=$(grep '^LLM_MODELS__' "$(dirname "$0")/../backend/.env.example")
