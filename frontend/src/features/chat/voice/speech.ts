@@ -51,6 +51,7 @@ export function voiceProblem(code: string): string | null {
 /** Text as it should be heard: no formatting marks, and prices as words. */
 export function speakable(text: string): string {
   return text
+    .replace(/https?:\/\/\S+/g, 'the link on your screen')
     .replace(/[*_`#]/g, '')
     .replace(/^\s*[-•]\s+/gm, '')
     .replace(/₹\s?(\d+(?:,\d+)*(?:\.\d+)?)/g, '$1 rupees') // a comma after the price stays put

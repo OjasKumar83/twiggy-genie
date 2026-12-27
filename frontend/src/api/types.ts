@@ -159,3 +159,39 @@ export interface PlaceOrderResult {
   reasons: string[];
   message: string;
 }
+
+export interface GroupLine extends CartLine {
+  line_id: number;
+}
+
+export interface GroupPerson {
+  name: string;
+  is_you: boolean;
+  is_host: boolean;
+  items: GroupLine[];
+  subtotal: number;
+  /** What this person owes the host, after the offer. Shares add up to the total. */
+  share: number;
+}
+
+/** One order that friends fill together through a link. The host places it. */
+export interface Group {
+  group_id: string;
+  link: string;
+  state: 'open' | 'ordered' | 'closed';
+  restaurant_id: string;
+  restaurant_name: string;
+  host_name: string;
+  is_host: boolean;
+  closes_at: string;
+  /** The host first, then in the order they joined. */
+  people: GroupPerson[];
+  subtotal: number;
+  discount: number;
+  total: number;
+  offer: CartOffer | null;
+  /** Only the host gets it, because the order shows a home address. */
+  order_id: string | null;
+  order_status: OrderStatus | null;
+  eta_minutes: number | null;
+}

@@ -47,6 +47,7 @@ const pages: RouteObject[] = [
               { path: PATHS.genie, lazy: page(() => import('../features/chat/ChatPage'), 'ChatPage') },
               { path: PATHS.orders, lazy: page(() => import('../features/orders/OrdersPage'), 'OrdersPage') },
               { path: PATHS.order, lazy: page(() => import('../features/orders/OrderPage'), 'OrderPage') },
+              { path: PATHS.group, lazy: page(() => import('../features/groups/GroupPage'), 'GroupPage') },
               { path: PATHS.profile, lazy: page(() => import('../features/profile/ProfilePage'), 'ProfilePage') },
               { path: PATHS.credits, lazy: page(() => import('../features/credits/CreditsPage'), 'CreditsPage') },
               { path: '*', element: <NotFound /> },

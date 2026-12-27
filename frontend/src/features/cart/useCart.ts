@@ -17,6 +17,15 @@ export function useSetQuantity() {
 export const itemCount = (cart: Cart | undefined) =>
   cart?.items.reduce((sum, line) => sum + line.quantity, 0) ?? 0;
 
+/** What an order is made of: a cart, or everybody's dishes in a group. */
+export interface Basket {
+  total: number;
+  items: { dish_id: string; quantity: number }[];
+}
+
 /** Changes whenever what would be ordered changes, so an old bill is dropped. */
-export const cartSignature = (cart: Cart) =>
-  `${cart.total}|${cart.items.map((line) => `${line.dish_id}x${line.quantity}`).join(',')}`;
+export const cartSignature = (basket: Basket) =>
+  `${basket.total}|${basket.items
+    .map((line) => `${line.dish_id}x${line.quantity}`)
+    .toSorted()
+    .join(',')}`;

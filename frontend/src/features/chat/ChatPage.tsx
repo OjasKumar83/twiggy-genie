@@ -14,7 +14,6 @@ import { useMediaQuery } from '../../lib/useMediaQuery';
 import { useUser } from '../auth/useSession';
 import { CartBar } from '../cart/CartBar';
 import { CartPanel } from '../cart/CartPanel';
-import { cartSignature, useCart } from '../cart/useCart';
 import styles from './Chat.module.css';
 import { ChatItemView } from './ChatItemView';
 import { useChat } from './ChatProvider';
@@ -29,7 +28,6 @@ export function ChatPage() {
   useDocumentTitle('Genie');
   const { items, busy, suggestions, memory, history, historyError, load, send, reset } = useChat();
   const user = useUser();
-  const { data: cart } = useCart();
   const toast = useToast();
   const location = useLocation();
   const navigate = useNavigate();
@@ -158,7 +156,6 @@ export function ChatPage() {
                 key={item.key}
                 item={item}
                 answerable={item.key === open}
-                stale={item.kind === 'preview' && cart !== undefined && cartSignature(cart) !== cartSignature(item.preview.cart)}
                 busy={busy}
                 onSay={say}
               />

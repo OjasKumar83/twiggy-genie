@@ -7,7 +7,7 @@ import styles from './AddControl.module.css';
 import { Button } from './Button';
 import { QuantityStepper } from './QuantityStepper';
 
-interface Props {
+interface Look {
   dish: { dish_id: string; name: string; price: number };
   disabled?: boolean;
   /** A bare round plus, for the corner of a photo. */
@@ -17,31 +17,30 @@ interface Props {
   className?: string;
 }
 
-/** Adds a dish; once it is in the cart, the same spot changes how many. */
-export function AddControl({ dish, disabled, round, stage, className }: Props) {
-  const { data: cart } = useCart();
-  const { addDish, addingId } = useCartActions();
-  const quantity = useSetQuantity();
-  const line = cart?.items.find((item) => item.dish_id === dish.dish_id);
-  const label = `Add ${dish.name}, ${rupees(dish.price)}`;
-  const busy = addingId === dish.dish_id;
+interface ButtonProps extends Look {
+  quantity: number;
+  /** The first one is being added. */
+  adding: boolean;
+  /** The quantity is being changed. */
+  changing: boolean;
+  onAdd: (from: Element) => void;
+  onChange: (quantity: number) => void;
+}
 
+/** Adds a dish; once it is in, the same spot changes how many. */
+export function AddButton({ dish, quantity, adding, changing, disabled, round, stage, className, onAdd, onChange }: ButtonProps) {
+  const label = `Add ${dish.name}, ${rupees(dish.price)}`;
   return (
     <div className={cx(styles.control, className)}>
-      {line ? (
-        <QuantityStepper
-          name={dish.name}
-          quantity={line.quantity}
-          disabled={quantity.isPending}
-          onChange={(next) => quantity.mutate({ dishId: dish.dish_id, quantity: next })}
-        />
+      {quantity > 0 ? (
+        <QuantityStepper name={dish.name} quantity={quantity} disabled={changing} onChange={onChange} />
       ) : round ? (
         <button
           type="button"
           className={styles.round}
-          disabled={disabled || busy}
+          disabled={disabled || adding}
           aria-label={label}
-          onClick={(event) => addDish(dish, event.currentTarget)}
+          onClick={(event) => onAdd(event.currentTarget)}
         >
           <Plus aria-hidden size={22} strokeWidth={2.5} />
         </button>
@@ -50,14 +49,32 @@ export function AddControl({ dish, disabled, round, stage, className }: Props) {
           variant={stage ? 'stage' : 'primary'}
           large={stage}
           disabled={disabled}
-          busy={busy}
+          busy={adding}
           icon={<Plus aria-hidden size={stage ? 22 : 18} strokeWidth={2.5} />}
           aria-label={label}
-          onClick={(event) => addDish(dish, event.currentTarget)}
+          onClick={(event) => onAdd(event.currentTarget)}
         >
           {stage ? `Add for ${rupees(dish.price)}` : 'Add'}
         </Button>
       )}
     </div>
+  );
+}
+
+/** The add button for the user's own cart. */
+export function AddControl(look: Look) {
+  const { dish } = look;
+  const { data: cart } = useCart();
+  const { addDish, addingId } = useCartActions();
+  const change = useSetQuantity();
+  return (
+    <AddButton
+      {...look}
+      quantity={cart?.items.find((item) => item.dish_id === dish.dish_id)?.quantity ?? 0}
+      adding={addingId === dish.dish_id}
+      changing={change.isPending}
+      onAdd={(from) => addDish(dish, from)}
+      onChange={(quantity) => change.mutate({ dishId: dish.dish_id, quantity })}
+    />
   );
 }

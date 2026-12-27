@@ -1,34 +1,35 @@
-import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Clock, Info, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Clock } from 'lucide-react';
 import { useParams, useSearchParams } from 'react-router';
-import { getMenu } from '../../api/restaurants';
+import { AddControl } from '../../components/AddControl';
 import { LinkButton } from '../../components/Button';
 import { Rating } from '../../components/Facts';
 import { Plate } from '../../components/Plate';
 import { ErrorState, Loading, Notice } from '../../components/States';
-import { plural } from '../../lib/format';
 import { PRICE_BANDS } from '../../lib/labels';
-import { mealAt } from '../../lib/meals';
-import { friendlyNotes } from '../../lib/messages';
 import { PATHS } from '../../lib/paths';
 import { bestPlate, DEFAULT_TONE, toneFor } from '../../lib/plates';
 import { useDocumentTitle } from '../../lib/useDocumentTitle';
 import { useMediaQuery } from '../../lib/useMediaQuery';
 import { useUser } from '../auth/useSession';
 import { CartPanel } from '../cart/CartPanel';
+import { useCart } from '../cart/useCart';
+import { StartGroupButton } from '../groups/StartGroupButton';
 import { OfferRibbon } from '../offers/OfferRibbon';
 import { useOffers } from '../offers/useOffers';
 import { Stage } from '../table/Stage';
-import { DishGroupCard } from './DishGroupCard';
-import { type DishGroup, groupDishes } from './groupDishes';
+import type { MenuBasket } from './DishGroupCard';
+import { arrangeMenu } from './groupDishes';
+import { Menu, MenuNotes } from './Menu';
 import styles from './Restaurant.module.css';
+import { useMenu } from './useMenu';
 
 export function RestaurantPage() {
   const { restaurantId = '' } = useParams();
   const [params] = useSearchParams();
   const { city } = useUser();
   const wide = useMediaQuery('(min-width: 68rem)');
-  const menu = useQuery({ queryKey: ['menu', restaurantId], queryFn: () => getMenu(restaurantId), staleTime: 5 * 60_000 });
+  const menu = useMenu(restaurantId);
+  const { data: cart } = useCart();
   const offers = useOffers();
   useDocumentTitle(menu.data?.restaurant.name ?? 'Menu');
 
@@ -48,31 +49,20 @@ export function RestaurantPage() {
     );
   }
 
-  const { restaurant, dishes, hidden_unsafe_dishes: hidden, note } = menu.data;
+  const { restaurant, dishes } = menu.data;
   const searched = params.getAll('dish');
-  const meal = mealAt();
-  const wanted = searched.length ? searched : meal.dishes;
-  const groups = groupDishes(dishes);
-  const picked = groups.filter((group) => wanted.includes(group.name)).slice(0, searched.length ? undefined : 2);
-  const rest = groups.filter((group) => !picked.includes(group));
   const [opens, closes] = restaurant.open_hours.split('-');
   const elsewhere = restaurant.city !== city;
   const canOrder = restaurant.is_open && !elsewhere;
   const offer = offers?.get(restaurant.restaurant_id);
-
-  const section = (title: string, list: DishGroup[]) => (
-    <section>
-      <h2 className={styles.sectionTitle}>{title}</h2>
-      <ul className={styles.groups} data-single={list.length === 1 || undefined}>
-        {list.map((group) => (
-          <DishGroupCard key={group.name} group={group} restaurant={restaurant} canOrder={canOrder} />
-        ))}
-      </ul>
-    </section>
-  );
+  const basket: MenuBasket = {
+    quantityOf: (dishId) => cart?.items.find((line) => line.dish_id === dishId)?.quantity ?? 0,
+    control: (dish) => <AddControl key={dish.dish_id} dish={dish} disabled={!canOrder} />,
+  };
 
   // The plate in the banner is a dish that was searched for, or the first with a cut-out.
-  const star = bestPlate([...picked, ...groups].map((group) => group.name));
+  const { picked, rest } = arrangeMenu(dishes, searched);
+  const star = bestPlate([...picked, ...rest].map((group) => group.name));
 
   return (
     <>
@@ -94,6 +84,7 @@ export function RestaurantPage() {
               </span>
             </p>
             {offer && canOrder && <OfferRibbon offer={offer} detail />}
+            {canOrder && <StartGroupButton stage restaurantId={restaurant.restaurant_id} />}
           </div>
           {star && <Plate name={star} className={styles.star} />}
         </div>
@@ -106,23 +97,10 @@ export function RestaurantPage() {
             This restaurant is in {restaurant.city}, too far to deliver to {city}.
           </Notice>
         )}
-        {hidden > 0 && (
-          <Notice tone="success" icon={<ShieldCheck aria-hidden size={22} />}>
-            We hid {plural(hidden, 'dish', 'dishes')} that {hidden === 1 ? 'doesn’t' : 'don’t'} fit your diet or allergies.
-          </Notice>
-        )}
-        {friendlyNotes(note).map((text) => (
-          <Notice key={text} icon={<Info aria-hidden size={22} />}>
-            {text}
-          </Notice>
-        ))}
+        <MenuNotes menu={menu.data} />
 
         <div className={styles.columns}>
-          <div className={styles.menu}>
-            {!groups.length && <p>Nothing on this menu fits your diet and allergies.</p>}
-            {picked.length > 0 && section(searched.length ? 'You were looking for' : meal.title, picked)}
-            {rest.length > 0 && section(picked.length ? 'Rest of the menu' : 'Full menu', rest)}
-          </div>
+          <Menu menu={menu.data} searched={searched} basket={basket} />
           {wide && (
             <aside className={styles.cart} aria-labelledby="cart-title">
               <h2 id="cart-title">Your cart</h2>

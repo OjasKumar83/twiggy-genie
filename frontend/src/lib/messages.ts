@@ -19,12 +19,15 @@ const OUR_WORDS: Record<string, string> = {
   CONFIRMATION_INVALID: 'That bill is out of date. Check your order again.',
   NOT_IN_CART: 'That dish is no longer in your cart.',
   DISH_NOT_FOUND: 'That dish is no longer on the menu. Please pick another.',
+  GROUP_NOT_FOUND: 'We can’t find this group order. Check that you have the whole link.',
   RESTAURANT_NOT_FOUND: 'We can’t find that restaurant. Go back and pick another.',
 };
 
 const NEXT_STEP: Record<string, string> = {
   ALLERGEN_CONFLICT: 'Please pick another dish.',
   DIET_CONFLICT: 'Please pick another dish.',
+  GROUP_ALREADY_OPEN: 'Order it or close it before you start another.',
+  GROUP_NEEDS_RESTAURANT: 'Add a dish, or open a menu.',
   RESTAURANT_CLOSED: 'Please pick another restaurant.',
   OUT_OF_DELIVERY_AREA: 'Change your city in your profile, or pick a restaurant near you.',
   CART_EMPTY: 'Add a dish first.',

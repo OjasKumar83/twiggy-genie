@@ -74,7 +74,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         try {
           for await (const event of streamChat(message, controller.signal, dishId)) {
             if (event.type === 'cart') queryClient.setQueryData(cartKey, event.data);
-            if (event.type === 'preview') queryClient.setQueryData(cartKey, event.data.cart);
+            // A second ask changes nothing, and may be for a group order.
+            if (event.type === 'preview' && !event.data.second_ask) queryClient.setQueryData(cartKey, event.data.cart);
             if (event.type === 'order') {
               storeOrder(queryClient, event.data);
               void queryClient.invalidateQueries({ queryKey: ordersKey });
