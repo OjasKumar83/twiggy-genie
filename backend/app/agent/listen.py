@@ -51,9 +51,13 @@ _VAGUE = set(
 )
 
 
+def in_hindi_script(text: str) -> bool:
+    return any("\u0900" <= c <= "\u097f" for c in text)
+
+
 def language(text: str, before: str = ENGLISH) -> str:
     """The language to answer in. A short "2" or "ok" does not change it."""
-    if any("\u0900" <= c <= "\u097f" for c in text):
+    if in_hindi_script(text):
         return HINDI
     words = re.findall(r"[a-z]+", text.lower())
     known = sum(w in _HINGLISH for w in words)

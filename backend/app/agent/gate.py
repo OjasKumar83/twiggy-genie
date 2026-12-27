@@ -26,7 +26,9 @@ _POLITE = set(
 
 _CLAIM = re.compile(
     r"\border(?:\s+(?:is|has been|was|now))*\s+(?:placed|confirmed)\b|\bplaced (?:your|the) order\b"
-    r"|\border\s+(?:ho gaya|place ho gaya|kar diya|place kar diya)\b",
+    r"|\border\s+(?:ho gaya|place ho gaya|kar diya|place kar diya)\b"
+    r"|\bon (?:the|its|their|your) way\b|\bbeing (?:cooked|prepared|delivered)\b"
+    r"|\braste (?:mein|me) (?:hai|hain)\b|रास्ते में (?:है|हैं)",
     re.IGNORECASE,
 )
 _NOT = re.compile(r"\b(?:not|n't|once|before|after|when|if|until|nahi|yet)\b|n't", re.IGNORECASE)

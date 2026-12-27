@@ -98,9 +98,10 @@ checked too, not only what ends up in the cart. Full transcripts are in
 - Three conversations ran at once and queued for our own request limits. The times above leave that queue out. With
   it, the median was 5.5 s.
 - A free model sometimes hangs. After 8 seconds without an answer, the next model takes over.
-- **Each model alone:** on the 13 different sentences, Nemotron Super and Qwen 4 passed 13 and Gemini 3.5 Flash-Lite
-  12. The weakest passed 8. **None broke a diet, allergy, budget or confirmation rule**, because those are in code.
-  [ranking.json](backend/evals/results/ranking.json) has every model.
+- **Each model alone:** on the 13 different sentences, GLM 4.7 Flash, Nemotron Super and Qwen 4 passed 13, and Sarvam
+  105B and Gemini 3.5 Flash-Lite 12. The weakest passed 8. **None broke a diet, allergy, budget or confirmation
+  rule**, because those are in code. [ranking.json](backend/evals/results/ranking.json) has every model.
+- The table is from before GLM and Sarvam joined the list. GLM is now asked first.
 - **Two failures and what changed.**
   1. The first full run passed 39. In Pune, which has no paneer biryani, Genie showed the closest paneer
      dishes. The user then said "yes, get 10 of the closest paneer dish you have", and it showed the same

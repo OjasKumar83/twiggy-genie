@@ -12,6 +12,7 @@ once to put what really happened into words.
 import json
 import time
 from collections.abc import AsyncIterator
+from contextlib import suppress
 from dataclasses import dataclass, field
 
 from anyio import to_thread
@@ -294,21 +295,23 @@ async def speak(state: State, runtime: Run) -> dict:
         said = words.plain(state, avoid)
         emit(("text", {"delta": said}))
         return {"reply": said}
-    said = ""
-    try:
+    said = shown = ""
+    with suppress(llm.LLMError):
         async for part in llm.stream(
             prompt.to_speak(state), [], temperature=0.4, longest_queue=WORDS_MAY_WAIT
         ):
-            if isinstance(part, str):
-                said += part
-                emit(("text", {"delta": part}))
-            else:
+            if not isinstance(part, str):
                 ctx.count(part)
-    except llm.LLMError:
-        if not said:
-            said = words.plain(state, avoid)
-            emit(("text", {"delta": said}))
-    return {"reply": said}
+                continue
+            said += part
+            # Some models answer Hindi in English. Hold the words back until the first Hindi letter.
+            if state["reply_in"] != listen.HINDI or listen.in_hindi_script(said):
+                emit(("text", {"delta": said[len(shown) :]}))
+                shown = said
+    if not shown:
+        shown = words.plain(state, avoid)
+        emit(("text", {"delta": shown}))
+    return {"reply": shown}
 
 
 async def finish(state: State, runtime: Run) -> dict:
@@ -316,7 +319,7 @@ async def finish(state: State, runtime: Run) -> dict:
     ctx, emit = runtime.context, runtime.stream_writer
     reply = state["reply"]
     if gate.claims_order_placed(reply) and not (state["order"] or state["checked_order"]):
-        correction = "\n\nTo be clear, nothing is ordered yet."
+        correction = f"\n\n{words.NOT_YET[state['reply_in']]}"
         reply += correction
         emit(("text", {"delta": correction}))
     said = {"role": "assistant", "text": reply}

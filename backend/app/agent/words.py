@@ -31,6 +31,13 @@ STATUS = {
 }
 
 
+NOT_YET = {
+    ENGLISH: "To be clear, nothing is ordered yet.",
+    HINGLISH: "Waise abhi tak kuch order nahi hua hai.",
+    HINDI: "ध्यान दें, अभी तक कुछ ऑर्डर नहीं हुआ है।",
+}
+
+
 def placed(order: dict, language: str) -> str:
     dishes = ", ".join(f"{i['quantity']} x {i['name']}" for i in order["items"])
     place, minutes = order["restaurant_name"], order["eta_minutes"]
