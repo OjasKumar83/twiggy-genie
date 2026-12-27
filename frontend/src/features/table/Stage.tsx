@@ -1,6 +1,7 @@
 import { type ReactNode, useLayoutEffect, useState } from 'react';
 import { cx } from '../../lib/cx';
 import { DEFAULT_TONE, type Tone } from '../../lib/plates';
+import { room } from '../room/engine';
 import styles from './Stage.module.css';
 
 interface Props {
@@ -17,6 +18,10 @@ export function Stage({ tone, className, children, underHeader, ...rest }: Props
   const [washes, setWashes] = useState([{ key: 0, bg: tone.bg }]);
   const newest = washes.at(-1)!;
   if (newest.bg !== tone.bg) setWashes([...washes.slice(-3), { key: newest.key + 1, bg: tone.bg }]);
+
+  // The rest of the page is a room in the same colour.
+  useLayoutEffect(() => room.tint(tone), [tone]);
+  useLayoutEffect(() => () => room.tint(DEFAULT_TONE), []);
 
   useLayoutEffect(() => {
     if (!underHeader) return;

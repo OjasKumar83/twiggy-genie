@@ -6,22 +6,6 @@
   gap: var(--space-4);
 }
 
-.empty {
-  display: grid;
-  justify-items: center;
-  gap: var(--space-3);
-  padding: var(--space-6) 0;
-  text-align: center;
-}
-
-.empty > svg {
-  color: var(--accent);
-}
-
-.empty p {
-  color: var(--ink-soft);
-}
-
 .from {
   color: var(--ink-soft);
 }

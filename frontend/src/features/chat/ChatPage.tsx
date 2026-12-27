@@ -14,6 +14,7 @@ import { useMediaQuery } from '../../lib/useMediaQuery';
 import { useUser } from '../auth/useSession';
 import { CartBar } from '../cart/CartBar';
 import { CartPanel } from '../cart/CartPanel';
+import { room } from '../room/engine';
 import styles from './Chat.module.css';
 import { ChatItemView } from './ChatItemView';
 import { useChat } from './ChatProvider';
@@ -102,6 +103,12 @@ export function ChatPage() {
     stopSpeaking(); // so the microphone does not hear Genie
     listen(lang);
   };
+
+  // The background stirs faster while Genie works.
+  useEffect(() => {
+    room.cook(busy);
+    return () => room.cook(false);
+  }, [busy]);
 
   const open = busy ? null : openPreviewKey(items);
   const last = items.at(-1);

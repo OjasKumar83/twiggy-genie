@@ -1,4 +1,5 @@
 import { type PointerEvent, type Ref, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef } from 'react';
+import { EmptyPlate } from '../../components/Plate';
 import { gsap, MOTION_OK } from '../../lib/motion';
 import { plateImage } from '../../lib/plates';
 import styles from './PlateTable.module.css';
@@ -165,7 +166,7 @@ export function PlateTable({ dishes, onFront, room = HOME_ROOM, ref }: Props) {
       <span className={styles.disc} />
       {plates.map((name, index) => (
         <span key={name} data-plate={index} className={styles.plate}>
-          {dishes ? <img src={plateImage(name)} alt="" draggable={false} decoding="async" /> : <i />}
+          {dishes ? <img src={plateImage(name)} alt="" draggable={false} decoding="async" /> : <EmptyPlate />}
         </span>
       ))}
     </div>

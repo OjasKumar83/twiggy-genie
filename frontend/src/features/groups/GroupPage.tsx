@@ -19,6 +19,7 @@ import { groupDishes } from '../restaurant/groupDishes';
 import { Menu, MenuNotes } from '../restaurant/Menu';
 import layout from '../restaurant/Restaurant.module.css';
 import { useMenu } from '../restaurant/useMenu';
+import { Backdrop } from '../room/Backdrop';
 import { Stage } from '../table/Stage';
 import { dishCount, myQuantity } from './group';
 import styles from './Group.module.css';
@@ -99,6 +100,7 @@ function Choosing({ group }: { group: Group }) {
       </Stage>
 
       <div className={`wrap ${layout.page}`}>
+        <Backdrop />
         {isClosed && <Notice tone="warn">This kitchen is closed now, so nothing can be added or ordered.</Notice>}
         {menu.data && <MenuNotes menu={menu.data} />}
         <div className={layout.columns}>
@@ -177,6 +179,7 @@ function Finished({ group }: { group: Group }) {
       </Stage>
       {status && (
         <div className={`wrap ${layout.page}`}>
+          <Backdrop />
           <section className={styles.shares} aria-labelledby="shares">
             <h2 id="shares">Who had what</h2>
             {status !== 'CANCELLED' && !group.is_host && me && (

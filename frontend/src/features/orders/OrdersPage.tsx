@@ -6,6 +6,7 @@ import { orderPath, PATHS } from '../../lib/paths';
 import { bestPlate } from '../../lib/plates';
 import { useDocumentTitle } from '../../lib/useDocumentTitle';
 import { OpenGroups } from '../groups/OpenGroups';
+import { useRoomOf } from '../room/Backdrop';
 import styles from './Orders.module.css';
 import { isActive, STATUS } from './status';
 import { useOrders } from './useOrders';
@@ -13,6 +14,8 @@ import { useOrders } from './useOrders';
 export function OrdersPage() {
   useDocumentTitle('Your orders');
   const orders = useOrders();
+  // The room has the colour of what they ate last.
+  useRoomOf(orders.data?.[0] && bestPlate(orders.data[0].items.map((line) => line.name)));
 
   return (
     <div className={styles.page}>

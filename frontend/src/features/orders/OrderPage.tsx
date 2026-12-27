@@ -12,6 +12,7 @@ import { friendlyError } from '../../lib/messages';
 import { PATHS } from '../../lib/paths';
 import { bestPlate, toneFor } from '../../lib/plates';
 import { useDocumentTitle } from '../../lib/useDocumentTitle';
+import { Backdrop } from '../room/Backdrop';
 import { Stage } from '../table/Stage';
 import styles from './Orders.module.css';
 import { PlateProgress } from './PlateProgress';
@@ -99,6 +100,7 @@ export function OrderPage() {
       </Stage>
 
       <div className={`wrap ${styles.sheet}`}>
+        <Backdrop />
         <div className={styles.page}>
           <section className={styles.card} aria-labelledby="order-items">
             <h2 id="order-items">{order.restaurant_name}</h2>

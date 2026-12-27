@@ -91,7 +91,7 @@
   padding: 0 var(--space-4);
   border: 0;
   border-radius: var(--radius-pill);
-  background: var(--surface);
+  background: var(--card);
   box-shadow: var(--shadow-card);
   font-weight: 600;
   text-align: left;
@@ -204,7 +204,7 @@
   gap: var(--space-3);
   padding: var(--space-3);
   border-radius: var(--radius-l);
-  background: var(--surface);
+  background: var(--card);
   box-shadow: var(--shadow-card);
 }
 
@@ -214,8 +214,8 @@
   max-width: 34rem;
   padding: var(--space-5);
   border-radius: var(--radius-l);
-  background: var(--ink);
-  color: var(--surface);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 .placed h2 {
@@ -263,7 +263,7 @@
 }
 
 .composer:focus-within {
-  box-shadow: var(--shadow-lift), 0 0 0 2px var(--ink);
+  box-shadow: var(--shadow-lift), 0 0 0 2px var(--accent);
 }
 
 .composer input {
@@ -284,8 +284,8 @@
   height: var(--tap);
   border: 0;
   border-radius: 50%;
-  background: var(--ink);
-  color: var(--surface);
+  background: var(--accent);
+  color: var(--on-accent);
   transition: background-color 0.2s, color 0.2s, transform 0.25s var(--ease-out);
 }
 
@@ -306,7 +306,7 @@
   overflow-y: auto;
   padding: var(--space-5);
   border-radius: var(--radius-l);
-  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 62%, transparent);
   box-shadow: var(--shadow-card);
 }
 
@@ -351,7 +351,7 @@
   padding: var(--space-2) var(--space-2) var(--space-3);
   border: 0;
   border-radius: var(--radius-l);
-  background: var(--surface);
+  background: var(--card);
   box-shadow: var(--shadow-card);
   text-align: left;
   transition: box-shadow 0.25s, transform 0.35s var(--ease-out);
@@ -419,8 +419,8 @@
 
 .photo em {
   right: var(--space-2);
-  background: var(--ink);
-  color: var(--surface);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 .chips,

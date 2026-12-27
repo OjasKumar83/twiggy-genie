@@ -37,3 +37,10 @@
 .plain img {
   object-fit: cover;
 }
+
+.bare {
+  display: block;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #e9e7e2 66%, #cfccc5 67%, #f4f2ee 70%, #e4e1da 97%, #cbc8c0);
+}

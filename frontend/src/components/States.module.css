@@ -42,6 +42,13 @@
   text-align: center;
 }
 
+/* Put down in front of you, ready for food. */
+.plate {
+  width: 8.5rem;
+  box-shadow: 0 26px 40px -16px rgb(0 0 0 / 0.55);
+  animation: serve 0.8s var(--ease-out);
+}
+
 .state > svg {
   color: var(--accent);
 }
@@ -79,6 +86,13 @@
 .notice[data-tone='success'] {
   background: var(--success-soft);
   color: var(--success);
+}
+
+@keyframes serve {
+  from {
+    opacity: 0;
+    transform: translateY(-1.5rem) rotate(-60deg) scale(1.25);
+  }
 }
 
 @keyframes spin {

@@ -1,20 +1,17 @@
 import { type PointerEvent, type ReactNode, useEffect, useRef } from 'react';
-import { cx } from '../lib/cx';
+import { room } from '../features/room/engine';
 import { photoColor } from '../lib/photoColor';
-import styles from './Ambient.module.css';
 
 const FRAME = '[data-photos]';
 
-/** Points the light at a group of photos, in the colour of one of them. False while that photo is still loading. */
-function light(room: HTMLElement, frame: Element, photo: HTMLImageElement | null, x?: number): boolean {
+/** Lights the room from under a group of photos, in the colour of one of them. */
+function light(list: HTMLElement, frame: Element, photo: HTMLImageElement | null, x?: number) {
   const color = photo && photoColor(photo);
-  if (!color) return false;
-  const around = room.getBoundingClientRect();
-  const at = frame.getBoundingClientRect();
-  room.style.setProperty('--glow', color);
-  room.style.setProperty('--light-x', `${(x ?? at.left + at.width / 2) - around.left}px`);
-  room.style.setProperty('--light-y', `${at.bottom - around.top}px`);
-  return true;
+  if (!color) return; // still loading
+  const box = frame.getBoundingClientRect();
+  room.light(frame, x ?? box.left + box.width / 2, color);
+  list.style.setProperty('--glow', color);
+  list.dataset.lit = '';
 }
 
 /**
@@ -22,7 +19,7 @@ function light(room: HTMLElement, frame: Element, photo: HTMLImageElement | null
  * With a mouse that is the photo under it; on a touch screen, the card in the middle of the screen.
  * Mark each card's group of photos with data-photos.
  */
-export function Ambient({ children, className }: { children: ReactNode; className?: string }) {
+export function Ambient({ children }: { children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null);
 
   const follow = (event: PointerEvent<HTMLElement>) => {
@@ -31,43 +28,36 @@ export function Ambient({ children, className }: { children: ReactNode; classNam
     const frame = target.closest(FRAME) ?? target.closest('a')?.querySelector(FRAME);
     if (!frame) return;
     const photo = target.closest('[data-photo]') ?? frame;
-    const room = event.currentTarget;
-    if (light(room, frame, photo.querySelector('img'), event.clientX)) room.dataset.lit = '';
+    light(event.currentTarget, frame, photo.querySelector('img'), event.clientX);
   };
 
   // Without a mouse, whichever card crosses the middle of the screen lights the page.
   useEffect(() => {
-    const room = root.current;
-    if (!room || window.matchMedia('(hover: hover)').matches) return;
+    const list = root.current;
+    if (!list || window.matchMedia('(hover: hover)').matches) return;
     const middle = new IntersectionObserver(
       (entries) => {
         const frame = entries.find((entry) => entry.isIntersecting)?.target;
-        if (frame && light(room, frame, frame.querySelector('img'))) room.dataset.lit = '';
+        if (frame) light(list, frame, frame.querySelector('img'));
       },
       { rootMargin: '-45% 0px -45% 0px' },
     );
-    room.querySelectorAll(FRAME).forEach((frame) => middle.observe(frame));
+    list.querySelectorAll(FRAME).forEach((frame) => middle.observe(frame));
     return () => middle.disconnect();
   }, [children]);
+
+  useEffect(() => room.dim, []);
 
   return (
     <div
       ref={root}
-      className={cx(styles.room, className)}
       onPointerMove={follow}
       onPointerLeave={(event) => {
-        if (event.pointerType === 'mouse') delete event.currentTarget.dataset.lit;
-      }}
-      // Before anyone points at anything, the first photo to arrive gives a low light.
-      onLoadCapture={(event) => {
-        const photo = event.target as HTMLImageElement;
-        const frame = photo.closest(FRAME);
-        const room = event.currentTarget;
-        if (frame && !room.style.getPropertyValue('--glow')) light(room, frame, photo);
+        if (event.pointerType !== 'mouse') return;
+        delete event.currentTarget.dataset.lit;
+        room.dim();
       }}
     >
-      <span aria-hidden className={styles.wash} />
-      <span aria-hidden className={styles.pool} />
       {children}
     </div>
   );

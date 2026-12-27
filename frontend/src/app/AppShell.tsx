@@ -10,6 +10,8 @@ import { CartProvider, useCartActions } from '../features/cart/CartProvider';
 import { itemCount, useCart } from '../features/cart/useCart';
 import { ChatProvider } from '../features/chat/ChatProvider';
 import { LivePill } from '../features/live/LivePill';
+import { Backdrop } from '../features/room/Backdrop';
+import { ThemeButton } from '../features/room/ThemeButton';
 import { cx } from '../lib/cx';
 import { rupees } from '../lib/format';
 import { PATHS } from '../lib/paths';
@@ -86,6 +88,9 @@ function Header({ staged }: { staged: boolean }) {
           <kbd aria-hidden>Ctrl K</kbd>
         </button>
         <Nav className={styles.topNav} />
+        <div className={styles.look}>
+          <ThemeButton />
+        </div>
         <div className={styles.headerCart}>
           <HeaderCart />
         </div>
@@ -115,6 +120,7 @@ export function AppShell() {
             Skip to content
           </a>
           <div className={cx(styles.shell, isChat && styles.fixed)}>
+            {!staged && <Backdrop />}
             <Header staged={staged} />
             <main id="main" ref={main} tabIndex={-1} className={cx(styles.main, !staged && 'wrap', !staged && styles.plain)}>
               <Outlet />
