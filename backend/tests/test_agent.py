@@ -582,10 +582,19 @@ def test_long_chats_are_summarised(model, user):
         ("Two large Chole Bhature are on the way, arriving in 34 minutes.", True),
         ("Aapka khana raste mein hai", True),
         ("Say yes when you want it on its way.", False),
+        ("Dragon Kitchen 69 ne Pani Puri order kar di hai. Confirm karein?", True),  # a model really said it
+        ("Kya order kar du?", False),
+        ("Pani puri ऑर्डर कर दी है।", True),
+        ("क्या ऑर्डर कर दूँ?", False),
     ],
 )
 def test_claims_order_placed(text, is_claim):
     assert claims.claims_order_placed(text) == is_claim
+
+
+def test_a_promise_to_act_is_not_enough():
+    assert claims.claims_action("Sorry, I made a mistake. I'll clear the cart and order Pani Puri for you.")
+    assert not claims.claims_action("Shall I clear the cart and order Pani Puri for you?")
 
 
 @pytest.mark.parametrize(

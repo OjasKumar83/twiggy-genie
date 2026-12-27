@@ -11,8 +11,8 @@ import re
 _CLAIM = re.compile(
     r"\border(?:\s+(?:is|has been|was|now))*\s+(?:placed|confirmed)\b|\bplaced (?:your|the) order\b"
     r"|\border\s+(?:(?:place|confirm|pakka|done|book)\s+)?"
-    r"(?:ho gaya|ho gayi|ho chuka|kar diya|lag gaya|hai)\b"
-    r"|ऑर्डर (?:हो गया|कर दिया|कन्फर्म|पक्का)"
+    r"(?:ho gaya|ho gayi|ho chuka|kar diya|kar di(?= (?:hai|gay))|lag gaya|hai)\b"
+    r"|ऑर्डर (?:हो गया|कर दिया|कर दी (?:है|गई|गयी)|कन्फर्म|पक्का)"
     r"|\bon (?:the|its|their|your) way\b|\bbeing (?:cooked|prepared|delivered)\b"
     r"|\braste (?:mein|me) (?:hai|hain)\b|रास्ते में (?:है|हैं)",
     re.IGNORECASE,
@@ -26,7 +26,7 @@ _DID = re.compile(
 )
 _WILL = re.compile(
     r"^\W*(?:ok\w*\W+|sure\W+)?(?:i'll|i will|let me)(?: just)? "
-    r"(?:check|look|find|add|get|see|remove|swap|change|empty)\b",
+    r"(?:check|look|find|add|get|see|remove|swap|change|empty|clear|order|place)\b",
     re.IGNORECASE,
 )
 
