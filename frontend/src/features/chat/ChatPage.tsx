@@ -50,14 +50,20 @@ export function ChatPage() {
     send(heard);
   });
 
+  const { start: listen } = voice;
+
   useEffect(load, [load]);
 
   useEffect(() => {
     if (busy || readAfter.current === null) return;
     const reply = spokenReply(items, readAfter.current);
+    const over = items.some((item) => item.key > readAfter.current! && (item.kind === 'order' || item.kind === 'error'));
     readAfter.current = null;
-    speak(reply);
-  }, [busy, items, speak]);
+    // A conversation: Genie answers aloud, then listens again, until an order is placed or nobody speaks.
+    speak(reply, () => {
+      if (!over && !document.hidden) listen(lang, true);
+    });
+  }, [busy, items, speak, listen, lang]);
 
   // A wish typed on the home screen is sent once, after earlier messages have loaded.
   const wish = (location.state as { message?: string } | null)?.message;
@@ -79,7 +85,7 @@ export function ChatPage() {
   useEffect(() => {
     const box = log.current;
     if (box && voice.problem) box.scrollTop = box.scrollHeight;
-  }, [voice.problem, voice.listening]);
+  }, [voice.problem, voice.phase]);
 
   /** Typed or tapped, so the reply stays on screen only. */
   const say = (message: string, dishId?: string) => {
@@ -90,6 +96,11 @@ export function ChatPage() {
     readAfter.current = null;
     stick.current = true;
     send(message.trim(), dishId);
+  };
+
+  const answer = () => {
+    stopSpeaking(); // so the microphone does not hear Genie
+    listen(lang);
   };
 
   const open = busy ? null : openPreviewKey(items);
@@ -188,8 +199,8 @@ export function ChatPage() {
               ))}
             </div>
           )}
-          {!wide && !voice.listening && <CartBar />}
-          {voice.listening ? (
+          {!wide && voice.phase === 'off' && <CartBar />}
+          {voice.phase !== 'off' ? (
             <Listening input={voice} />
           ) : (
             <>
@@ -205,10 +216,7 @@ export function ChatPage() {
                 <SpeakButton
                   input={voice}
                   disabled={busy || history !== 'ready'}
-                  onSpeak={() => {
-                    stopSpeaking(); // so the microphone does not hear Genie
-                    voice.start(lang);
-                  }}
+                  onSpeak={answer}
                 />
                 <label htmlFor="message" className="visually-hidden">
                   Message to Genie
@@ -226,7 +234,7 @@ export function ChatPage() {
                   <ArrowUp aria-hidden size={22} strokeWidth={2.5} />
                 </button>
               </form>
-              <VoiceNote input={voice} speaking={speaking} onStopSpeaking={stopSpeaking} lang={lang} onLang={setLang} />
+              <VoiceNote input={voice} speaking={speaking} onStopSpeaking={stopSpeaking} onAnswer={answer} lang={lang} onLang={setLang} />
             </>
           )}
         </div>

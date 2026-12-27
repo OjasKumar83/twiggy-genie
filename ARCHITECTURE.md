@@ -91,6 +91,14 @@ asks twice in a row. In every other case it acts and shows cards or a bill, whic
 **Words are checked before anyone reads them.** Talking is one of the actions, so a sentence such as "I've added
 it" is rejected when nothing was added, and the model has to call the real action.
 
+## Talking to Genie
+
+1. The browser records one message and stops when the person stops talking (`voice/ears.ts`).
+2. `POST /api/chat/voice` returns the words. `app/agent/speech.py` picks the model with the router described below.
+   Nothing is stored.
+3. The words go to `/api/chat`, exactly as if they had been typed.
+4. The browser reads the reply aloud, then listens again. An order, an error or silence ends the conversation.
+
 ## Choosing a model
 
 Genie is not tied to one model or company. `.env` lists models from best to worst, at any provider with an

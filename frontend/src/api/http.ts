@@ -19,6 +19,7 @@ const TOO_LONG_MS = 20_000;
 
 interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  /** Sent as JSON, except a Blob, which is sent as it is. */
   body?: unknown;
   signal?: AbortSignal;
 }
@@ -40,14 +41,15 @@ async function errorFrom(response: Response): Promise<ApiError> {
 /** For streams, which may stay open as long as they like. Everything else uses `request`. */
 export async function send(path: string, options: RequestOptions = {}): Promise<Response> {
   const { method = 'GET', body, signal } = options;
+  const isJson = body !== undefined && !(body instanceof Blob);
   let response: Response;
   try {
     response = await fetch(apiUrl(path), {
       method,
       signal,
       credentials: 'include',
-      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      headers: isJson ? { 'Content-Type': 'application/json' } : undefined,
+      body: isJson ? JSON.stringify(body) : (body as Blob | undefined),
     });
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') throw error;

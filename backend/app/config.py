@@ -94,7 +94,9 @@ class Settings(BaseSettings):
     signups_per_hour: int = 300  # from one address, which a whole college may share
     eval_tokens_per_hour: int = 5000  # from one address
     chat_messages_per_minute: int = 20  # from one user
+    voice_clips_per_minute: int = 12  # from one user
     max_body_bytes: int = 65_536
+    max_clip_bytes: int = 600_000  # 20 seconds of speech, also from Safari, which compresses less
 
     # --- ordering rules ---
     confirmation_ttl_seconds: int = 600
@@ -112,6 +114,11 @@ class Settings(BaseSettings):
     llm_thinking_models: str = "nvidia/nemotron-3.5-lightning-30b-a3b"
     # When every model is at its limit, a message waits this long at most. Then Genie answers without a model.
     llm_queue_seconds: float = Field(8, ge=0)
+    # Turn speech into text, best first, with the same providers and keys. SPEECH_MODELS__1 and so on.
+    speech_models: dict[int, str] = {
+        1: "groq:whisper-large-v3-turbo",
+        2: "cloudflare:@cf/openai/whisper-large-v3-turbo",
+    }
     # Hidden reasoning for every model. Off by default: our code makes the careful choices.
     llm_thinking: bool = False
 
@@ -153,18 +160,22 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _models_have_a_provider(self) -> "Settings":
-        for provider, model in self.ranked_models:
+        for provider, model in [*self.ranked_models, *self.ranked_speech_models]:
             if provider not in self.llm or not model:
-                raise ValueError(f"LLM_MODELS needs provider:model, and '{provider}' is not a known provider")
+                raise ValueError(
+                    f"LLM_MODELS or SPEECH_MODELS: '{provider}' is unknown, or the model is missing"
+                )
             if self.llm[provider].key and not self.llm[provider].url:
                 raise ValueError(f"LLM__{provider.upper()}__URL is missing")
         return self
 
     @property
     def ranked_models(self) -> list[tuple[str, str]]:
-        """(provider, model), best first."""
-        listed = [text.strip() for _, text in sorted(self.llm_models.items()) if text.strip()]
-        return [(p.strip().lower(), m.strip()) for p, _, m in (text.partition(":") for text in listed)]
+        return _ranked(self.llm_models)
+
+    @property
+    def ranked_speech_models(self) -> list[tuple[str, str]]:
+        return _ranked(self.speech_models)
 
     @property
     def thinking_models(self) -> set[str]:
@@ -185,6 +196,12 @@ class Settings(BaseSettings):
     @property
     def mcp_url(self) -> str:
         return self.public_base_url + self.mcp_path
+
+
+def _ranked(models: dict[int, str]) -> list[tuple[str, str]]:
+    """(provider, model), best first."""
+    listed = [text.strip() for _, text in sorted(models.items()) if text.strip()]
+    return [(p.strip().lower(), m.strip()) for p, _, m in (text.partition(":") for text in listed)]
 
 
 @lru_cache

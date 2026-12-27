@@ -20,28 +20,29 @@ export function useVoiceLang() {
   ] as const;
 }
 
-const PRIVACY = 'Your browser may use an online service to understand speech.';
+const PRIVACY = 'An online service turns your voice into text. Twiggy doesn’t keep the recording.';
 
 /** The panel shown while the microphone is open. */
 export function Listening({ input }: { input: ReturnType<typeof useSpeechInput> }) {
+  const listening = input.phase === 'listening';
   return (
     <div className={styles.listening}>
       <p className={styles.title} role="status">
-        <span className={styles.wave} aria-hidden>
+        <span className={styles.wave} data-still={!listening} aria-hidden>
           <i />
           <i />
           <i />
           <i />
           <i />
         </span>
-        Listening. Speak now.
+        {listening ? 'Listening. Speak now.' : 'Got it. One moment…'}
       </p>
       <p className={styles.transcript} data-empty={!input.transcript}>
-        {input.transcript || 'Your words will appear here.'}
+        {input.transcript || (listening ? 'I’ll send it when you stop talking.' : 'Turning your voice into words.')}
       </p>
       <div className={styles.row}>
-        <Button onClick={input.finish} icon={<Send aria-hidden size={22} />}>
-          Done, send it
+        <Button onClick={input.finish} disabled={!listening} icon={<Send aria-hidden size={22} />}>
+          Send now
         </Button>
         <Button variant="secondary" onClick={input.cancel} icon={<X aria-hidden size={22} />}>
           Cancel
@@ -72,17 +73,21 @@ interface NoteProps {
   input: ReturnType<typeof useSpeechInput>;
   speaking: boolean;
   onStopSpeaking: () => void;
+  onAnswer: () => void;
   lang: VoiceLang;
   onLang: (lang: VoiceLang) => void;
 }
 
 /** One line under the message box: which language Genie listens for, or how to stop it reading. */
-export function VoiceNote({ input, speaking, onStopSpeaking, lang, onLang }: NoteProps) {
+export function VoiceNote({ input, speaking, onStopSpeaking, onAnswer, lang, onLang }: NoteProps) {
   if (speaking) {
     return (
       <div className={styles.note}>
         <Button variant="secondary" onClick={onStopSpeaking} icon={<Square aria-hidden size={16} fill="currentColor" />}>
-          Stop reading
+          Stop
+        </Button>
+        <Button variant="secondary" onClick={onAnswer} icon={<Mic aria-hidden size={18} />}>
+          Answer now
         </Button>
       </div>
     );
@@ -91,7 +96,7 @@ export function VoiceNote({ input, speaking, onStopSpeaking, lang, onLang }: Not
     return (
       <p className={styles.note}>
         <MicOff aria-hidden size={16} />
-        This browser can’t hear you. To talk to Genie, open Twiggy in Google Chrome.
+        This browser can’t hear you. Please type, or open Twiggy in Google Chrome.
       </p>
     );
   }
@@ -105,7 +110,7 @@ export function VoiceNote({ input, speaking, onStopSpeaking, lang, onLang }: Not
           </option>
         ))}
       </select>
-      <span>Voice may use an online service.</span>
+      <span>Genie answers aloud, then listens again.</span>
     </div>
   );
 }

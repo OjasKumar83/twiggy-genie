@@ -39,8 +39,10 @@ const PROBLEMS: Record<string, string> = {
   'not-allowed':
     'The microphone is blocked. To talk, allow the microphone using the icon beside the web address. Or type instead.',
   'audio-capture': 'We couldn’t find a microphone. Check that one is connected, or type instead.',
-  'no-speech': 'We didn’t hear anything. Press Speak and try again, or type instead.',
+  'no-speech': 'We didn’t hear anything. Tap the microphone to try again, or type instead.',
   network: 'This browser couldn’t reach its speech service. Try Twiggy in Google Chrome, or type instead.',
+  offline: 'We couldn’t reach Twiggy. Check your internet, or type instead.',
+  busy: 'Voice is resting for a moment. Try again shortly, or type instead.',
   'language-not-supported': 'This browser can’t understand that language. Choose the other one, or type instead.',
 };
 PROBLEMS['service-not-allowed'] = PROBLEMS['not-allowed']!;
@@ -48,7 +50,7 @@ PROBLEMS['service-not-allowed'] = PROBLEMS['not-allowed']!;
 /** Null when there is nothing to tell: the person stopped it themselves. */
 export function voiceProblem(code: string): string | null {
   if (code === 'aborted') return null;
-  return PROBLEMS[code] ?? 'Voice didn’t work just now. Press Speak to try again, or type instead.';
+  return PROBLEMS[code] ?? 'Voice didn’t work just now. Tap the microphone to try again, or type instead.';
 }
 
 /** Text as it should be heard: no formatting marks, and prices as words. */
@@ -61,15 +63,21 @@ export function speakable(text: string): string {
     .trim();
 }
 
-/** Short pieces, because some browsers cut off one long utterance. */
-export const sentences = (text: string): string[] =>
-  text
-    .split(/(?<=[.!?।])\s+|\n+/)
-    .map((part) => part.trim())
-    .filter(Boolean);
-
 /** A Hindi voice for Devanagari; Hinglish written in English letters sounds better in Indian English. */
 export const voiceFor = (sentence: string): VoiceLang => (/[\u0900-\u097F]/.test(sentence) ? 'hi-IN' : 'en-IN');
+
+/** Some browsers cut off one long utterance, and all of them pause between two. So: few pieces, none too long. */
+export function pieces(text: string): string[] {
+  const all: string[] = [];
+  for (const sentence of text.split(/(?<=[.!?।])\s+|\n+/).map((part) => part.trim())) {
+    const last = all.at(-1);
+    if (!sentence) continue;
+    if (last && voiceFor(last) === voiceFor(sentence) && last.length + sentence.length < 160) {
+      all[all.length - 1] = `${last} ${sentence}`;
+    } else all.push(sentence);
+  }
+  return all;
+}
 
 /** What to read out for everything that arrived after the item with key `after`. */
 export function spokenReply(items: ChatItem[], after: number): string {
@@ -84,5 +92,5 @@ export function spokenReply(items: ChatItem[], after: number): string {
   const reply = speakable(parts.join('\n'));
   // The bill arrives before the words about it. Mention it last, and only if they left the total out.
   if (total === null || reply.replace(/,/g, '').includes(`${total} rupees`)) return reply;
-  return [reply, `The bill is on screen. The total is ${total} rupees.`].filter(Boolean).join('\n');
+  return [reply, `That comes to ${total} rupees. Shall I order it?`].filter(Boolean).join('\n');
 }

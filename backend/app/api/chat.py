@@ -3,24 +3,26 @@
 import asyncio
 import logging
 from collections.abc import AsyncIterator
-from typing import Annotated
+from typing import Annotated, Literal
 
 from anyio import to_thread
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel, Field, StringConstraints
 
-from app.agent import chips, llm
+from app.agent import chips, llm, speech
 from app.agent import state as memory
 from app.agent.graph import Event, run_turn, summarise
-from app.api.deps import CurrentUser
+from app.api.deps import CurrentUser, signed_in
 from app.api.rate_limit import Window
 from app.config import get_settings
 from app.db.models import User
+from app.domain.errors import DomainError
 
 router = APIRouter(prefix="/chat", tags=["chat"])
 log = logging.getLogger(__name__)
 _sent = Window(60)
+_spoken = Window(60)
 _busy: set[str] = set()
 _running: set[asyncio.Task] = set()  # asyncio keeps only weak references to tasks
 
@@ -91,6 +93,28 @@ async def send(body: MessageIn, user: CurrentUser) -> AsyncIterator[ServerSentEv
     task.add_done_callback(_running.discard)
     while (event := await events.get()) is not None:
         yield ServerSentEvent(event=event[0], data=event[1])
+
+
+class HeardOut(BaseModel):
+    text: str = Field(description="Empty if nothing was said")
+
+
+@router.post("/voice")
+async def hear(
+    request: Request, user_id: Annotated[str, Depends(signed_in)], language: Literal["en", "hi"] = "en"
+) -> HeardOut:
+    """Send a short recording as the body, with its audio type. Nothing is stored; send the text to /chat."""
+    kind = request.headers.get("content-type", "").partition(";")[0].strip().lower()
+    if kind not in speech.FORMATS:
+        raise DomainError("NOT_A_RECORDING", "Send a webm, ogg, mp4 or wav recording.")
+    _spoken.use((user_id,), get_settings().voice_clips_per_minute)
+    clip = await request.body()
+    try:
+        return HeardOut(text=await speech.to_text(clip, kind, language) if clip else "")
+    except speech.SpeechError:
+        raise DomainError(
+            "VOICE_UNAVAILABLE", "Voice is resting for a moment. Please type instead."
+        ) from None
 
 
 @router.get("")

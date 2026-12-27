@@ -79,3 +79,9 @@ def current_user(request: Request, db: Db) -> User:
 
 
 CurrentUser = Annotated[User, Depends(current_user)]
+
+
+def signed_in(request: Request) -> str:
+    """The user's id, for routes that then wait on others: the database connection is given back first."""
+    with session_scope() as db:
+        return current_user(request, db).id

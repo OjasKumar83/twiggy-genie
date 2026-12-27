@@ -13,6 +13,9 @@ fills the cart and shows the bill. Nothing is ordered until you say yes.
 
 [ARCHITECTURE.md](ARCHITECTURE.md) explains how it fits together, and [DECISIONS.md](DECISIONS.md) explains why.
 
+**Talk to it:** open Genie, tap the microphone and speak. It answers aloud and listens again, until the order is
+placed. Speak in English, or choose Hindi / Hinglish below the message box.
+
 ## Get a test token
 
 No sign-up needed. This creates a new user with the profile you send:

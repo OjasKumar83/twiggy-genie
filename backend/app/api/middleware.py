@@ -77,15 +77,16 @@ class SecurityHeaders:
 class BodyLimit:
     """Refuse oversized requests before they are read into memory."""
 
-    def __init__(self, app: ASGIApp, max_bytes: int):
-        self.app, self.max_bytes = app, max_bytes
+    def __init__(self, app: ASGIApp, max_bytes: int, exceptions: dict[str, int]):
+        self.app, self.max_bytes, self.exceptions = app, max_bytes, exceptions
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
+        most = self.exceptions.get(scope["path"], self.max_bytes)
         declared = Headers(scope=scope).get("content-length", "0")
-        if not declared.isdigit() or int(declared) > self.max_bytes:
+        if not declared.isdigit() or int(declared) > most:
             body = {"code": "TOO_LARGE", "message": "That request is too large."}
             await JSONResponse(body, status_code=413)(scope, receive, send)
             return
@@ -95,7 +96,7 @@ class BodyLimit:
             nonlocal read
             message = await receive()
             read += len(message.get("body", b""))
-            if read > self.max_bytes:  # no honest length was declared, so stop listening
+            if read > most:  # no honest length was declared, so stop listening
                 return {"type": "http.disconnect"}
             return message
 
