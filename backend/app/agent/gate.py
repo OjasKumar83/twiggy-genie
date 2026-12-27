@@ -20,7 +20,7 @@ _YES_WORDS = set(
 )
 _POLITE = set(
     "please pls plz thanks thank you ji जी genie bhai yaar now and it this that the my order "
-    "ऑर्डर आर्डर प्लीज".split()
+    "ऑर्डर आर्डर ऑडर आडर ओडर ओर्डर प्लीज".split()  # "order", also the ways Whisper misspells it
 )
 
 

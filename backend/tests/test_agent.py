@@ -21,6 +21,7 @@ DOSA = "D0001"  # ₹343, Bengaluru
         "yes", "Yes!", "yes please", "ok", "haan", "haan ji", "haan kar do", "place it", "yes, place it",
         "go ahead", "confirm the order", "theek hai", "Yes, order", "हाँ", "ठीक है", "👍 yes",
         "यस", "ओके", "ऑर्डर कर दो", "हाँ ऑर्डर कर दो", "जी हाँ", "हाँ जी, कर दीजिए",
+        "हाँ, आडर कर दो", "हाँ, ओडर कर दो.", "HAN, order कर दो.",  # as Whisper heard it
     ],
 )  # fmt: skip
 def test_clear_yes(text):

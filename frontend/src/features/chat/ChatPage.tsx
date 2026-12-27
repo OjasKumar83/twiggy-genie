@@ -39,7 +39,7 @@ export function ChatPage() {
   const lastTop = useRef(0);
   const handled = useRef('');
 
-  const { speaking, speak, stop: stopSpeaking } = useReadAloud();
+  const { speaking, hasHindi, speak, stop: stopSpeaking } = useReadAloud();
   const [lang, setLang] = useVoiceLang();
   /** Set by a spoken message: the reply to read out is whatever arrives after this item. */
   const readAfter = useRef<number | null>(null);
@@ -234,7 +234,7 @@ export function ChatPage() {
                   <ArrowUp aria-hidden size={22} strokeWidth={2.5} />
                 </button>
               </form>
-              <VoiceNote input={voice} speaking={speaking} onStopSpeaking={stopSpeaking} onAnswer={answer} lang={lang} onLang={setLang} />
+              <VoiceNote input={voice} speaking={speaking} onStopSpeaking={stopSpeaking} onAnswer={answer} lang={lang} onLang={setLang} hasHindi={hasHindi} />
             </>
           )}
         </div>

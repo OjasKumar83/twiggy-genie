@@ -189,4 +189,8 @@ A new frontend needs only the first one. It signs in with `POST /api/auth/login`
 - Over MCP we can prove that a bill was previewed, but not that a person said yes. In Genie we can do both.
 - The dataset has no label for some allergens, such as fish. We check dish names and warn the user.
 - Offers are our own addition to the dataset. They are applied only when the user taps one.
+- Voice understands English best. In Hindi and Hinglish it can mishear a word, so Genie shows what it heard, and
+  nothing is ordered without a yes to the bill. Our free plan hears about 100 Hindi recordings a day with the best
+  model, then uses weaker ones.
+- Hindi replies are read aloud only if the browser has a Hindi voice. Without one, they stay on screen.
 - Restaurants, payments and deliveries are simulated. An order takes four minutes to arrive.

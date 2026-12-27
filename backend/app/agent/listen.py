@@ -7,7 +7,8 @@ import re
 
 from app.domain import guardrails, query
 
-_ALLERGIC = re.compile(r"\ballerg(?:ic|y)\s+(?:to\s+)?([a-z]+(?:\s+nuts?)?)")
+# A food outside our known allergens, such as "allergic to kiwi". `query` finds the known ones.
+_ALLERGIC = re.compile(r"\ballerg(?:ic|y)\s+to\s+([a-z]+(?:\s+nuts?)?)")
 _EACH = re.compile(r"\b(?:each|per|apiece)\b")
 _ORDINALS = {
     1: "1 1st first one pehla pehli पहला पहली", 2: "2 2nd second doosra dusra doosri dusri दूसरा दूसरी",

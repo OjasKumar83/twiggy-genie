@@ -5,8 +5,13 @@ const RATE = 1.2;
 /** Slower than any voice, so this only ends a reading that the browser forgot about. */
 const longest = (parts: string[]) => 6000 + parts.join('').length * 120;
 
+const findVoice = (lang: string) =>
+  window.speechSynthesis?.getVoices().find((voice) => voice.lang.replace('_', '-') === lang);
+
 export function useReadAloud() {
   const [speaking, setSpeaking] = useState(false);
+  /** Chrome, Edge and phones bring a Hindi voice. Brave on Windows does not. */
+  const [hasHindi, setHasHindi] = useState(false);
   /** Events from a stopped reading arrive late; the turn number tells them apart. */
   const turn = useRef(0);
   const timer = useRef(0);
@@ -21,18 +26,22 @@ export function useReadAloud() {
   }, []);
 
   useEffect(() => {
-    window.speechSynthesis?.getVoices(); // the list loads in the background, so ask for it early
-    return stop;
+    const synth = window.speechSynthesis;
+    const look = () => setHasHindi(Boolean(findVoice('hi-IN')));
+    look(); // the list loads in the background, so ask for it early
+    synth?.addEventListener?.('voiceschanged', look);
+    return () => {
+      synth?.removeEventListener?.('voiceschanged', look);
+      stop();
+    };
   }, [stop]);
 
   const speak = useCallback(
     /** `onDone` is called at the end, but not after `stop`. */
     (text: string, onDone: () => void) => {
       const synth = window.speechSynthesis;
-      const voices = synth?.getVoices() ?? [];
-      const voice = (lang: string) => voices.find((v) => v.lang.replace('_', '-') === lang);
       // An English voice cannot read Hindi script. Without a Hindi one, those words stay on screen only.
-      const parts = pieces(text).filter((part) => voiceFor(part) !== 'hi-IN' || voice('hi-IN'));
+      const parts = pieces(text).filter((part) => voiceFor(part) !== 'hi-IN' || findVoice('hi-IN'));
       if (!synth || !parts.length) return onDone();
       stop();
       const mine = turn.current;
@@ -44,7 +53,7 @@ export function useReadAloud() {
       saying.current = parts.map((part, i) => {
         const utterance = new SpeechSynthesisUtterance(part);
         utterance.lang = voiceFor(part);
-        utterance.voice = voice(utterance.lang) ?? null;
+        utterance.voice = findVoice(utterance.lang) ?? null;
         utterance.rate = RATE;
         if (i === parts.length - 1) utterance.onend = utterance.onerror = done;
         synth.speak(utterance);
@@ -56,5 +65,5 @@ export function useReadAloud() {
     [stop],
   );
 
-  return { speaking, speak, stop };
+  return { speaking, hasHindi, speak, stop };
 }

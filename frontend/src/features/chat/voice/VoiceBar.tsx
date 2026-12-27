@@ -76,10 +76,11 @@ interface NoteProps {
   onAnswer: () => void;
   lang: VoiceLang;
   onLang: (lang: VoiceLang) => void;
+  hasHindi: boolean;
 }
 
 /** One line under the message box: which language Genie listens for, or how to stop it reading. */
-export function VoiceNote({ input, speaking, onStopSpeaking, onAnswer, lang, onLang }: NoteProps) {
+export function VoiceNote({ input, speaking, onStopSpeaking, onAnswer, lang, onLang, hasHindi }: NoteProps) {
   if (speaking) {
     return (
       <div className={styles.note}>
@@ -110,7 +111,11 @@ export function VoiceNote({ input, speaking, onStopSpeaking, onAnswer, lang, onL
           </option>
         ))}
       </select>
-      <span>Genie answers aloud, then listens again.</span>
+      <span>
+        {lang === 'hi-IN' && !hasHindi
+          ? 'This browser has no Hindi voice, so Hindi replies stay on screen.'
+          : 'Genie answers aloud, then listens again.'}
+      </span>
     </div>
   );
 }

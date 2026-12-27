@@ -24,6 +24,8 @@ _ALLERGEN_ALIASES: dict[str, tuple[str, ...]] = {
     "shrimp": ("shellfish",),
     "crab": ("shellfish",),
 }
+# Every single word for an allergen that we understand.
+ALLERGEN_WORDS = tuple(sorted({*KNOWN_ALLERGENS - {"tree_nut"}, "tree nut", *_ALLERGEN_ALIASES}))
 _DIET_ALIASES = {
     "vegetarian": "veg",
     "non_veg": "nonveg",

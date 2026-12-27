@@ -41,6 +41,8 @@ describe('voice words', () => {
       'Here is your bill.\nThat comes to 262 rupees. Shall I order it?',
     );
     expect(spokenReply(reply('It is ₹262. Shall I order?'), 1)).toBe('It is 262 rupees. Shall I order?');
+    expect(spokenReply(reply('यह रहा आपका बिल।'), 1)).toBe('यह रहा आपका बिल।\nकुल 262 रुपये। ऑर्डर कर दूँ?');
+    expect(spokenReply(reply('कुल ₹262 है। कर दूँ?'), 1)).toBe('कुल 262 रुपये है। कर दूँ?');
   });
 
   it('explains a blocked microphone and stays quiet when the person cancels', () => {

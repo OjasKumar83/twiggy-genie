@@ -53,18 +53,20 @@ export function voiceProblem(code: string): string | null {
   return PROBLEMS[code] ?? 'Voice didn’t work just now. Tap the microphone to try again, or type instead.';
 }
 
+const inHindi = (text: string) => /[\u0900-\u097F]/.test(text);
+
 /** Text as it should be heard: no formatting marks, and prices as words. */
 export function speakable(text: string): string {
   return text
-    .replace(/https?:\/\/\S+/g, 'the link on your screen')
+    .replace(/https?:\/\/\S+/g, inHindi(text) ? 'स्क्रीन पर दिया लिंक' : 'the link on your screen')
     .replace(/[*_`#]/g, '')
     .replace(/^\s*[-•]\s+/gm, '')
-    .replace(/₹\s?(\d+(?:,\d+)*(?:\.\d+)?)/g, '$1 rupees') // a comma after the price stays put
+    .replace(/₹\s?(\d+(?:,\d+)*(?:\.\d+)?)/g, inHindi(text) ? '$1 रुपये' : '$1 rupees') // a comma after the price stays put
     .trim();
 }
 
 /** A Hindi voice for Devanagari; Hinglish written in English letters sounds better in Indian English. */
-export const voiceFor = (sentence: string): VoiceLang => (/[\u0900-\u097F]/.test(sentence) ? 'hi-IN' : 'en-IN');
+export const voiceFor = (sentence: string): VoiceLang => (inHindi(sentence) ? 'hi-IN' : 'en-IN');
 
 /** Some browsers cut off one long utterance, and all of them pause between two. So: few pieces, none too long. */
 export function pieces(text: string): string[] {
@@ -91,6 +93,7 @@ export function spokenReply(items: ChatItem[], after: number): string {
   }
   const reply = speakable(parts.join('\n'));
   // The bill arrives before the words about it. Mention it last, and only if they left the total out.
-  if (total === null || reply.replace(/,/g, '').includes(`${total} rupees`)) return reply;
-  return [reply, `That comes to ${total} rupees. Shall I order it?`].filter(Boolean).join('\n');
+  if (total === null || new RegExp(`(?<!\\d)${total} (?:rupees|रुपये)`).test(reply.replace(/,/g, ''))) return reply;
+  const ask = inHindi(reply) ? `कुल ${total} रुपये। ऑर्डर कर दूँ?` : `That comes to ${total} rupees. Shall I order it?`;
+  return [reply, ask].filter(Boolean).join('\n');
 }

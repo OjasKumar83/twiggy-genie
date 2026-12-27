@@ -115,9 +115,16 @@ class Settings(BaseSettings):
     # When every model is at its limit, a message waits this long at most. Then Genie answers without a model.
     llm_queue_seconds: float = Field(8, ge=0)
     # Turn speech into text, best first, with the same providers and keys. SPEECH_MODELS__1 and so on.
+    # The full Whisper model hears Hindi and Hinglish much better than the faster "turbo".
     speech_models: dict[int, str] = {
         1: "groq:whisper-large-v3-turbo",
         2: "cloudflare:@cf/openai/whisper-large-v3-turbo",
+        3: "groq:whisper-large-v3",
+    }
+    hindi_speech_models: dict[int, str] = {
+        1: "groq:whisper-large-v3",
+        2: "groq:whisper-large-v3-turbo",
+        3: "cloudflare:@cf/openai/whisper-large-v3-turbo",
     }
     # Hidden reasoning for every model. Off by default: our code makes the careful choices.
     llm_thinking: bool = False
@@ -160,7 +167,7 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _models_have_a_provider(self) -> "Settings":
-        for provider, model in [*self.ranked_models, *self.ranked_speech_models]:
+        for provider, model in [*self.ranked_models, *sum(self.ranked_speech_models.values(), [])]:
             if provider not in self.llm or not model:
                 raise ValueError(
                     f"LLM_MODELS or SPEECH_MODELS: '{provider}' is unknown, or the model is missing"
@@ -174,8 +181,8 @@ class Settings(BaseSettings):
         return _ranked(self.llm_models)
 
     @property
-    def ranked_speech_models(self) -> list[tuple[str, str]]:
-        return _ranked(self.speech_models)
+    def ranked_speech_models(self) -> dict[str, list[tuple[str, str]]]:
+        return {"en": _ranked(self.speech_models), "hi": _ranked(self.hindi_speech_models)}
 
     @property
     def thinking_models(self) -> set[str]:

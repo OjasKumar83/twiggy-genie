@@ -111,6 +111,13 @@ Why Twiggy Genie works the way it does. Newest decisions go at the bottom of eac
   has the button but not the service, so every try failed. Recording works in every modern browser.
 - **Free Whisper models: Groq first, then Cloudflare.** Both got our test sentence right, in 0.6 and 1.6 seconds.
   On a computer, Chrome's own service runs alongside. It shows the words live, and it is the backup.
+- **Hindi has its own model and hint.** The first version gave Whisper an English hint and used the smaller
+  "turbo" model. "Mera order kahan hai?" came back as "Where is my order?", so Genie answered in English. We
+  compared the free options on eight computer-spoken Hindi and Hinglish sentences. The full Whisper model with a Hinglish hint was
+  best, in about half a second. We correct the few words it often misspells, such as "peanut" and "cart".
+- **An allergy counts in any wording.** Testing Hindi showed that our code missed "mungfali se allergy hai", and even
+  "I have a peanut allergy" in English. Only an allergy in the profile was safe. 29 of 42 test sentences failed. Now
+  all 42 pass, and Genie and the MCP search share the fix.
 - **Silence can never say yes.** Given three seconds of silence, both models answered "Altyazı M.K." and were sure
   of it. So the browser sends a recording only after it hears a voice, and the server drops invented text.
 - **A spoken yes is a typed yes.** It goes through the same check, on the bill that is on screen.
