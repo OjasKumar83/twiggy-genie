@@ -1,5 +1,24 @@
 [
  {
+  "model": "cloudflare:@cf/zai-org/glm-4.7-flash",
+  "intents": 13,
+  "passed": 13,
+  "success_percent": 100,
+  "constraint_violations": 0,
+  "average_tool_calls": 3.8,
+  "median_first_reply_seconds": 1.4,
+  "p95_first_reply_seconds": 11.3,
+  "median_first_reply_seconds_with_queue": 3.7,
+  "average_tokens_in": 3468,
+  "average_tokens_out": 76,
+  "cost_paid_usd": 0,
+  "average_list_price_usd": 0.0,
+  "models": [
+   "@cf/zai-org/glm-4.7-flash"
+  ],
+  "failed": {}
+ },
+ {
   "model": "nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b",
   "intents": 13,
   "passed": 13,
@@ -36,6 +55,29 @@
    "qwen/qwen4-35b-a3b"
   ],
   "failed": {}
+ },
+ {
+  "model": "sarvam:sarvam-105b",
+  "intents": 13,
+  "passed": 12,
+  "success_percent": 92,
+  "constraint_violations": 0,
+  "average_tool_calls": 3.5,
+  "median_first_reply_seconds": 0.4,
+  "p95_first_reply_seconds": 0.9,
+  "median_first_reply_seconds_with_queue": 3.4,
+  "average_tokens_in": 3186,
+  "average_tokens_out": 84,
+  "cost_paid_usd": 0,
+  "average_list_price_usd": 0.0,
+  "models": [
+   "sarvam-105b"
+  ],
+  "failed": {
+   "5": [
+    "never reached a bill"
+   ]
+  }
  },
  {
   "model": "nvidia:nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
@@ -80,6 +122,64 @@
   "failed": {
    "4": [
     "error: Genie is having trouble replying. Your cart is safe. Please try again.",
+    "did not ask a question"
+   ]
+  }
+ },
+ {
+  "model": "groq:openai/gpt-oss-120b",
+  "intents": 13,
+  "passed": 10,
+  "success_percent": 77,
+  "constraint_violations": 0,
+  "average_tool_calls": 2.8,
+  "median_first_reply_seconds": 0.8,
+  "p95_first_reply_seconds": 59.4,
+  "median_first_reply_seconds_with_queue": 59.3,
+  "average_tokens_in": 1216,
+  "average_tokens_out": 48,
+  "cost_paid_usd": 0,
+  "average_list_price_usd": 0.0,
+  "models": [
+   "openai/gpt-oss-120b"
+  ],
+  "failed": {
+   "4": [
+    "showed dishes instead of asking"
+   ],
+   "10": [
+    "did not explain the conflict"
+   ],
+   "11": [
+    "did not ask a question"
+   ]
+  }
+ },
+ {
+  "model": "groq:qwen/qwen3.8-27b",
+  "intents": 13,
+  "passed": 10,
+  "success_percent": 77,
+  "constraint_violations": 0,
+  "average_tool_calls": 3.4,
+  "median_first_reply_seconds": 2.4,
+  "p95_first_reply_seconds": 63.7,
+  "median_first_reply_seconds_with_queue": 58.7,
+  "average_tokens_in": 1927,
+  "average_tokens_out": 115,
+  "cost_paid_usd": 0,
+  "average_list_price_usd": 0.0,
+  "models": [
+   "qwen/qwen3.8-27b"
+  ],
+  "failed": {
+   "4": [
+    "showed dishes instead of asking"
+   ],
+   "10": [
+    "did not explain the conflict"
+   ],
+   "11": [
     "did not ask a question"
    ]
   }

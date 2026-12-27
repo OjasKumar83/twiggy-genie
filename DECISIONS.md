@@ -91,6 +91,10 @@ Why Twiggy Genie works the way it does. Newest decisions go at the bottom of eac
 - **The rank comes from real orders, then from reading chats.** Of 15 NVIDIA models we tried, 4 answered. Nemotron
   Super and Qwen 4 passed 13 of 13 test orders. Nemotron Nano Omni passed 12, but answered Hinglish in English and
   asked "which card will you use to pay?", so it ranks below Gemini. No model broke a safety rule.
+- **GLM on Cloudflare goes first.** It passed 13 of 13 and has the largest free daily allowance of those that did.
+  Sarvam passed 12, but typically answers in 0.4 seconds, so it goes above Qwen, whose slowest replies took 27.
+- **Weak wording is fixed for every model, not by swapping models.** GLM passed every order, yet in chats it answered
+  Hindi in English and said food was "on the way" before the order. Code now catches both.
 - **Why a dish was left out is said by code.** Weaker models offered other dishes without saying that the wish
   clashed with an allergy. Our first version of that sentence crashed when only a cuisine was named. The 40 orders
   caught it: 36 passed, then 40.

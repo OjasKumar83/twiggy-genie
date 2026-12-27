@@ -139,7 +139,7 @@ def order(what: str, quantity: int = 1, **filters) -> tuple[str, dict]:
 
 def facts(model: Script) -> dict:
     """What the wording step was told."""
-    return json.loads(model.requests[-1][0][-1]["content"].removeprefix("FACTS\n"))
+    return json.loads(model.requests[-1][0][-1]["content"].splitlines()[1])
 
 
 # --- placing orders ---
@@ -573,10 +573,23 @@ def test_long_chats_are_summarised(model, user):
         ("The order has not been placed yet.", False),
         ("Once your order is placed, you can track it.", False),
         ("Shall I place the order?", False),
+        ("Two large Chole Bhature are on the way, arriving in 34 minutes.", True),
+        ("Aapka khana raste mein hai", True),
+        ("Say yes when you want it on its way.", False),
     ],
 )
 def test_claims_order_placed(text, claims):
     assert gate.claims_order_placed(text) == claims
+
+
+@pytest.mark.parametrize(
+    ("reply", "expected"),
+    [("Which sweet would you like?", "ये विकल्प मिले"), ("Gulab Jamun सबसे अच्छा है।", "Gulab Jamun सबसे")],
+)
+def test_a_hindi_message_never_gets_an_english_reply(model, user, reply, expected):
+    sign_up(user)
+    model.steps = [("show_dishes", {"what": "gulab jamun"}), reply]
+    assert spoken(say(user, "कुछ मीठा चाहिए")).startswith(expected)
 
 
 def test_steps_shown_to_people_have_no_instructions_for_the_model(model, user):
