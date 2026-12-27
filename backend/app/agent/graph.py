@@ -88,6 +88,9 @@ async def hear(state: State, runtime: Run) -> dict:
             update["options"] = [card | {"number": 1}]
             update["calls"] = [_call("pick_option", {"number": 1})]
             return update
+    if not state["options"] and len(cart["items"]) == 1 and listen.turns_down_the_dish(text):
+        dish = cart["items"][0]
+        update |= {"turned_down": dish["dish_id"], "chosen_by_genie": {dish["dish_id"]: dish["quantity"]}}
     if waiting := _declined(state, text):
         said = words.declined(waiting, update["reply_in"])
         runtime.stream_writer(("text", {"delta": said}))
@@ -183,6 +186,9 @@ def _understood(state: State, text: str, cart: dict, reply_in: str) -> dict | No
         return _call("pick_option", closest)
     if tapped_chip := chips.shortcut(text, state | {"cart": cart}):
         return _call(*tapped_chip)
+    if state["turned_down"]:
+        what = listen.instead_of(text, base_name(cart["items"][0]["name"]))
+        return None if what is None else _call("show_dishes", {"what": what})
     if state["options"] and listen.wants_others(text):
         return _call("show_more", {})
     if listen.asks_where_the_order_is(text):
@@ -589,7 +595,7 @@ async def run_turn(user: User, text: str, tapped: str | None = None) -> AsyncIte
     state = State(
         **await to_thread.run_sync(memory.load, user.id), text=text, tapped=tapped, rounds=0, outcome=[],
         exchange=[], reply="", order=None, cart_changed=False, new_cards=False, checked_order=False,
-        group_shown=None, bill_for_group=False, no_model=False, noted="", declined=False,
+        group_shown=None, bill_for_group=False, no_model=False, noted="", declined=False, turned_down=None,
     )  # fmt: skip
     usual = await to_thread.run_sync(memory.usual_orders, user)
     async with open_toolbox(user) as box:

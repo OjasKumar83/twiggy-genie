@@ -33,7 +33,7 @@ class Saved(TypedDict, total=False):
     bill: dict | None  # {"id", "preview", "for_group"}: counts only for the very next message
     offer: dict | None  # dishes waiting for a yes: to a new cart, or to a higher limit ("new_limit")
     group: Literal["", "wanted", "open"]  # wanted: asked for, but there is no restaurant yet
-    chosen_by_genie: dict[str, int]  # cart lines the user never named, so they may be swapped out
+    chosen_by_genie: dict[str, int]  # cart lines the user never named or turned down, so they may go
     before: list[dict] | None  # the cart before the last change, for "undo"
     reply_in: str  # the language the user writes in
     suggestions: list[str]  # quick replies under the last message
@@ -44,6 +44,7 @@ class State(Saved, total=False):
     tapped: str | None  # the dish card the user pressed
     limit_said_now: bool
     noted: str  # what Genie already said in this turn about an allergy or a diet
+    turned_down: str | None  # the dish in the cart that the user just said no to
     declined: bool  # the user just said no to what was on screen
     cart: dict
     calls: list[dict]  # what the model decided to do
