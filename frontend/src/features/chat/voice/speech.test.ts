@@ -1,6 +1,19 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ChatItem } from '../chatReducer';
-import { sentences, speakable, spokenReply, voiceFor, voiceProblem } from './speech';
+import { recognitionClass, sentences, speakable, spokenReply, voiceFor, voiceProblem } from './speech';
+
+describe('which browsers can listen', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const Speech = class {};
+
+  it('uses the speech class where it works, but not in Brave, where it always fails', () => {
+    vi.stubGlobal('window', { webkitSpeechRecognition: Speech });
+    vi.stubGlobal('navigator', {});
+    expect(recognitionClass()).toBe(Speech);
+    vi.stubGlobal('navigator', { brave: {} });
+    expect(recognitionClass()).toBeNull();
+  });
+});
 
 describe('voice words', () => {
   it('reads prices as words and drops formatting', () => {

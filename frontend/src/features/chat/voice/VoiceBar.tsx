@@ -91,7 +91,7 @@ export function VoiceNote({ input, speaking, onStopSpeaking, lang, onLang }: Not
     return (
       <p className={styles.note}>
         <MicOff aria-hidden size={16} />
-        Voice isn’t available in this browser, so please type.
+        This browser can’t hear you. To talk to Genie, open Twiggy in Google Chrome.
       </p>
     );
   }

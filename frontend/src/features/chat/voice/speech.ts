@@ -24,7 +24,10 @@ export interface Recognition {
 
 type RecognitionConstructor = new () => Recognition;
 
+/** Null when this browser cannot turn speech into text. */
 export function recognitionClass(): RecognitionConstructor | null {
+  // Brave has the class but not the online service behind it, so every try ends in a "network" error.
+  if ('brave' in navigator) return null;
   const w = window as unknown as {
     SpeechRecognition?: RecognitionConstructor;
     webkitSpeechRecognition?: RecognitionConstructor;
@@ -37,7 +40,7 @@ const PROBLEMS: Record<string, string> = {
     'The microphone is blocked. To talk, allow the microphone using the icon beside the web address. Or type instead.',
   'audio-capture': 'We couldn’t find a microphone. Check that one is connected, or type instead.',
   'no-speech': 'We didn’t hear anything. Press Speak and try again, or type instead.',
-  network: 'Your browser couldn’t reach its speech service. Check your internet, or type instead.',
+  network: 'This browser couldn’t reach its speech service. Try Twiggy in Google Chrome, or type instead.',
   'language-not-supported': 'This browser can’t understand that language. Choose the other one, or type instead.',
 };
 PROBLEMS['service-not-allowed'] = PROBLEMS['not-allowed']!;
