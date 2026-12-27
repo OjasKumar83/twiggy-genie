@@ -37,7 +37,9 @@ _HINGLISH = set(
     "kuch kya hai haan nahi nahin bhai yaar mujhe mera meri mere chahiye chaiye khilao khana khane "
     "khaana kar karo kardo do dedo wala wali wale ke ka ki mein aur bhi teekha tikha meetha mitha accha "
     "acha sasta zyada thoda abhi jaldi mangwa mangao bhej batao dikhao kitna kitne kaunsa pehla doosra "
-    "dusra teesra theek".split()
+    "dusra teesra theek ha arre arey arhe yeh ye yahi isko iska isme usme mei mere toh fir phir kyu kyun "
+    "hoga hogi raha rahi gaya gayi diya laga lagao mangva kaun kaunsi sa se hain ho aap aapka aapke "
+    "aapki tumhara tumhari ek liye".split()
 )
 
 
@@ -71,6 +73,61 @@ def food_words(text: str) -> str:
     """The food in a message, for when no model can read it: "bhai kuch biryani khilao" is "biryani"."""
     chatter = (_VAGUE | _HINGLISH) - query.SYNONYMS.keys()
     return " ".join(w for w in query.parse(text).words if w not in chatter)
+
+
+_MORE = re.compile(
+    r"\b(?:more(?!\s+(?:spicy|hot))|another|extra|again|also|too|as well|add|aur|bhi|phir se|fir se)\b|और"
+)
+_REPLACE = re.compile(
+    r"\b(?:removed?|instead|replaced?|drop|took out|swapped|"
+    r"hata\w*|nikaal\w*|nikal\w*|chh?od\w*)\b|हटा|निकाल|की जगह|छोड़"
+)
+
+
+_WHERE = re.compile(
+    r"\b(?:where(?:'s| is)|track|status|(?:kahan|kaha|kidhar)(?! se)|kab)\b.*\border\b"
+    r"|\border\b.*\b(?:status|kahan|kaha|kidhar|kab)\b"
+    r"|(?:ऑर्डर|order).*(?:कहाँ|कहां|कहा|कब)"
+)
+
+
+def asks_where_the_order_is(text: str) -> bool:
+    return bool(_WHERE.search(text.lower().replace("’", "'")))
+
+
+def wants_more(text: str) -> bool:
+    """ "One more manchurian" adds to the cart. "Get me a manchurian" does not, if one is already there."""
+    return bool(_MORE.search(text.lower()))
+
+
+def wants_to_replace(text: str) -> bool:
+    """ "Remove this and get me pani puri": the user has already agreed to lose what is in the cart."""
+    return bool(_REPLACE.search(text.lower()))
+
+
+_THIS = re.compile(r"\b(?:ye|yeh|yahi|this|it|isme|iska)\b|यह|ये|इसमें")
+_ANY = re.compile(r"\b(?:kuch|koi|any|anything|something|else|dish(?:es)?)\b|कुछ|कोई")
+
+
+def asks_level_of_this(text: str) -> int | None:
+    """ "Is this level 5?" is about the dish they are ordering. "Is anything level 5?" is a search."""
+    low = text.lower()
+    return query.parse(text).min_spice if _THIS.search(low) and not _ANY.search(low) else None
+
+
+def only_wants_heat(text: str) -> bool:
+    """ "Is anything level 5?" or "something even hotter" names no food, so code can look it up."""
+    wish = query.parse(text)
+    rest = set(food_words(text).split()) - {"there", "is", "are", "else", "even", "have", "got", "bhi"}
+    return bool(_ANY.search(text.lower())) and not rest and ((wish.min_spice or 0) >= 4 or wish.hotter)
+
+
+def wish_after_removing(text: str) -> str:
+    """ "Remove this and get me vada pav" has a second half. Some models carry out only the first."""
+    if not wants_to_replace(text):
+        return ""
+    halves = re.split(r"\b(?:and|aur|then|phir)\b|और|,", text.lower())
+    return food_words(halves[-1]) if len(halves) > 1 and not wants_to_replace(halves[-1]) else ""
 
 
 def is_vague(text: str) -> bool:

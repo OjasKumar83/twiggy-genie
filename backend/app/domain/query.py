@@ -24,6 +24,7 @@ _FROM_HINDI = {
     "भाजी": "bhaji", "पुरी": "puri", "पराठा": "paratha", "खिचड़ी": "khichdi", "थाली": "thali",
     "नूडल्स": "noodles", "सलाद": "salad", "गुलाब": "gulab", "जामुन": "jamun", "रसमलाई": "rasmalai",
     "शाकाहारी": "veg", "वेज": "veg", "जैन": "jain", "नान": "naan", "रोटी": "roti", "टिक्का": "tikka",
+    "लेवल": "level", "ज़्यादा": "zyada", "ज्यादा": "zyada", "सबसे": "sabse",
     "मिर्च": "mirchi", "मिर्ची": "mirchi", "तीखे": "teekha",
     # Limits and allergies. Some spellings are how Whisper writes the word.
     "के": "ke", "से": "se", "कम": "kam", "अंदर": "andar", "अन्दर": "andar", "तक": "tak", "मिनट": "min",
@@ -54,7 +55,7 @@ _FILLER = set(
     "option rupee rs inr none null pure only cheap light quick fast that which arrive arriving deliver "
     "delivered people person one two three four five six seven eight nine ten "
     "kuch khana chahiye mangwa do bhai ka ki ke mujhe acha "
-    "se kam andar tak aur ya nahi mat bina bahut hai allergy allergic".split()
+    "se kam andar tak aur ya nahi mat bina bahut hai allergy allergic level zyada sabse".split()
 )
 _RUPEES = r"(?:₹|\brs\.?|\binr)"
 _PRICE = re.compile(
@@ -79,6 +80,20 @@ _NOT_SPICY = re.compile(
     r"(?:spicy|spices?|hot|chill?i(?:es)?|teekha|tikha|mirchi)\b"
     r"|\b(?:zyada |bahut )?(?:spicy|teekha|tikha|teekhi)\s+(?:nahi|mat)\b"
 )
+_HOT = r"(?:spicy|spice|hot|teekh[aei]|tikh[aei])"
+# "level 5 spicy", "spice level 4", "spice 5", "under level 3"
+_SPICE_LEVEL = re.compile(
+    rf"\b(?:(under|below|max|maximum|up to|upto|at most)\s+)?(?:{_HOT}\s+)?(?:level|lvl)\s*([0-5])\b"
+    rf"(?:\s+{_HOT}\b)?"
+    rf"|\bspice\s+([0-5])\b|\b([0-5])\s+level\b(?:\s+{_HOT}\b)?"
+)
+_HOTTEST = re.compile(
+    rf"\b(?:spiciest|hottest|(?:extra|super|extremely|max|maximum)\s+{_HOT}|sabse\s+(?:zyada\s+)?{_HOT})\b"
+)
+_HOTTER = re.compile(
+    rf"\b(?:spicier|hotter|more\s+{_HOT}|zyada\s+{_HOT}|aur\s+(?:bhi\s+)?zyada\s+{_HOT}|aur\s+bhi\s+{_HOT})\b"
+)
+_JOINED = re.compile(r"\b(veg|paneer|chicken|masala|mutton)(?!eta|gie)(?=[a-z]{4})")  # "vegmanchurian"
 _MINUTES = re.compile(r"\b(?:in|within|under)?\s*(\d{1,3})\s*(?:min|mins|minutes)\b")
 _SERVES = re.compile(r"\bfor\s+\d+\b")  # "for 2" is a head count, not part of a name
 _AVOID = re.compile(r"\b(?:no|without|avoid)\s+([a-z]+(?:\s+nuts?)?)|\b([a-z]+)[\s-]free\b")
@@ -103,6 +118,10 @@ def _in_english(allergen: str) -> str:
 class ParsedQuery:
     words: list[str] = field(default_factory=list)
     spicy: bool = False
+    hotter: bool = False  # than what was shown
+    hottest: bool = False
+    min_spice: int | None = None  # an exact level, from 0 to 5
+    max_spice: int | None = None
     mild: bool = False
     veg: bool = False
     nonveg: bool = False
@@ -141,6 +160,7 @@ def parse(text: str | None) -> ParsedQuery:
     result = ParsedQuery()
     text = re.sub(r"[\u0900-\u0963]+", lambda m: _FROM_HINDI.get(m[0], m[0]), text or "")
     rest = re.sub(r"\bnon[\s-]?veg", "nonveg", text.lower().replace("’", "'"))
+    rest = _JOINED.sub(r"\1 ", rest)
     rest = _HUNDRED.sub(lambda m: str(_HUNDREDS[m[1]]), rest)
     if found := _MINUTES.search(rest):
         result.max_eta_minutes = int(found[1])
@@ -151,6 +171,17 @@ def parse(text: str | None) -> ParsedQuery:
     if _NOT_SPICY.search(rest):
         result.mild = True
         rest = _NOT_SPICY.sub(" ", rest)
+    if found := _SPICE_LEVEL.search(rest):
+        level = int(next(filter(None, found.groups()[1:])))
+        # "Level 5" is a wish for heat, so 5 is the least. "Level 2" means 2.
+        result.min_spice = None if found[1] else level
+        result.max_spice = level if found[1] or level < 4 else None
+        rest = _SPICE_LEVEL.sub(" ", rest)
+    result.hottest = bool(_HOTTEST.search(rest))
+    result.hotter = not result.hottest and bool(_HOTTER.search(rest))
+    if result.hottest or result.hotter:
+        result.spicy = True
+        rest = _HOTTER.sub(" ", _HOTTEST.sub(" ", rest))
     rest = _SERVES.sub(" ", rest)
     known = [_in_english(a) for found in _ALLERGY.finditer(rest) for a in re.findall(_ALLERGEN, found[0])]
     rest = _ALLERGY.sub(" ", rest)

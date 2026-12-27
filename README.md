@@ -104,13 +104,17 @@ checked too, not only what ends up in the cart. Full transcripts are in
 - **Each model alone:** on the 13 different sentences, GLM 4.7 Flash, Nemotron Super and Qwen 4 passed 13, and Sarvam
   105B and Gemini 3.5 Flash-Lite 12. The weakest passed 8. **None broke a diet, allergy, budget or confirmation
   rule**, because those are in code. [ranking.json](backend/evals/results/ranking.json) has every model.
-- **Two failures and what changed.**
+- **Three failures and what changed.**
   1. The first full run passed 39. In Pune, which has no paneer biryani, Genie showed the closest paneer
      dishes. The user then said "yes, get 10 of the closest paneer dish you have", and it showed the same
      cards again. Now, once the closest dishes are on screen, asking for one adds it and shows the bill.
   2. After the speed work, a run passed 39 again. Hyderabad has no Chinese restaurants. The model that writes
      the reply was busy, so Genie used a fixed sentence, which said only "that exact dish isn't available".
      Now the fixed sentence names the food and the allergy too.
+
+  3. The 40 sample orders all passed while a real conversation still went wrong. In 20 messages on the demo site,
+     Genie doubled a dish, missed "ha bhai karde order" and invented spice levels. The sample orders are short, so
+     they never showed it. Now code checks each sentence against the facts, and that conversation is a set of tests.
 
   A test covers each one.
 

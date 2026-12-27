@@ -10,26 +10,28 @@ once to put what really happened into words.
 """
 
 import json
+import re
 import time
 from collections.abc import AsyncIterator
 from contextlib import suppress
 from dataclasses import dataclass, field
 
-from anyio import to_thread
+from anyio import move_on_after, to_thread
 from langgraph.graph import END, START, StateGraph
 from langgraph.runtime import Runtime
 from pydantic import ValidationError
 
 from app.agent import chips, gate, listen, llm, prompt, words
 from app.agent import state as memory
-from app.agent.actions import ACTIONS, Hands, definitions
+from app.agent.actions import ACTIONS, Hands, base_name, definitions
 from app.agent.state import State
 from app.agent.tools import ToolBox, ToolError, open_toolbox
 from app.db.models import User
 from app.domain import query
 
 MAX_ROUNDS = 3
-WORDS_MAY_WAIT = 3  # seconds; after that, a fixed sentence now is better than a nicer one later
+# Seconds in the queue, and in all. After that, a fixed sentence now is better than a nicer one later.
+WORDS_MAY_WAIT, WORDS_MAY_TAKE = 3, 5
 Event = tuple[str, dict]
 TOOLS = definitions()
 JUST_TALK = [t for t in TOOLS if t["function"]["name"] == "talk"]
@@ -84,6 +86,19 @@ async def hear(state: State, runtime: Run) -> dict:
         update["calls"] = [_call("pick_option", {"number": number})]
     elif tapped_chip := chips.shortcut(text, state | {"cart": cart}):
         update["calls"] = [_call(*tapped_chip)]
+    elif listen.asks_where_the_order_is(text):
+        update["calls"] = [_call("track_order", {})]
+    elif (
+        cart["items"]
+        and not (state["bill"] or state["offer"] or state["options"])
+        and gate.asks_to_order(state["text"])
+    ):
+        update["calls"] = [_call("show_bill", {})]  # the bill had expired
+    elif len(cart["items"]) == 1 and (level := listen.asks_level_of_this(text)) is not None:
+        said = words.spice(cart["items"][0], level, update["reply_in"])
+        update["calls"] = [_call("talk", {"text": said})]
+    elif listen.only_wants_heat(text) and (state["options"] or not query.parse(text).hotter):
+        update["calls"] = [_call("show_dishes", {})]
     return update
 
 
@@ -185,7 +200,7 @@ async def act(state: State, runtime: Run) -> dict:
     s["calls"] = []
     done = s["outcome"] or s["reply"] or s["cart_changed"] or s["group_shown"] or s["bill_for_group"]
     if not done and s["rounds"] > MAX_ROUNDS:
-        s["reply"] = "Could you say that another way?"
+        s["reply"] = words.sorry(s["reply_in"])
         runtime.stream_writer(("text", {"delta": s["reply"]}))
     return s
 
@@ -291,27 +306,50 @@ async def speak(state: State, runtime: Run) -> dict:
         )
         emit(("text", {"delta": said}))
         return {"reply": said}
-    if state["no_model"]:  # do not make the user wait a second time
+    asks_first = state["offer"] and "new_limit" not in state["offer"]
+    if state["no_model"] or asks_first:  # do not wait a second time; and a new cart needs a clear question
         said = words.plain(state, avoid)
         emit(("text", {"delta": said}))
         return {"reply": said}
-    said = shown = ""
-    with suppress(llm.LLMError):
-        async for part in llm.stream(
-            prompt.to_speak(state), [], temperature=0.4, longest_queue=WORDS_MAY_WAIT
-        ):
-            if not isinstance(part, str):
+    said = ""
+    asked = prompt.to_speak(state)
+    finished = False
+    with suppress(llm.LLMError), move_on_after(WORDS_MAY_TAKE):
+        async for part in llm.stream(asked, [], temperature=0.4, longest_queue=WORDS_MAY_WAIT):
+            if isinstance(part, str):
+                said += part
+            else:
                 ctx.count(part)
-                continue
-            said += part
-            # Some models answer Hindi in English. Hold the words back until the first Hindi letter.
-            if state["reply_in"] != listen.HINDI or listen.in_hindi_script(said):
-                emit(("text", {"delta": said[len(shown) :]}))
-                shown = said
-    if not shown:
-        shown = words.plain(state, avoid)
-        emit(("text", {"delta": shown}))
-    return {"reply": shown}
+                finished = True
+    # Checked as a whole before anybody sees it. It is one or two sentences, so waiting costs very little.
+    if not finished or not _can_say(said, state, asked[-1]["content"]):
+        said = words.plain(state, avoid)
+    elif state["bill"] and not gate.asks_to_confirm(said):
+        said = f"{said.rstrip()} {words.ASK[state['reply_in']]}"
+    said = re.sub(r"\bcard(s?)\b", lambda m: "dishes" if m[1] else "dish", said)  # our word, not theirs
+    said = said.replace("कार्ड", "डिश")
+    emit(("text", {"delta": said}))
+    return {"reply": said}
+
+
+def _can_say(said: str, state: State, facts: str) -> bool:
+    """In the user's language, and nothing in it goes against the facts."""
+    if not said.strip():
+        return False
+    hindi = listen.in_hindi_script(said)
+    if hindi != (state["reply_in"] == listen.HINDI):
+        return False
+    if state["reply_in"] == listen.HINGLISH and listen.language(said, listen.HINGLISH) != listen.HINGLISH:
+        return False
+    if gate.claims_order_placed(said) or (gate.claims_action(said) and not state["cart_changed"]):
+        return False
+    gone = [d for done in state["outcome"] if done["did"] == "added" for d in done.get("took_out", [])]
+    if any(base_name(d).lower() in said.lower() for d in gone) and not listen.wants_to_replace(said):
+        return False  # it names a dish that is no longer in the cart, without saying so
+    bill = state["bill"] and state["bill"]["preview"]["cart"]["items"]
+    levels = {d["spice_level"] for d in (bill or state["options"])}
+    hotter = any(done["did"] == "swapped" for done in state["outcome"])
+    return not gate.is_untrue(said, facts, levels, hotter=hotter, bill=bool(bill))
 
 
 async def finish(state: State, runtime: Run) -> dict:

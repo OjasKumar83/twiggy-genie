@@ -180,3 +180,30 @@ def test_limits_in_hindi(text, price):
 def test_kaju_katli_is_still_a_dish():
     assert query.parse("kaju katli").words == query.parse("काजू katli").words == ["kaju", "katli"]
     assert query.parse("कम तीखा").mild and query.parse("तीखा नहीं").mild
+
+
+@pytest.mark.parametrize(
+    ("text", "low", "high"),
+    [
+        ("level 5 spicy hai kya", 5, None),
+        ("spice level 4 noodles", 4, None),
+        ("level 2 spicy", 2, 2),
+        ("under level 3", None, 3),
+        ("5 dosas", None, None),
+        ("लेवल 5 तीखा", 5, None),
+    ],
+)
+def test_spice_levels(text, low, high):
+    parsed = query.parse(text)
+    assert (parsed.min_spice, parsed.max_spice) == (low, high)
+
+
+def test_words_written_together():
+    assert query.parse("vegmanchurian").words == ["manchurian"] and query.parse("vegmanchurian").veg
+    assert query.parse("vegetable biryani").words == ["vegetable", "biryani"]
+
+
+def test_hotter_and_hottest():
+    assert query.parse("something even more spicy").hotter and query.parse("zyada teekha").hotter
+    assert query.parse("the spiciest noodles").hottest and not query.parse("spicy noodles").hotter
+    assert query.parse("zyada spicy nahi").mild and not query.parse("zyada spicy nahi").hotter

@@ -9,7 +9,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field, model_validator
 
-from app.agent import gate, taste
+from app.agent import gate, listen, taste
 from app.agent.state import State
 from app.agent.tools import Emit, ToolBox, ToolError
 from app.domain import guardrails, query
@@ -46,7 +46,7 @@ class Filters(Action):
     )
     max_price: int | None = Field(None, ge=0, description="Highest price for one dish, in rupees")
     max_eta_minutes: int | None = Field(None, ge=1, description="Must arrive within this")
-    min_spice: int | None = Field(None, ge=0, le=5, description="4 for spicy")
+    min_spice: int | None = Field(None, ge=0, le=5, description="4 for spicy, 5 for the hottest")
     max_spice: int | None = Field(None, ge=0, le=5, description="2 for mild")
     veg_only: bool = False
     feel: Literal["light", "snack", "meal"] | None = Field(None, description="light for 'not too heavy'")
@@ -227,8 +227,24 @@ class Hands:
             self.s["notes"] = [*self.s["notes"], note][-8:]
 
     async def talk(self, a: Talk) -> str | None:
-        if gate.claims_action(a.text) or (gate.claims_order_placed(a.text) and not self.s["checked_order"]):
+        if (
+            gate.claims_action(a.text)
+            or gate.offers_new_cart(a.text)
+            or (gate.claims_order_placed(a.text) and not self.s["checked_order"])
+        ):
             return "INVALID: Nothing was done, so do not say so. Call the tool that does it, or only answer."
+        known = [*self.s["options"], *self.s["cart"]["items"]]
+        known += [o for m in self.s["messages"] for o in m.get("options", [])]
+        read = " ".join(m["content"] for m in self.s["exchange"])  # a menu, for example
+        levels = {o["spice_level"] for o in known} | {int(n) for n in re.findall(r"spice (\d)", read)}
+        prices = " ".join(re.findall(r"₹\s?[\d,]+|\d+", a.text)).replace(
+            ",", ""
+        )  # may be sums, so not checked
+        if gate.is_untrue(a.text, prices, levels, bill=False):
+            return (
+                "INVALID: That is not in the facts. Spice goes up to 5, so look for hotter dishes with "
+                "show_dishes and min_spice 5. Restaurants cook dishes as listed: never offer extra chilli."
+            )
         self.emit(("text", {"delta": a.text}))
         self.s["reply"] = a.text
         return None
@@ -245,6 +261,20 @@ class Hands:
             if allergen in dish["allergens"] or (allergen not in guardrails.KNOWN_ALLERGENS and named):
                 return False
         return True
+
+    def _read_spice(self, f: Filters) -> None:
+        """ "Even spicier" compares with what is on screen, and "level 5" is exact. A model guesses both."""
+        said = query.parse(self.s["text"])
+        if said.hotter:
+            seen = self.s["options"] or self.s["cart"]["items"]
+            f.min_spice, f.max_spice = min(5, max((d["spice_level"] or 0 for d in seen), default=3) + 1), None
+        elif said.min_spice is not None or said.max_spice is not None:
+            f.min_spice, f.max_spice = said.min_spice, said.max_spice
+        elif said.spicy and (f.min_spice or 0) < 4 and (f.max_spice is None or f.max_spice > 2):
+            f.min_spice, f.max_spice = 4, None  # a model once sent "from 0 to 5" for "something spicy"
+        named = f.cuisine and query.tokens(f.cuisine) & query.tokens(self.s["text"])
+        if (said.hotter or said.hottest) and not named:  # "the spiciest you have" is about every cuisine
+            f.cuisine = None
 
     async def _find(self, what: str, f: Filters, quantity: int = 1) -> tuple[list[dict], str]:
         """Dishes for a wish, best first, and how well they match it."""
@@ -287,6 +317,12 @@ class Hands:
             fits = taste.FEELINGS[f.feel or taste.feeling(self.s["text"])]
             for d in dishes:
                 d["score"] += 3 * fits(base_name(d["name"]))
+        if (self.s["search"].get("min_spice") or 0) >= 4 and not said.mild:
+            for d in dishes:  # they wanted something spicy a moment ago, so prefer the hotter manchurian
+                d["score"] += d["spice_level"] / 2
+        if said.hottest:
+            for d in dishes:
+                d["score"] += 10 * d["spice_level"]
         dishes.sort(key=lambda d: (-d["score"], d["price"], d["dish_id"]))
         return dishes, found["match"] if dishes or found["match"] == "unsafe" else "none"
 
@@ -298,7 +334,12 @@ class Hands:
         same = f.model_copy(update={"restaurant": cart["restaurant_name"]})
         dishes, match = await self._find(what, same, quantity)
         here = [d for d in dishes if d["restaurant_id"] == cart["restaurant_id"]]
-        return [d for d in here if self._in_cart(d["dish_id"]) is None] if match == "exact" else []
+        if match != "exact":
+            return []
+        same_again = [d for d in here if self._in_cart(d["dish_id"])]
+        if same_again and query.parse(what).words and listen.wants_more(self.s["text"]):
+            return same_again  # "one more manchurian" is the one in the cart
+        return [d for d in here if d not in same_again]
 
     def _show(self, dishes: list[dict], title: str, quantity: int) -> list[dict]:
         """Up to four cards, as different from each other as possible."""
@@ -331,6 +372,7 @@ class Hands:
         ]
 
     async def show_dishes(self, a: ShowDishes) -> None:
+        self._read_spice(a)
         if a.restaurant or a.what != self.s["search"].get("what"):
             self.s["shown"] = []
         self.s["search"] = a.model_dump(exclude_none=True, exclude={"remember"})
@@ -373,6 +415,7 @@ class Hands:
             await self.show_dishes(ShowDishes())
             return
         last = ShowDishes(**self.s["search"])
+        self._read_spice(last)
         dishes, _ = await self._find(last.what, last, last.quantity)
         new = [d for d in dishes if d["dish_id"] not in self.s["shown"]]
         if not new:
@@ -388,6 +431,18 @@ class Hands:
 
     async def order_dishes(self, a: OrderDishes) -> None:
         cart = self.s["cart"]
+        self._read_spice(a)
+        if len(a.dishes) > 1:  # a model may repeat a dish that is already in the cart
+            said, mine = (
+                set(query.parse(self.s["text"]).words),
+                [query.tokens(i["name"]) for i in cart["items"]],
+            )
+            old = [
+                w
+                for w in a.dishes
+                if (t := query.tokens(w.what)) and not t & said and any(t <= m for m in mine)
+            ]
+            a.dishes = [w for w in a.dishes if w not in old] or a.dishes
         per_wish = []
         for wish in a.dishes:
             if here := await self._find_here(wish.what, a, wish.quantity):
@@ -470,16 +525,35 @@ class Hands:
 
     async def _put(self, lines: list[dict], dish: dict, keep: bool, sure: bool = False) -> None:
         """Add dishes from one restaurant. Food the user chose is never thrown out without asking."""
+        more = listen.wants_more(self.s["text"]) or "new_limit" in (self.s["offer"] or {})
         cart = self.s["cart"]
         mine = self.s["chosen_by_genie"]
         only_mine = bool(mine) and {i["dish_id"]: i["quantity"] for i in cart["items"]} == mine
+        replace = only_mine and not keep
+        if len(cart["items"]) == 1 and listen.wants_to_replace(self.s["text"]):
+            replace = sure = True
         old = [i for i in cart["items"] if i["dish_id"] not in {line["dish_id"] for line in lines}]
         elsewhere = bool(cart["items"]) and cart["restaurant_id"] != dish["restaurant_id"]
-        if elsewhere and not (sure or (only_mine and not keep)):
+        if elsewhere and not (sure or replace):
             self._ask_to_start_again(lines, dish)
             return
 
+        # "Get me a manchurian" with one in the cart means one, not two. Only "one more" adds to it.
+        if not elsewhere and not more:
+            there = [line for line in lines if self._in_cart(line["dish_id"])]
+            lines = [line for line in lines if line not in there]
+            same = all(self._in_cart(line["dish_id"])["quantity"] == line["quantity"] for line in there)
+            if there and same and not lines and not (replace and old):
+                self.s["cart_changed"] = True  # nothing to change, but show the bill again
+                self.s["options"], self.s["offer"] = [], None
+                self._tell("already_in_the_cart", dishes=[f"{t['quantity']} x {t['name']}" for t in there])
+                return
+        else:
+            there = []
+
         self._remember_cart()
+        for line in there:
+            await self._set(line["dish_id"], line["quantity"], line["name"])
         for n, line in enumerate(lines):
             self.s["cart"] = await self.box.call(
                 self.emit,
@@ -489,12 +563,12 @@ class Hands:
                 quantity=line["quantity"],
                 replace_cart=elsewhere and n == 0,
             )
-        if only_mine and not keep and not elsewhere:
+        if replace and not elsewhere:
             for i in old:
                 await self._set(i["dish_id"], 0, i["name"])
-        replaced = [i["name"] for i in old] if elsewhere or (only_mine and not keep) else []
+        replaced = [i["name"] for i in old] if elsewhere or replace else []
         self._changed()
-        added = [f"{line['quantity']} x {line['name']}" for line in lines]
+        added = [f"{line['quantity']} x {line['name']}" for line in [*there, *lines]]
         self._tell("added", dishes=added, restaurant=dish["restaurant"], took_out=replaced)
 
     async def pick_option(self, a: PickOption) -> None:
@@ -531,6 +605,8 @@ class Hands:
         for line, quantity in lines:
             await self._set(line["dish_id"], quantity, line["name"])
         self._changed()
+        if not self.s["cart"]["items"] and await self._order_the_rest():
+            return
         self._tell(
             "changed", now=[f"{i['quantity']} x {i['name']}" for i in self.s["cart"]["items"]] or "empty cart"
         )
@@ -591,7 +667,15 @@ class Hands:
         for item in self.s["cart"]["items"]:
             await self._set(item["dish_id"], 0, item["name"])
         self._changed()
-        self._tell("emptied_the_cart")
+        if not await self._order_the_rest():
+            self._tell("emptied_the_cart")
+
+    async def _order_the_rest(self) -> bool:
+        what = listen.wish_after_removing(self.s["text"])
+        if not what:
+            return False
+        await self.order_dishes(OrderDishes(dishes=[Wanted(what=what)]))
+        return True
 
     async def undo(self, a: Undo) -> None:
         before = self.s["before"]

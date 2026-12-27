@@ -71,8 +71,8 @@ def search(
         query = f"{query or ''} {cuisine}"  # "dosa" or "vegetarian" is not a cuisine; treat it as text
     q = queries.parse(query)
     veg_only = veg_only or q.veg
-    min_spice = min_spice or (SPICY if q.spicy else None)
-    max_spice = max_spice or (MILD if q.mild else None)
+    min_spice = min_spice or q.min_spice or (SPICY if q.spicy else None)
+    max_spice = max_spice or q.max_spice or (MILD if q.mild else None)
     max_price = max_price if max_price is not None else q.max_price
     max_eta_minutes = max_eta_minutes or q.max_eta_minutes
 
