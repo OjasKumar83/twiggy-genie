@@ -132,6 +132,18 @@ def spicy_and_jain(talk: Talk) -> None:
     talk.expect(talk.say("pehla wala").bill, "could not choose the first one")
 
 
+def not_this_one(talk: Talk, refusal: str) -> None:
+    """Turned down, so the next choice replaces it. It once stayed, and the bill was for two dosas."""
+    talk.expect(talk.say("masala dosa pls").bill, "no bill")
+    first = [d["id"] for d in talk.cart()]
+    reply = talk.say(refusal)
+    talk.expect(reply.cards or reply.bill, "offered nothing else")
+    if reply.cards:
+        talk.expect(talk.say("the first one").bill, "could not choose another")
+    now = [d["id"] for d in talk.cart()]
+    talk.expect(len(now) == 1 and now != first, "the dish they turned down is still in the cart")
+
+
 def clear_the_cart(talk: Talk) -> None:
     talk.expect(talk.say("get me a masala dosa").bill, "no bill")
     talk.say("remove everything from my cart")
@@ -201,6 +213,8 @@ TALKS: dict[str, Script] = {
     ),
     "label-question": ({}, question_with_an_allergy, ()),
     "jain-friend": ({"city": "Delhi"}, jain, ("something with paneer, my friend is Jain",)),
+    "not-this-one": ({}, not_this_one, ("hmm not this one",)),
+    "not-this-hinglish": ({}, not_this_one, ("yeh nahi, kuch aur dikhao",)),
     "clear-cart": ({}, clear_the_cart, ()),
     "best-rated": ({}, best_rated, ()),
     "several-dishes": ({}, several_dishes, ()),

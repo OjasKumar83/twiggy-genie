@@ -244,6 +244,34 @@ def wants_to_replace(text: str) -> bool:
     return bool(_REPLACE.search(text.lower()))
 
 
+_NOT_THIS = re.compile(
+    r"\b(?:not|don'?t (?:want|like)|do not (?:want|like)) (?:this|that|it|these)\b(?! (?:spicy|hot|now|yet))"
+    r"|\b(?:something|anything) else\b|\ba different (?:one|dish)\b"
+    r"|\b(?:ye|yeh|yahi|isko)(?: wal[ai])? (?:nahi|nahin|mat)\b|\b(?:kuch|koi) (?:aur|doosra|dusra)\b"
+    r"|(?:यह|ये)(?: वाल[ाी])? नहीं|(?:कुछ|कोई) (?:और|दूसरा)"
+)
+_AS_WELL = re.compile(r"\b(?:add|also|too|as well|bhi|saath|sath)\b|भी|साथ")
+
+
+def turns_down_the_dish(text: str) -> bool:
+    """ "Not this one" or "something else", with one dish in the cart. The next choice takes its place."""
+    low = text.lower().replace("’", "'")
+    return bool(_NOT_THIS.search(low)) and not _AS_WELL.search(low)
+
+
+def instead_of(text: str, dish: str) -> str | None:
+    """What to show after "not this one": more like it. After "something else": anything. None if they
+    also said what they want, because then a model has to read it."""
+    low = text.lower().replace("’", "'")
+    wish = query.parse(text)
+    rest = set(food_words(_NOT_THIS.sub(" ", low)).split()) - _PICK_FILLER - _AROUND_IT
+    if not turns_down_the_dish(text) or rest - set("hmm hm nah not na nope actually show".split()):
+        return None
+    if wish.spicy or wish.mild or wish.max_price or wish.veg or wish.avoid:
+        return None
+    return "" if re.search(r"\belse\b|different|kuch|koi|कुछ|कोई", low) else dish
+
+
 def wish_after_removing(text: str) -> str:
     """ "Remove this and get me vada pav" has a second half. Some models carry out only the first."""
     if not wants_to_replace(text):

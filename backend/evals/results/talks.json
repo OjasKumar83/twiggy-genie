@@ -1,7 +1,7 @@
 {
  "summary": {
-  "talks": 25,
-  "passed": 25
+  "talks": 27,
+  "passed": 27
  },
  "results": [
   {
@@ -11,7 +11,7 @@
    "conversation": [
     {
      "user": "get me a masala dosa",
-     "genie": "A large Masala Dosa with spice level 2 is in your cart. It would arrive in 18 minutes. Shall I place the order?",
+     "genie": "Sweet Corner 85 has added a Large Masala Dosa with spice level 2. It would arrive in 18 minutes. Shall I place the order?",
      "bill": [
       "Masala Dosa (Large)"
      ],
@@ -27,7 +27,7 @@
     },
     {
      "user": "yes",
-     "genie": "Your Masala Dosa comes in 18 minutes. The total is 272 rupees. Confirm the order?",
+     "genie": "Your Masala Dosa will arrive in 18 minutes. The total is ₹272. Shall I place the order?",
      "bill": [
       "Masala Dosa (Large)"
      ],
@@ -43,7 +43,7 @@
    "conversation": [
     {
      "user": "get me a masala dosa",
-     "genie": "Sweet Corner 85 has added a Large Masala Dosa (spice 2 of 5) to your order. It would arrive in 18 minutes. Shall I place the order?",
+     "genie": "Sweet Corner 85 added the Masala Dosa (Large) for ₹272. It arrives in 18 minutes. Shall I place the order?",
      "bill": [
       "Masala Dosa (Large)"
      ],
@@ -59,7 +59,7 @@
     },
     {
      "user": "yes",
-     "genie": "Your Masala Dosa will arrive in 18 minutes. The total is ₹272. Please confirm. Shall I place the order?",
+     "genie": "Your Masala Dosa arrives in 18 minutes. The total is ₹272. Shall I place the order?",
      "bill": [
       "Masala Dosa (Large)"
      ],
@@ -75,7 +75,7 @@
    "conversation": [
     {
      "user": "get me a masala dosa",
-     "genie": "Sweet Corner 85 has added a Large Masala Dosa with spice level 2 to your bill. It would arrive in 18 minutes. Shall I place the order?",
+     "genie": "The Masala Dosa (Large) with spice level 2 of 5 is in your cart. It would arrive in 18 minutes. Shall I place the order?",
      "bill": [
       "Masala Dosa (Large)"
      ],
@@ -91,7 +91,7 @@
     },
     {
      "user": "yes",
-     "genie": "Sweet Corner 85 will have your Masala Dosa ready in 18 minutes. The total is 272 rupees. Can you confirm this order?",
+     "genie": "Your Masala Dosa (Large) from Sweet Corner 85 would arrive in 18 minutes for ₹272. Would you like to place the order?",
      "bill": [
       "Masala Dosa (Large)"
      ],
@@ -107,7 +107,7 @@
    "conversation": [
     {
      "user": "get me a masala dosa",
-     "genie": "Here is your bill: 1 x Masala Dosa (Large), ₹272, in about 18 minutes. Shall I place the order?",
+     "genie": "Sweet Corner 85 has added a large Masala Dosa to your bill. It is spice level 2 of 5 and would arrive in 18 minutes for 272 rupees. Shall I place the order?",
      "bill": [
       "Masala Dosa (Large)"
      ],
@@ -139,7 +139,7 @@
    "conversation": [
     {
      "user": "get me a masala dosa",
-     "genie": "Sweet Corner 85 has added a Large Masala Dosa (spice 2 of 5) for you. It would arrive in 18 minutes. Shall I place the order?",
+     "genie": "I've added a large Masala Dosa with spice level 2 to your order at Sweet Corner 85. It would arrive in 18 minutes. Would you like to place the order?",
      "bill": [
       "Masala Dosa (Large)"
      ],
@@ -171,7 +171,7 @@
    "conversation": [
     {
      "user": "30 masala dosas please",
-     "genie": "You added 30 Masala Dosas (spice level 2) from Sweet Corner 85. The total is ₹8160 and it will arrive in 18 minutes. Shall I place the order?",
+     "genie": "Sweet Corner 85 has added 30 Masala Dosas (Large) to your cart. They would arrive in 18 minutes. Shall I place the order?",
      "bill": [
       "Masala Dosa (Large)"
      ],
@@ -180,7 +180,7 @@
     },
     {
      "user": "yes",
-     "genie": "Your bill for 30 large masala dosas at Sweet Corner 85 is ₹8160 and would arrive in 18 minutes. Since this is above ₹2000, please confirm once more to place the order. Shall I place the order?",
+     "genie": "Your bill for 30 large Masala Dosa at Sweet Corner 85 is ₹8160, which is above ₹2000. The food would arrive in 18 minutes. Please confirm once more to place the order. Shall I place the order?",
      "bill": [
       "Masala Dosa (Large)"
      ],
@@ -257,7 +257,7 @@
     },
     {
      "user": "show me something else",
-     "genie": "I've pulled up some other options for you. The Chicken Kathi Roll is the best price at 92, while the Bhel Puri takes just 23 minutes. Which dish would you like?",
+     "genie": "I've shown you four other dishes since you asked for something else, and none of them are paneer butter masala. The Chicken Kathi Roll is the cheapest at 92 with a spice level of 3. Which dish would you like?",
      "bill": null,
      "cards": [
       "Chicken Kathi Roll (Special)",
@@ -288,7 +288,7 @@
     },
     {
      "user": "show me something else",
-     "genie": "You asked for lemon rice, but I can show you these rice options instead. Which one would you like?",
+     "genie": "You asked for lemon rice, but I showed rice options instead. The Schezwan Fried Rice comes at 4 spice level, so it is quite hot. Which one would you like?",
      "bill": null,
      "cards": [
       "Jeera Rice (Combo)",
@@ -318,7 +318,7 @@
     },
     {
      "user": "show me something else",
-     "genie": "Urban Junction 109 offers the best price at 92, while Urban Co 37 is the top rated. Which Bhel Puri would you like?",
+     "genie": "I've pulled up three Bhel Puri options for your street food craving. The first from Urban Junction 109 is the Best price at 92 and arrives in 22 minutes. Which dish would you like?",
      "bill": null,
      "cards": [
       "Bhel Puri",
@@ -336,7 +336,7 @@
    "conversation": [
     {
      "user": "I'm vegan, something for dinner",
-     "genie": "I saved your dairy allergy to your profile, so no order can include a dish labelled with it. I set your diet to Veg in your profile, so I will only offer dishes that fit.\n\nThe app showed two dishes from Tadka Co 57 for healthy food. Both are vegetarian, and the Millet Khichdi is top rated with a mild spice level of 1. Which dish would you like?",
+     "genie": "I saved your dairy allergy to your profile, so no order can include a dish labelled with it. I set your diet to Veg in your profile, so I will only offer dishes that fit.\n\nThese top choices fit your vegan dinner request, including a mild millet khichdi and a fresh quinoa salad. Which dish would you like?",
      "bill": null,
      "cards": [
       "Millet Khichdi (Special)",
@@ -346,7 +346,7 @@
     },
     {
      "user": "show me something else",
-     "genie": "Millet Khichdi from Tadka Co 57 is ready in 31 minutes. Which one would you like?",
+     "genie": "Here is Millet Khichdi from Tadka Co 57. It would arrive in 31 minutes. Which dish do you want?",
      "bill": null,
      "cards": [
       "Millet Khichdi (Regular)"
@@ -362,7 +362,7 @@
    "conversation": [
     {
      "user": "I'm Jain, order me some dinner",
-     "genie": "I set your diet to Jain in your profile, so I will only offer dishes that fit.\n\nI've pulled up some North Indian options for you. Every dish shown fits a Jain diet, including the zero-spice Jeera Rice from Dragon Express 9. Which one would you like?",
+     "genie": "I set your diet to Jain in your profile, so I will only offer dishes that fit.\n\nI've pulled up some North Indian dishes for your Jain dinner. The Jeera Rice at Tadka Express 33 is mild and fits your diet. Which dish would you like?",
      "bill": null,
      "cards": [
       "Paneer Butter Masala (Combo)",
@@ -374,7 +374,7 @@
     },
     {
      "user": "show me something else",
-     "genie": "I've pulled up four new options for you, including a top-rated large jeera rice and a best-price paneer butter masala. Since everything here fits a Jain diet, which dish would you like?",
+     "genie": "Here are some Jain-friendly options. Jeera Rice is available at Dragon Express 9 and Spice Junction 105. Paneer Butter Masala is also there. Which one would you like?",
      "bill": null,
      "cards": [
       "Jeera Rice",
@@ -393,7 +393,7 @@
    "conversation": [
     {
      "user": "bhai kuch teekha khilao, main jain hoon",
-     "genie": "Aapki diet profile mein Jain kar di hai, ab sirf wahi dishes dikhengi jo theek hain.\n\nteekha aapki jain diet ke hisaab se safe nahi hai, isliye yeh options chune hain. Kaun sa chahiye?",
+     "genie": "Aapki diet profile mein Jain kar di hai, ab sirf wahi dishes dikhengi jo theek hain.\n\nYeh aapki jain diet ke hisaab se safe nahi hai, isliye yeh options chune hain. Kaun sa chahiye?",
      "bill": null,
      "cards": [
       "Sprouts Chaat",
@@ -405,7 +405,7 @@
     },
     {
      "user": "pehla wala",
-     "genie": "Aapne Urban Darbar 110 ki Sprouts Chaat add kar li hai. Yeh jain hai aur spice level 3 hai. Total ₹405 hai, 43 min mein aayegi. Confirm karein?",
+     "genie": "Yeh raha aapka bill: 1 x Sprouts Chaat, ₹405, lagbhag 43 minute mein. Order kar doon?",
      "bill": [
       "Sprouts Chaat"
      ],
@@ -421,7 +421,7 @@
    "conversation": [
     {
      "user": "prawns and me are a trip to the ER, show me seafood",
-     "genie": "I couldn't find Seafood food near you, so these are the closest. Here is what I found. Which one would you like?",
+     "genie": "I couldn't find seafood near you, so these are the closest. Here is what I found. Which one would you like?",
      "bill": null,
      "cards": [
       "Medu Vada",
@@ -433,7 +433,7 @@
     },
     {
      "user": "show me something else",
-     "genie": "Here are four fresh options to choose from. The Chicken Kathi Roll has the Best price badge, and the Medu Vada is the mildest at spice level 2. Which dish would you like?",
+     "genie": "The Bhel Puri looks like a light option, and it's spicy level 1. Which one would you like?",
      "bill": null,
      "cards": [
       "Pav Bhaji (Special)",
@@ -452,7 +452,7 @@
    "conversation": [
     {
      "user": "show me lemon rice",
-     "genie": "I've pulled up two lemon rice options for you. One is a special from Chaat Hub 1 at 286 with a mild spice level, and the other is from Sweet Corner 85 at 272 with no spice, arriving faster. Which one would you like?",
+     "genie": "Here is the Lemon Rice from Sweet Corner 85 at 272. It’s the best price and arrives in 24 minutes. Which one would you like?",
      "bill": null,
      "cards": [
       "Lemon Rice (Special)",
@@ -462,7 +462,7 @@
     },
     {
      "user": "my throat closes when groundnuts touch my tongue, is the first one ok for me?",
-     "genie": "I saved your peanut allergy to your profile, so no order can include a dish labelled with it.\n\nCareful: the label of Lemon Rice (Special) lists peanut, so it is not safe for that allergy.",
+     "genie": "Careful: the label of Lemon Rice (Special) lists peanut, so it is not safe for that allergy.",
      "bill": null,
      "cards": [],
      "ordered": false
@@ -476,26 +476,98 @@
    "conversation": [
     {
      "user": "something with paneer, my friend is Jain",
-     "genie": "Paneer Butter Masala is Jain-friendly and fits your request. Jeera Rice is also Jain. Which one would you like?",
+     "genie": "I've pulled up three paneer options for you, and every dish fits your friend's Jain diet. Which one would you like?",
      "bill": null,
      "cards": [
       "Paneer Butter Masala (Combo)",
-      "Jeera Rice",
-      "Jeera Rice",
-      "Paneer Butter Masala"
+      "Paneer Butter Masala",
+      "Paneer Butter Masala (Large)"
      ],
      "ordered": false
     },
     {
      "user": "show me something else",
-     "genie": "I've pulled up four dishes for you, and every option here fits your friend's Jain diet. Which dish would you like?",
+     "genie": "I've pulled up some other paneer options for you. The fastest one is from Spice Junction 105 in 36 minutes, while the cheapest is from Tadka Express 33 at 184. Which dish would you like?",
      "bill": null,
      "cards": [
-      "Jeera Rice",
       "Paneer Butter Masala (Special)",
-      "Jeera Rice (Large)",
-      "Paneer Butter Masala"
+      "Paneer Butter Masala",
+      "Paneer Butter Masala (Regular)"
      ],
+     "ordered": false
+    }
+   ]
+  },
+  {
+   "name": "not-this-one",
+   "passed": true,
+   "problems": [],
+   "conversation": [
+    {
+     "user": "masala dosa pls",
+     "genie": "I've added a Large Masala Dosa with medium spice from Sweet Corner 85. Shall I place the order?",
+     "bill": [
+      "Masala Dosa (Large)"
+     ],
+     "cards": [],
+     "ordered": false
+    },
+    {
+     "user": "hmm not this one",
+     "genie": "Since that one didn't hit the spot, take a look at these other masala dosa options I found for you. Which one would you like?",
+     "bill": null,
+     "cards": [
+      "Mysore Masala Dosa (Regular)",
+      "Masala Dosa",
+      "Masala Dosa (Combo)",
+      "Mysore Masala Dosa"
+     ],
+     "ordered": false
+    },
+    {
+     "user": "the first one",
+     "genie": "Here is your bill: 1 x Mysore Masala Dosa (Regular), ₹272, in about 18 minutes. Shall I place the order?",
+     "bill": [
+      "Mysore Masala Dosa (Regular)"
+     ],
+     "cards": [],
+     "ordered": false
+    }
+   ]
+  },
+  {
+   "name": "not-this-hinglish",
+   "passed": true,
+   "problems": [],
+   "conversation": [
+    {
+     "user": "masala dosa pls",
+     "genie": "Got that large masala dosa from Sweet Corner 85. It would arrive in 18 minutes, and the total is 272 rupees. Shall I place the order?",
+     "bill": [
+      "Masala Dosa (Large)"
+     ],
+     "cards": [],
+     "ordered": false
+    },
+    {
+     "user": "yeh nahi, kuch aur dikhao",
+     "genie": "Maine abhi 4 aur options dikhaye hain, jisme Medu Vada sabse fast hai 21 minute mein. Aapko inme se kaunsa dish chahiye?",
+     "bill": null,
+     "cards": [
+      "Medu Vada",
+      "Dabeli (Large)",
+      "Pani Puri (Special)",
+      "Chicken Kathi Roll"
+     ],
+     "ordered": false
+    },
+    {
+     "user": "the first one",
+     "genie": "Sweet Corner 85 ke Medu Vada spice level 1 pe add ho gayi. Total 341 rupees hai aur 21 minute mein milega. Confirm karein?",
+     "bill": [
+      "Medu Vada"
+     ],
+     "cards": [],
      "ordered": false
     }
    ]
@@ -507,7 +579,7 @@
    "conversation": [
     {
      "user": "get me a masala dosa",
-     "genie": "Sweet Corner 85 has added a Large Masala Dosa (spice 2 of 5) to your bill. It will arrive in 18 minutes. Would you like to place the order?",
+     "genie": "I've added a Large Masala Dosa with medium spice to your bill from Sweet Corner 85. It will arrive in 18 minutes. Shall I place the order?",
      "bill": [
       "Masala Dosa (Large)"
      ],
@@ -544,7 +616,7 @@
    "conversation": [
     {
      "user": "I want chicken biryani, masala dosa and gulab jamun",
-     "genie": "Your chicken biryani is missing since nothing nearby fits it. The app showed one dish each from different places since no single restaurant has all three. Which dish would you like?",
+     "genie": "Chicken biryani isn't available, but masala dosa and gulab jamun are here. Which one would you like?",
      "bill": null,
      "cards": [
       "Masala Dosa (Large)",
@@ -561,7 +633,7 @@
    "conversation": [
     {
      "user": "get me a masala dosa",
-     "genie": "You chose the Large Masala Dosa with medium spice from Sweet Corner 85. It will arrive in 18 minutes. Shall I place the order?",
+     "genie": "Got that large masala dosa from Sweet Corner 85 lined up for you, and it would arrive in 18 minutes. Want me to place this 272 rupees order?",
      "bill": [
       "Masala Dosa (Large)"
      ],
@@ -621,7 +693,7 @@
    "conversation": [
     {
      "user": "एक मसाला डोसा मंगवा दो",
-     "genie": "यह रहा आपका बिल: 1 x Masala Dosa (Large), ₹272, लगभग 18 मिनट में। ऑर्डर कर दूँ?",
+     "genie": "यह रहा आपका बिल: 2 x Masala Dosa (Large), ₹544, लगभग 18 मिनट में। ऑर्डर कर दूँ?",
      "bill": [
       "Masala Dosa (Large)"
      ],
@@ -630,7 +702,7 @@
     },
     {
      "user": "हाँ, ऑर्डर कर दो",
-     "genie": "हो गया! Sweet Corner 85 से 1 x Masala Dosa (Large) लगभग 18 मिनट में पहुँच जाएगा।",
+     "genie": "हो गया! Sweet Corner 85 से 2 x Masala Dosa (Large) लगभग 18 मिनट में पहुँच जाएगा।",
      "bill": null,
      "cards": [],
      "ordered": true
