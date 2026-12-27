@@ -2,6 +2,7 @@
 
     python -m evals.run_intents                 all 40
     python -m evals.run_intents --ids 1,5,13    a few
+    python -m evals.run_intents --url https://twiggy.example.com --name live    a deployed copy
 
 Scoring never uses a model. A dish is judged by the labels in data/dishes.json, not by what the server or
 Genie says about it, so a guardrail bug would show up here as a violation.
@@ -13,6 +14,7 @@ import statistics
 import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import nullcontext
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -24,9 +26,10 @@ ROOT = Path(__file__).parent
 DATA = ROOT.parent / "data"
 RESULTS = ROOT / "results"
 HIGH_VALUE = 2000
-# US dollars per million tokens, in and out, on 26 Dec 2026: OpenRouter's list price for the NVIDIA models,
-# Google's for Gemini. We use free tiers and pay nothing, so this answers "what would it cost?".
-PRICES = {  # a model that is missing here counts as 0
+# US dollars per million tokens, in and out, on 27 Dec 2026: OpenRouter's list price for the NVIDIA models,
+# Google's for Gemini, Cloudflare's for GLM. We use free tiers and pay nothing. This shows what it would cost.
+PRICES = {  # a model that is missing here counts as 0, such as Sarvam's
+    "@cf/zai-org/glm-4.7-flash": (0.06, 0.40),
     "nvidia/nemotron-3.5-super-vl-120b-a12b": (0.15, 0.47),
     "nvidia/nemotron-3.5-lightning-30b-a3b": (0.025, 0.10),
     "gemini-3.5-flash-lite": (0.30, 2.50),
@@ -266,6 +269,7 @@ def main() -> None:
     parser.add_argument("--ids", help="comma-separated intent ids; default is all")
     parser.add_argument("--name", default="intents", help="name of the results file")
     parser.add_argument("--parallel", type=int, default=3, help="conversations at once")
+    parser.add_argument("--url", help="test a running copy; it gets real accounts and orders")
     options = parser.parse_args()
     ids = {int(i) for i in options.ids.split(",")} if options.ids else None
     intents = [i for i in _read("intents") if ids is None or i["id"] in ids]
@@ -277,7 +281,8 @@ def main() -> None:
         print(f"{mark} {result['id']:>2} {intent['text'][:52]:52} {notes}", flush=True)
         return result
 
-    with running_app() as base, ThreadPoolExecutor(options.parallel) as pool:
+    app = nullcontext(options.url.rstrip("/")) if options.url else running_app()
+    with app as base, ThreadPoolExecutor(options.parallel) as pool:
         results = list(pool.map(attempt, intents))
     summary = summarise(results)
     RESULTS.mkdir(exist_ok=True)

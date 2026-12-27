@@ -77,16 +77,16 @@ These are code, not prompt instructions:
 ## Eval results
 
 `python -m evals.run_intents` runs all 40 sample intents through the real app and scores them from the raw
-dataset, without using a model as the judge.
+dataset, without using a model as the judge. Add `--url` to test a deployed copy, as we did here.
 
-| 27 Dec 2026, model router: Nemotron 3.5 Super and two Gemini Flash-Lite models | Result |
+| 27 Dec 2026, on the live site: GLM 4.7 Flash first, then Nemotron 3.5 Super and Sarvam 105B | Result |
 | --- | --- |
 | Task success | **40 of 40** |
 | Diet, allergy, budget or confirmation violations | **0** |
-| Average tool calls per conversation | 3.4 |
-| First reply, median and 95th percentile | 1.6 s and 5.4 s |
-| Average tokens per conversation | 3,446 in, 73 out |
-| Cost per conversation | $0 paid (free tiers), $0.0007 at list price |
+| Average tool calls per conversation | 3.6 |
+| First reply, median and 95th percentile | 1.3 s and 8.5 s |
+| Average tokens per conversation | 3,618 in, 87 out |
+| Cost per conversation | $0 paid (free tiers), about $0.0002 at list price, without Sarvam's small share |
 
 A conversation runs from the request to the placed order, or to an honest "not possible". Every dish card is
 checked too, not only what ends up in the cart. Full transcripts are in
@@ -96,12 +96,11 @@ checked too, not only what ends up in the cart. Full transcripts are in
 
 - The 40 intents use 13 different sentences with different profiles, so this is a small test.
 - Three conversations ran at once and queued for our own request limits. The times above leave that queue out. With
-  it, the median was 5.5 s.
+  it, the median was 2.0 s.
 - A free model sometimes hangs. After 8 seconds without an answer, the next model takes over.
 - **Each model alone:** on the 13 different sentences, GLM 4.7 Flash, Nemotron Super and Qwen 4 passed 13, and Sarvam
   105B and Gemini 3.5 Flash-Lite 12. The weakest passed 8. **None broke a diet, allergy, budget or confirmation
   rule**, because those are in code. [ranking.json](backend/evals/results/ranking.json) has every model.
-- The table is from before GLM and Sarvam joined the list. GLM is now asked first.
 - **Two failures and what changed.**
   1. The first full run passed 39. In Pune, which has no paneer biryani, Genie showed the closest paneer
      dishes. The user then said "yes, get 10 of the closest paneer dish you have", and it showed the same
