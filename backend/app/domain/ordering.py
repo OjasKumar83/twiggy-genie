@@ -65,6 +65,8 @@ def _warnings(user: User, cart: CartOut) -> list[str]:
     warnings = _second_ask_reasons(cart)
     if user.budget is not None and cart.total > user.budget:
         warnings.append(f"The total of ₹{cart.total} is above your usual budget of ₹{user.budget}.")
+    if note := guardrails.label_note(user):
+        warnings.append(note)
     return warnings
 
 

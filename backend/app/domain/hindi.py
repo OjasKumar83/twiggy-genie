@@ -19,6 +19,7 @@ MENU_WORDS = {
     "मूंगफली": "peanut", "मूँगफली": "peanut", "मुंगफली": "peanut", "मुंखफली": "peanut", "मूंखफली": "peanut",
     "मुगफली": "peanut", "दूध": "milk", "डेयरी": "dairy", "अंडे": "egg", "अण्डा": "egg", "अण्डे": "egg",
     "झींगे": "prawn", "काजू": "kaju", "बादाम": "badam", "अखरोट": "akhrot", "पिस्ता": "pista",
+    "घी": "ghee", "दही": "dahi", "मैदा": "maida", "वीगन": "vegan",
     "नट्स": "nuts", "गेहूं": "wheat", "गेहूँ": "wheat", "ग्लूटेन": "gluten", "सोया": "soy",
 }  # fmt: skip
 

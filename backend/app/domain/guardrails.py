@@ -23,9 +23,25 @@ _ALLERGEN_ALIASES: dict[str, tuple[str, ...]] = {
     "prawn": ("shellfish",),
     "shrimp": ("shellfish",),
     "crab": ("shellfish",),
+    "hazelnut": ("tree_nut",),
+    "pecan": ("tree_nut",),
+    "crustacean": ("shellfish",),
+    "lobster": ("shellfish",),
+    "seafood": ("shellfish", "fish"),
+    "coeliac": ("gluten",),
+    "celiac": ("gluten",),
 }
+# Foods that contain an allergen. "Allergic to paneer" means dairy, but "no paneer" may be only about taste.
+_MADE_WITH: dict[str, str] = {
+    "cheese": "dairy", "paneer": "dairy", "butter": "dairy", "ghee": "dairy", "curd": "dairy",
+    "dahi": "dairy", "yogurt": "dairy", "yoghurt": "dairy", "cream": "dairy", "khoya": "dairy",
+    "tofu": "soy", "maida": "gluten", "atta": "gluten", "flour": "gluten", "bread": "gluten",
+    "barley": "gluten", "rye": "gluten", "sooji": "gluten", "suji": "gluten", "rava": "gluten",
+    "semolina": "gluten",
+}  # fmt: skip
 # Every single word for an allergen that we understand.
-ALLERGEN_WORDS = tuple(sorted({*KNOWN_ALLERGENS - {"tree_nut"}, "tree nut", *_ALLERGEN_ALIASES}))
+ALLERGEN_WORDS = tuple(sorted({*KNOWN_ALLERGENS - {"tree_nut"}, "tree nut", "fish", *_ALLERGEN_ALIASES}))
+FOODS_WITH_ALLERGENS = tuple(sorted(_MADE_WITH))
 _DIET_ALIASES = {
     "vegetarian": "veg",
     "non_veg": "nonveg",
@@ -47,22 +63,36 @@ def normalise_diet(value: str) -> str:
     return diet
 
 
-def normalise_allergens(values: list[str]) -> list[str]:
+def normalise_allergens(values: list[str], *, foods: bool = True) -> list[str]:
+    """The names our dataset uses. With `foods`, "paneer" counts as dairy. A name we do not know is kept:
+    `label_note` then says that no menu carries a label for it."""
     result: set[str] = set()
     for value in values:
         slug = _slug(value)
         if not slug:
             continue
-        candidates = (slug, slug.removesuffix("s"))
+        candidates = (slug, slug.removesuffix("s"), slug.removesuffix("es"))
         known = next((c for c in candidates if c in KNOWN_ALLERGENS), None)
         alias = next((_ALLERGEN_ALIASES[c] for c in candidates if c in _ALLERGEN_ALIASES), None)
-        result.update((known,) if known else alias or (candidates[1],))
+        made_with = next((_MADE_WITH[c] for c in candidates if foods and c in _MADE_WITH), None)
+        result.update((known,) if known else alias or ((made_with,) if made_with else (candidates[1],)))
     return sorted(result)
 
 
 def unverifiable_allergens(user: User) -> list[str]:
     """Allergens the dataset has no label for. We match dish names but cannot promise safety."""
     return [a for a in user.allergens if a not in KNOWN_ALLERGENS]
+
+
+def label_note(user: User) -> str | None:
+    """What to tell the user about an allergy that no menu carries a label for."""
+    if unknown := unverifiable_allergens(user):
+        names = ", ".join(a.replace("_", " ") for a in unknown)
+        return (
+            f"Menus carry no label for: {names}. Only dish names were checked. "
+            "Please confirm with the restaurant."
+        )
+    return None
 
 
 def contains_allergen(dish: Dish, allergen: str) -> bool:

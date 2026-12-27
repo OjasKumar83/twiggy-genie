@@ -6,6 +6,8 @@ sentence takes their place, or the model has to try again.
 
 import re
 
+from app.domain import query
+
 # --- saying that something was done ---
 
 _CLAIM = re.compile(
@@ -55,6 +57,7 @@ _EXTRAS = re.compile(
 _FREE_OF = re.compile(
     r"\b(?:nut|peanut|dairy|milk|gluten|egg|soy|shellfish|allergen)s?[- ]free\b|\bfree (?:of|from)\b"
     r"|\b(?:no|zero) allerg|\bbina \w+ (?:ke|ka|ki|wal\w+) (?:hai|hain)\b|\ballergy nahi hog"
+    r"|\b\w+ ke bina (?:ban|hai|hain)|\S+ के बिना (?:बन|है|हैं)"
     r"|कोई (?:एलर्जी|अलर्जी)|बिना \S+ (?:के|का|की|वाले|वाला) (?:है|हैं)",
     re.IGNORECASE,
 )
@@ -68,8 +71,45 @@ _ORDER_WORDS = re.compile(
 _NEW_CART = re.compile(r"\b(?:new|naya|start a) cart\b|नया कार्ट", re.IGNORECASE)
 
 
+_WHICH = re.compile(r"\b(?:which|what|kaun|kaunsa|kya kha)|कौन|क्या खा", re.IGNORECASE)
+
+
+_ABOUT_ALLERGY = re.compile(r"allerg|intoleran|safe|contain|एलर्जी|सुरक्षित")
+_UNSAFE = re.compile(
+    r"(?<!not )(?<!n't )\b(?:contains?|containing|includes?|made with)\b"
+    r"|\b(?:not|isn't|aren't|never) (?:safe|suitable|okay|ok|fine)\b|\bunsafe\b"
+)
+_SAFE = re.compile(r"\b(?:safe|suitable|okay|ok|fine|good|no|free|without)\b")
+
+
 def _sentences(text: str) -> list[str]:
-    return re.split(r"[.!?\n।]+", text.replace("’", "'"))
+    return re.split(r"[.!?\n।]+", _plain(text))
+
+
+def _plain(text: str) -> str:
+    """Models like curly quotes and special hyphens. "Dairy‑free" must not get through because of one."""
+    return re.sub(
+        "[\u2010-\u2015\u00ad]", "-", text.replace("’", "'").replace("\u00a0", " ").replace("\u202f", " ")
+    )
+
+
+def calls_it_safe(text: str, dishes: list[dict]) -> bool:
+    """True if a dish is called fine for an allergy that is on its label. "It contains nuts" is honest."""
+    names = {d["name"].partition(" (")[0].lower(): set(d.get("allergens") or []) for d in dishes}
+    for said in _sentences(text.lower()):
+        sentence, named = said, [name for name in names if name in said]
+        labels = set().union(*(names[name] for name in named or names))
+        for name in named:  # the prawns in "prawn curry" are not the allergy
+            sentence = sentence.replace(name, " ")
+        rest = _UNSAFE.sub(" ", sentence)
+        honest = rest != sentence and not _SAFE.search(rest)
+        if _ABOUT_ALLERGY.search(sentence) and not honest and query.allergens_named(sentence) & labels:
+            return True
+    return False
+
+
+def mentions_a_bill(text: str) -> bool:
+    return bool(re.search(r"\bbill\b|बिल", text, re.IGNORECASE))
 
 
 def claims_order_placed(text: str) -> bool:
@@ -82,14 +122,17 @@ def claims_action(text: str) -> bool:
     return any(_DID.search(s) or _WILL.search(s) for s in _sentences(text))
 
 
+def _numbers(text: str) -> set[int]:
+    return {int(n) for n in re.findall(r"\d+", re.sub(r"(?<=\d),(?=\d)", "", text))}
+
+
 def is_untrue(text: str, facts: str, levels: set[int], hotter: bool = False, bill: bool = True) -> bool:
     """True if a sentence about food goes against the facts. `levels` are the spice levels really on offer.
     `hotter` says that this turn found something hotter. It cannot catch every mistake, only the ones that
     change what people order: spice, price, and changes to a dish that nobody can make."""
-    if _FREE_OF.search(text):
+    if _FREE_OF.search(_plain(text)):
         return True
-    numbers = set(re.findall(r"\d+", facts))
-    if any((a or b).replace(",", "").strip() not in numbers for a, b in _MONEY.findall(text)):
+    if _numbers(text) - _numbers(facts):  # a price, a time or a count nobody gave it
         return True
     for sentence in _sentences(text):
         none = bool(_NONE.search(sentence))
@@ -105,7 +148,19 @@ def asks_to_confirm(text: str) -> bool:
     """A yes to a bill places the order, so the last question has to be about ordering. "Do you like it?" is
     a different question."""
     questions = re.findall(r"[^.!?।\n]*\?", text)
-    return bool(questions) and text.rstrip().endswith("?") and bool(_ORDER_WORDS.search(questions[-1]))
+    return bool(questions) and text.rstrip().endswith("?") and _is_about_the_order(questions[-1])
+
+
+def _is_about_the_order(question: str) -> bool:
+    return bool(_ORDER_WORDS.search(question)) and not _WHICH.search(question)
+
+
+def only_questions(text: str, about_the_order: bool) -> str:
+    """Leaves out questions that do not belong. Next to a bill, "which dish would you like?" is confusing.
+    Next to a few dishes, "shall I order it?" is, because nothing is chosen yet."""
+    parts = re.findall(r"[^!?।\n.]*(?:\.(?=\d)[^!?।\n.]*)*[.!?।\n]*\s*", text)
+    kept = [p for p in parts if "?" not in p or _is_about_the_order(p) == about_the_order]
+    return "".join(kept).strip()
 
 
 def offers_new_cart(text: str) -> bool:

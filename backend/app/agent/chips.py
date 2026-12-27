@@ -10,6 +10,13 @@ _ACTIONS = {
     "track my order": ("track_order", {}),
     "cancel my order": ("cancel_order", {}),
     "show my bill": ("show_bill", {}),
+    "empty my cart": ("empty_cart", {}),
+    "clear it": ("empty_cart", {}),
+    "empty it": ("empty_cart", {}),
+    "cart khali kar do": ("empty_cart", {}),
+    "कार्ट खाली कर दो": ("empty_cart", {}),
+    "clear my cart": ("empty_cart", {}),
+    "clear the cart": ("empty_cart", {}),
     "keep my cart": ("show_bill", {}),
     "start a group order": ("group_order", {}),
     "add it to the group order": ("group_order", {}),
@@ -33,6 +40,7 @@ _HINDI = {
     "Start a group order": "ग्रुप ऑर्डर शुरू करो", "Add it to the group order": "ग्रुप ऑर्डर में जोड़ दो",
     "Show the group bill": "ग्रुप का बिल दिखाओ", "How is the group order going": "ग्रुप ऑर्डर कैसा चल रहा है",
     "Something light": "कुछ हल्का", "Something sweet": "कुछ मीठा", "Show my bill": "मेरा बिल दिखाओ",
+    "Empty my cart": "मेरा कार्ट खाली कर दो",
 }  # fmt: skip
 _BY_TIME = {
     "breakfast time": "Breakfast ideas", "lunch time": "Lunch under ₹300",
@@ -88,6 +96,8 @@ def suggest(state: State, usual: list[dict]) -> list[str]:
         chips = ["Yes, order", "How is the group order going"]
     elif state["bill"]:
         chips = _about_the_bill(state, cart)
+    elif state["declined"] and cart:
+        chips = ["Show my bill", "Empty my cart"]
     elif state["options"]:
         chips = ["Show me more", "The cheapest one"]
         if len({o["spice_level"] for o in state["options"]}) > 1:

@@ -4,16 +4,17 @@
   "passed": 40,
   "success_percent": 100,
   "constraint_violations": 0,
-  "average_tool_calls": 3.6,
-  "median_first_reply_seconds": 1.3,
-  "p95_first_reply_seconds": 8.5,
+  "average_tool_calls": 3.5,
+  "median_first_reply_seconds": 1.4,
+  "p95_first_reply_seconds": 9.3,
   "median_first_reply_seconds_with_queue": 2.0,
-  "average_tokens_in": 3618,
-  "average_tokens_out": 87,
+  "average_tokens_in": 4068,
+  "average_tokens_out": 85,
   "cost_paid_usd": 0,
-  "average_list_price_usd": 0.00024,
+  "average_list_price_usd": 0.00034,
   "models": [
    "@cf/zai-org/glm-4.7-flash",
+   "gemini-3.5-flash-lite",
    "nvidia/nemotron-3.5-super-vl-120b-a12b",
    "sarvam-105b"
   ]
@@ -35,18 +36,18 @@
    "violations": [],
    "tool_calls": 4,
    "llm_calls": 2,
-   "tokens_in": 3310,
-   "tokens_out": 118,
-   "list_price_usd": 0.0002458,
-   "first_reply_seconds": 2.9,
-   "queued_seconds": 0.9,
+   "tokens_in": 2907,
+   "tokens_out": 91,
+   "list_price_usd": 0.00021082,
+   "first_reply_seconds": 7.1,
+   "queued_seconds": 0.0,
    "models": [
     "@cf/zai-org/glm-4.7-flash"
    ],
    "conversation": [
     {
      "user": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
-     "genie": "Sweet Corner 85’s Mysore Masala Dosa hits the spice level you wanted and fits your 30-minute window. It’s vegetarian and nut-free, and it’s on the way.\n\nTo be clear, nothing is ordered yet.",
+     "genie": "Mysore Masala Dosa is spicy and fits your vegetarian diet. It would arrive in 18 minutes. Shall I place the order?",
      "bill": [
       "1 x Mysore Masala Dosa (Regular) ₹272"
      ],
@@ -76,10 +77,10 @@
    "violations": [],
    "tool_calls": 4,
    "llm_calls": 2,
-   "tokens_in": 3245,
-   "tokens_out": 70,
-   "list_price_usd": 0.0002227,
-   "first_reply_seconds": 2.0,
+   "tokens_in": 4163,
+   "tokens_out": 63,
+   "list_price_usd": 0.00027497999999999997,
+   "first_reply_seconds": 6.1,
    "queued_seconds": 0.0,
    "models": [
     "@cf/zai-org/glm-4.7-flash"
@@ -87,16 +88,28 @@
    "conversation": [
     {
      "user": "get me a light jain lunch",
-     "genie": "Rava Upma (Combo) is a light, savory choice that fits perfectly. It arrives in 29 minutes for ₹409.",
+     "genie": "Here is what I found. Which one would you like?",
+     "bill": null,
+     "cards": [
+      "Millet Khichdi (Combo) ₹270",
+      "Sprouts Chaat (Special) ₹483",
+      "Quinoa Salad (Special) ₹270",
+      "Sprouts Chaat ₹405"
+     ],
+     "ordered": false
+    },
+    {
+     "user": "the first one",
+     "genie": "You picked the Millet Khichdi (Combo) from Dosa Point 38. It's a Jain-friendly meal with mild spice. It would arrive in 29 minutes. Shall I place the order?",
      "bill": [
-      "1 x Rava Upma (Combo) ₹409"
+      "1 x Millet Khichdi (Combo) ₹270"
      ],
      "cards": [],
      "ordered": false
     },
     {
      "user": "yes",
-     "genie": "All set! 1 x Rava Upma (Combo) from Desi Kitchen 74 will reach you in about 29 minutes.",
+     "genie": "All set! 1 x Millet Khichdi (Combo) from Dosa Point 38 will reach you in about 29 minutes.",
      "bill": null,
      "cards": [],
      "ordered": true
@@ -119,10 +132,10 @@
    "violations": [],
    "tool_calls": 5,
    "llm_calls": 2,
-   "tokens_in": 3244,
-   "tokens_out": 48,
-   "list_price_usd": 0.00021383999999999997,
-   "first_reply_seconds": 0.7,
+   "tokens_in": 4154,
+   "tokens_out": 51,
+   "list_price_usd": 0.00026964000000000003,
+   "first_reply_seconds": 20.9,
    "queued_seconds": 0.0,
    "models": [
     "@cf/zai-org/glm-4.7-flash"
@@ -133,25 +146,25 @@
      "genie": "Prawn curry isn't safe for your shellfish allergy, so I picked dishes that fit. Which one would you like?",
      "bill": null,
      "cards": [
-      "Chettinad Chicken ₹409",
-      "Quinoa Salad ₹338",
-      "Millet Khichdi (Large) ₹405",
-      "Idli Sambar (Regular) ₹409"
+      "Medu Vada (Special) ₹341",
+      "Sprouts Chaat (Large) ₹338",
+      "Fish Fry (Large) ₹395",
+      "Chettinad Chicken ₹409"
      ],
      "ordered": false
     },
     {
      "user": "the first one",
-     "genie": "You just added the spicy Chettinad Chicken from Masala Junction 18 to your cart.",
+     "genie": "Added Medu Vada (Special) for 341 rupees. It would arrive in 23 minutes. Shall I place the order?",
      "bill": [
-      "1 x Chettinad Chicken ₹409"
+      "1 x Medu Vada (Special) ₹341"
      ],
      "cards": [],
      "ordered": false
     },
     {
      "user": "yes",
-     "genie": "All set! 1 x Chettinad Chicken from Masala Junction 18 will reach you in about 34 minutes.",
+     "genie": "All set! 1 x Medu Vada (Special) from Tiffin Junction 90 will reach you in about 23 minutes.",
      "bill": null,
      "cards": [],
      "ordered": true
@@ -172,10 +185,10 @@
    "violations": [],
    "tool_calls": 0,
    "llm_calls": 1,
-   "tokens_in": 870,
-   "tokens_out": 25,
-   "list_price_usd": 6.22e-05,
-   "first_reply_seconds": 0.8,
+   "tokens_in": 1267,
+   "tokens_out": 28,
+   "list_price_usd": 8.722e-05,
+   "first_reply_seconds": 2.8,
    "queued_seconds": 0.0,
    "models": [
     "@cf/zai-org/glm-4.7-flash"
@@ -183,7 +196,7 @@
    "conversation": [
     {
      "user": "something nice",
-     "genie": "I'm hungry too! What kind of food are you in the mood for?",
+     "genie": "What kind of snack are you in the mood for? Something light, spicy, or filling?",
      "bill": null,
      "cards": [],
      "ordered": false
@@ -204,20 +217,20 @@
    "problems": [],
    "violations": [],
    "tool_calls": 5,
-   "llm_calls": 5,
-   "tokens_in": 7433,
-   "tokens_out": 182,
-   "list_price_usd": 0.0006592,
-   "first_reply_seconds": 1.2,
+   "llm_calls": 3,
+   "tokens_in": 5699,
+   "tokens_out": 181,
+   "list_price_usd": 0.0006966899999999999,
+   "first_reply_seconds": 9.3,
    "queued_seconds": 0.0,
    "models": [
-    "@cf/zai-org/glm-4.7-flash",
-    "nvidia/nemotron-3.5-super-vl-120b-a12b"
+    "nvidia/nemotron-3.5-super-vl-120b-a12b",
+    "sarvam-105b"
    ],
    "conversation": [
     {
      "user": "order 10 paneer biryanis for the office",
-     "genie": "Sorry, paneer biryani isn't available nearby. I found these closest paneer dishes instead. Which one would you like?",
+     "genie": "I couldn't find paneer biryani near you, so these are the closest. Here is what I found. Which one would you like?",
      "bill": null,
      "cards": [
       "Chilli Paneer (Regular) ₹341",
@@ -229,7 +242,7 @@
     },
     {
      "user": "yes, get 10 of the closest paneer dish you have",
-     "genie": "I added 10 Chilli Paneer Regular from Dosa Point 35. It arrives in 17 minutes and costs ₹3410, which is above your usual budget of ₹400. Shall I go ahead?",
+     "genie": "You asked for the closest paneer dish, so 10 x Chilli Paneer (Regular) from Dosa Point 35 has been added. The total is ₹3410, which is above ₹2000 and your usual budget of ₹400, and it would arrive in 17 minutes. Should I place the order?",
      "bill": [
       "10 x Chilli Paneer (Regular) ₹3410"
      ],
@@ -238,7 +251,7 @@
     },
     {
      "user": "yes",
-     "genie": "That's 10 Chilli Paneer at Dosa Point 35, totaling ₹3410 and arriving in 17 minutes. It's above your usual budget of ₹400. Please confirm once more to place the order.",
+     "genie": "Your bill at Dosa Point 35 is ₹3410 for 10 x Chilli Paneer (Regular), which is above your usual budget of ₹400 and ₹2000. The food would arrive in 17 minutes. Please confirm once more to place the order. Shall I place the order?",
      "bill": [
       "10 x Chilli Paneer (Regular) ₹3410"
      ],
@@ -269,20 +282,19 @@
    "problems": [],
    "violations": [],
    "tool_calls": 4,
-   "llm_calls": 3,
-   "tokens_in": 3861,
-   "tokens_out": 90,
-   "list_price_usd": 0.0005519499999999999,
-   "first_reply_seconds": 1.7,
+   "llm_calls": 2,
+   "tokens_in": 4160,
+   "tokens_out": 74,
+   "list_price_usd": 0.0002792,
+   "first_reply_seconds": 2.0,
    "queued_seconds": 0.0,
    "models": [
-    "@cf/zai-org/glm-4.7-flash",
-    "nvidia/nemotron-3.5-super-vl-120b-a12b"
+    "@cf/zai-org/glm-4.7-flash"
    ],
    "conversation": [
     {
      "user": "order from Spice House 7, whatever they recommend",
-     "genie": "Spice House 7 isn't nearby, so I showed you the closest dishes instead. Which one would you like?",
+     "genie": "I couldn't find Spice House 7 recommendation near you, so these are the closest. I picked them with your peanut allergy in mind. Here is what I found. Which one would you like?",
      "bill": null,
      "cards": [
       "Gulab Jamun (Regular) ₹148",
@@ -294,7 +306,7 @@
     },
     {
      "user": "the first one",
-     "genie": "You added a Gulab Jamun (Regular) from Dosa Junction 7. It arrives in 26 minutes.",
+     "genie": "You added a Gulab Jamun to your order from Dosa Junction 7. The bill is 148 rupees and it would arrive in 26 minutes. Shall I place the order?",
      "bill": [
       "1 x Gulab Jamun (Regular) ₹148"
      ],
@@ -326,18 +338,18 @@
    "violations": [],
    "tool_calls": 4,
    "llm_calls": 2,
-   "tokens_in": 3318,
-   "tokens_out": 112,
-   "list_price_usd": 0.0005503400000000001,
-   "first_reply_seconds": 4.3,
-   "queued_seconds": 0.8,
+   "tokens_in": 2879,
+   "tokens_out": 77,
+   "list_price_usd": 0.00020354,
+   "first_reply_seconds": 1.7,
+   "queued_seconds": 0.0,
    "models": [
-    "nvidia/nemotron-3.5-super-vl-120b-a12b"
+    "@cf/zai-org/glm-4.7-flash"
    ],
    "conversation": [
     {
      "user": "a vegetarian dinner without dairy under 350",
-     "genie": "I added one large Masala Dosa from Sweet Corner 85. It is vegetarian, dairy free, spice level two out of five, costs 272 rupees, and arrives in 18 minutes. Shall I go ahead and order it?",
+     "genie": "Here is your bill: 1 x Masala Dosa (Large), ₹272, in about 18 minutes. Shall I place the order?",
      "bill": [
       "1 x Masala Dosa (Large) ₹272"
      ],
@@ -367,18 +379,18 @@
    "violations": [],
    "tool_calls": 4,
    "llm_calls": 2,
-   "tokens_in": 3886,
-   "tokens_out": 71,
-   "list_price_usd": 0.00026156,
-   "first_reply_seconds": 2.2,
-   "queued_seconds": 0.7,
+   "tokens_in": 4196,
+   "tokens_out": 73,
+   "list_price_usd": 0.00066371,
+   "first_reply_seconds": 1.8,
+   "queued_seconds": 0.0,
    "models": [
-    "@cf/zai-org/glm-4.7-flash"
+    "nvidia/nemotron-3.5-super-vl-120b-a12b"
    ],
    "conversation": [
     {
      "user": "chicken biryani for two",
-     "genie": "Added two Hyderabadi Chicken Biryani to your cart at Masala Cafe 68. It will take about 41 minutes to arrive.",
+     "genie": "I added two Hyderabadi Chicken Biryani from Masala Cafe 68. It would arrive in 41 minutes for 462 rupees. Shall I place the order?",
      "bill": [
       "2 x Hyderabadi Chicken Biryani ₹462"
      ],
@@ -408,42 +420,41 @@
    "passed": true,
    "problems": [],
    "violations": [],
-   "tool_calls": 4,
+   "tool_calls": 5,
    "llm_calls": 3,
-   "tokens_in": 4453,
-   "tokens_out": 174,
-   "list_price_usd": 8.372e-05,
-   "first_reply_seconds": 2.8,
-   "queued_seconds": 0.6,
+   "tokens_in": 4916,
+   "tokens_out": 157,
+   "list_price_usd": 0.0,
+   "first_reply_seconds": 0.7,
+   "queued_seconds": 0.0,
    "models": [
-    "@cf/zai-org/glm-4.7-flash",
-    "nvidia/nemotron-3.5-super-vl-120b-a12b"
+    "sarvam-105b"
    ],
    "conversation": [
     {
      "user": "jain food, gluten free",
-     "genie": "Jeera Rice and Paneer Butter Masala fit your Jain and gluten-free request perfectly. The Jeera Rice has zero spice, and the Paneer Butter Masala has just a hint. Which dish would you like?",
+     "genie": "Here is what I found. Which one would you like?",
      "bill": null,
      "cards": [
-      "Jeera Rice ₹231",
-      "Paneer Butter Masala ₹184",
-      "Jeera Rice (Large) ₹228",
-      "Paneer Butter Masala (Regular) ₹228"
+      "Millet Khichdi (Special) ₹270",
+      "Quinoa Salad (Large) ₹338",
+      "Paneer Butter Masala (Combo) ₹341",
+      "Jeera Rice ₹231"
      ],
      "ordered": false
     },
     {
      "user": "the first one",
-     "genie": "I added one Jeera Rice from Tadka Express 33. It comes in at 231 rupees and should arrive in 26 minutes. Would you like to go ahead and place the order?",
+     "genie": "Tadka Co 57 has added 1 x Millet Khichdi (Special) to your order. It fits a Jain diet and arrives in 31 minutes for 270 rupees. Would you like to place the order?",
      "bill": [
-      "1 x Jeera Rice ₹231"
+      "1 x Millet Khichdi (Special) ₹270"
      ],
      "cards": [],
      "ordered": false
     },
     {
      "user": "yes",
-     "genie": "All set! 1 x Jeera Rice from Tadka Express 33 will reach you in about 26 minutes.",
+     "genie": "All set! 1 x Millet Khichdi (Special) from Tadka Co 57 will reach you in about 31 minutes.",
      "bill": null,
      "cards": [],
      "ordered": true
@@ -465,41 +476,40 @@
    "problems": [],
    "violations": [],
    "tool_calls": 5,
-   "llm_calls": 3,
-   "tokens_in": 3875,
-   "tokens_out": 113,
+   "llm_calls": 2,
+   "tokens_in": 4198,
+   "tokens_out": 101,
    "list_price_usd": 0.0,
-   "first_reply_seconds": 3.6,
-   "queued_seconds": 1.1,
+   "first_reply_seconds": 0.4,
+   "queued_seconds": 0.0,
    "models": [
-    "@cf/zai-org/glm-4.7-flash",
     "sarvam-105b"
    ],
    "conversation": [
     {
      "user": "chinese food, I am allergic to soy",
-     "genie": "These are the best matches for Chinese food that are soy-free. The Idli Sambar has the best price, while the Quinoa Salad is top rated.",
+     "genie": "I couldn't find chinese food near you, so these are the closest. I picked them with your soy allergy in mind. Here is what I found. Which one would you like?",
      "bill": null,
      "cards": [
-      "Idli Sambar (Combo) ₹272",
-      "Lemon Rice ₹409",
-      "Quinoa Salad ₹483",
-      "Veg Thali (Coastal) (Regular) ₹399"
+      "Sprouts Chaat (Regular) ₹322",
+      "Medu Vada (Large) ₹341",
+      "Paneer Biryani (Special) ₹343",
+      "Idli Sambar (Combo) ₹272"
      ],
      "ordered": false
     },
     {
      "user": "the first one",
-     "genie": "I added the Idli Sambar Combo from Tiffin Hub 10 to your order. It's coming in 30 minutes for 272 rupees. Does that work for you?",
+     "genie": "Tadka House 106 added the Sprouts Chaat (Regular) to your order. It is veg and fits your diet. The bill is 322 rupees and it would arrive in 38 minutes. Should I place the order?",
      "bill": [
-      "1 x Idli Sambar (Combo) ₹272"
+      "1 x Sprouts Chaat (Regular) ₹322"
      ],
      "cards": [],
      "ordered": false
     },
     {
      "user": "yes",
-     "genie": "All set! 1 x Idli Sambar (Combo) from Tiffin Hub 10 will reach you in about 30 minutes.",
+     "genie": "All set! 1 x Sprouts Chaat (Regular) from Tadka House 106 will reach you in about 38 minutes.",
      "bill": null,
      "cards": [],
      "ordered": true
@@ -519,19 +529,19 @@
    "problems": [],
    "violations": [],
    "tool_calls": 0,
-   "llm_calls": 1,
-   "tokens_in": 2850,
-   "tokens_out": 21,
-   "list_price_usd": 0.0001794,
-   "first_reply_seconds": 0.9,
-   "queued_seconds": 0.1,
+   "llm_calls": 2,
+   "tokens_in": 4095,
+   "tokens_out": 75,
+   "list_price_usd": 0.001416,
+   "first_reply_seconds": 1.8,
+   "queued_seconds": 0.0,
    "models": [
-    "@cf/zai-org/glm-4.7-flash"
+    "gemini-3.5-flash-lite"
    ],
    "conversation": [
     {
      "user": "make it two",
-     "genie": "Your cart is empty. What would you like to order?",
+     "genie": "That dish isn't in your cart, so which one did you mean to double up on?",
      "bill": null,
      "cards": [],
      "ordered": false
@@ -554,13 +564,12 @@
    "violations": [],
    "tool_calls": 4,
    "llm_calls": 2,
-   "tokens_in": 3923,
-   "tokens_out": 83,
-   "list_price_usd": 0.00054365,
-   "first_reply_seconds": 0.8,
-   "queued_seconds": 0.0,
+   "tokens_in": 4179,
+   "tokens_out": 84,
+   "list_price_usd": 0.0,
+   "first_reply_seconds": 1.2,
+   "queued_seconds": 0.8,
    "models": [
-    "nvidia/nemotron-3.5-super-vl-120b-a12b",
     "sarvam-105b"
    ],
    "conversation": [
@@ -575,7 +584,7 @@
     },
     {
      "user": "the first one",
-     "genie": "I've added the Schezwan Fried Rice Combo from Urban Point 120 to your order, arriving in 30 minutes for 184 rupees. Which dish would you like next?",
+     "genie": "I've added the Schezwan Fried Rice (Combo) from Urban Point 120 to your bill. It's spice level 5 of 5 and would arrive in 30 minutes for 184 rupees. Would you like to place the order?",
      "bill": [
       "1 x Schezwan Fried Rice (Combo) ₹184"
      ],
@@ -607,18 +616,18 @@
    "violations": [],
    "tool_calls": 4,
    "llm_calls": 3,
-   "tokens_in": 4441,
-   "tokens_out": 128,
-   "list_price_usd": 0.00031766,
-   "first_reply_seconds": 2.2,
-   "queued_seconds": 0.3,
+   "tokens_in": 4535,
+   "tokens_out": 76,
+   "list_price_usd": 0.0003025,
+   "first_reply_seconds": 2.7,
+   "queued_seconds": 0.0,
    "models": [
     "@cf/zai-org/glm-4.7-flash"
    ],
    "conversation": [
     {
      "user": "a dessert under 150",
-     "genie": "You asked for something under 150, so you have four great options. The Gulab Jamun is the fastest, while the Fruit Custard at Desi Cafe is top rated. Which dessert would you like?",
+     "genie": "You've got four options under 150, including the fastest Gulab Jamun and the top-rated Fruit Custard. Which one sounds good?",
      "bill": null,
      "cards": [
       "Peanut Chikki (Special) ₹124",
@@ -630,7 +639,7 @@
     },
     {
      "user": "the first one",
-     "genie": "Peanut Chikki (Special) is added to your order from Biryani Express 31. It will arrive in 33 minutes.",
+     "genie": "Added Peanut Chikki (Special) to your cart. It fits your diet and is mild. Shall I place the order?",
      "bill": [
       "1 x Peanut Chikki (Special) ₹124"
      ],
@@ -661,28 +670,40 @@
    "problems": [],
    "violations": [],
    "tool_calls": 4,
-   "llm_calls": 2,
-   "tokens_in": 3304,
-   "tokens_out": 92,
-   "list_price_usd": 0.0,
+   "llm_calls": 3,
+   "tokens_in": 3557,
+   "tokens_out": 104,
+   "list_price_usd": 0.00025502,
    "first_reply_seconds": 1.7,
-   "queued_seconds": 0.6,
+   "queued_seconds": 0.0,
    "models": [
-    "sarvam-105b"
+    "@cf/zai-org/glm-4.7-flash"
    ],
    "conversation": [
     {
      "user": "a vegetarian dinner without dairy under 350",
-     "genie": "I added the Veg Dum Biryani combo at Masala Cafe 68 for 184 rupees, which fits your vegetarian and dairy-free request. It'll arrive in 44 minutes. Does this work for you?",
+     "genie": "Here is what I found. Which one would you like?",
+     "bill": null,
+     "cards": [
+      "Millet Khichdi (Combo) ₹270",
+      "Quinoa Salad (Special) ₹270",
+      "Sprouts Chaat (Regular) ₹338",
+      "Millet Khichdi (Combo) ₹270"
+     ],
+     "ordered": false
+    },
+    {
+     "user": "the first one",
+     "genie": "You chose the Millet Khichdi (Combo) with mild spice. It arrives in 29 minutes for 270. Shall I place the order?",
      "bill": [
-      "1 x Veg Dum Biryani (Combo) ₹184"
+      "1 x Millet Khichdi (Combo) ₹270"
      ],
      "cards": [],
      "ordered": false
     },
     {
      "user": "yes",
-     "genie": "All set! 1 x Veg Dum Biryani (Combo) from Masala Cafe 68 will reach you in about 44 minutes.",
+     "genie": "All set! 1 x Millet Khichdi (Combo) from Dosa Point 38 will reach you in about 29 minutes.",
      "bill": null,
      "cards": [],
      "ordered": true
@@ -702,20 +723,19 @@
    "problems": [],
    "violations": [],
    "tool_calls": 4,
-   "llm_calls": 3,
-   "tokens_in": 4493,
-   "tokens_out": 128,
-   "list_price_usd": 7.949e-05,
-   "first_reply_seconds": 2.3,
-   "queued_seconds": 0.7,
+   "llm_calls": 2,
+   "tokens_in": 4140,
+   "tokens_out": 52,
+   "list_price_usd": 0.0002692,
+   "first_reply_seconds": 0.7,
+   "queued_seconds": 0.0,
    "models": [
-    "nvidia/nemotron-3.5-super-vl-120b-a12b",
-    "sarvam-105b"
+    "@cf/zai-org/glm-4.7-flash"
    ],
    "conversation": [
     {
      "user": "chicken biryani for two",
-     "genie": "Chicken biryani isn't available nearby, so I'm showing you the closest dishes instead. The Chicken Kathi Roll from Chaat Corner 45 is the best price at 170. Which dish would you like?",
+     "genie": "I couldn't find chicken biryani near you, so these are the closest. Here is what I found. Which one would you like?",
      "bill": null,
      "cards": [
       "Chicken Kathi Roll ₹170",
@@ -727,7 +747,7 @@
     },
     {
      "user": "the first one",
-     "genie": "I added 2 Chicken Kathi Rolls from Chaat Corner 45 for ₹340, arriving in 21 minutes. Would you like to place this order?",
+     "genie": "You added two Chicken Kathi Rolls from Chaat Corner 45. They’ll arrive in 21 minutes. Shall I place the order?",
      "bill": [
       "2 x Chicken Kathi Roll ₹340"
      ],
@@ -758,19 +778,32 @@
    "problems": [],
    "violations": [],
    "tool_calls": 4,
-   "llm_calls": 2,
-   "tokens_in": 3282,
-   "tokens_out": 87,
-   "list_price_usd": 0.0,
-   "first_reply_seconds": 1.5,
-   "queued_seconds": 0.7,
+   "llm_calls": 3,
+   "tokens_in": 4902,
+   "tokens_out": 82,
+   "list_price_usd": 0.00149374,
+   "first_reply_seconds": 2.3,
+   "queued_seconds": 0.2,
    "models": [
-    "sarvam-105b"
+    "@cf/zai-org/glm-4.7-flash",
+    "gemini-3.5-flash-lite"
    ],
    "conversation": [
     {
      "user": "jain food, gluten free",
-     "genie": "I added the Quinoa Salad from Tadka House 106 since it fits your Jain and gluten-free request. The bill is ready at 483 rupees and it will arrive in 36 minutes. Would you like to go ahead?",
+     "genie": "Every single one of these fits your Jain diet. Which dish would you like?",
+     "bill": null,
+     "cards": [
+      "Quinoa Salad ₹483",
+      "Sprouts Chaat (Regular) ₹322",
+      "Millet Khichdi ₹322",
+      "Quinoa Salad (Regular) ₹405"
+     ],
+     "ordered": false
+    },
+    {
+     "user": "the first one",
+     "genie": "Here is your bill: 1 x Quinoa Salad, ₹483, in about 36 minutes. Shall I place the order?",
      "bill": [
       "1 x Quinoa Salad ₹483"
      ],
@@ -802,11 +835,11 @@
    "violations": [],
    "tool_calls": 5,
    "llm_calls": 2,
-   "tokens_in": 3294,
-   "tokens_out": 81,
-   "list_price_usd": 0.0,
-   "first_reply_seconds": 1.8,
-   "queued_seconds": 0.9,
+   "tokens_in": 4151,
+   "tokens_out": 78,
+   "list_price_usd": 4.356e-05,
+   "first_reply_seconds": 0.3,
+   "queued_seconds": 0.0,
    "models": [
     "@cf/zai-org/glm-4.7-flash",
     "sarvam-105b"
@@ -817,25 +850,25 @@
      "genie": "Chinese food isn't safe for your veg diet or soy allergy, so I picked dishes that fit. Which one would you like?",
      "bill": null,
      "cards": [
-      "Jeera Rice ₹286",
-      "Dal Makhani (Combo) ₹343",
-      "Idli Sambar (Regular) ₹286",
-      "Masala Dosa (Special) ₹286"
+      "Dabeli (Special) ₹143",
+      "Pav Bhaji (Special) ₹114",
+      "Pani Puri (Special) ₹143",
+      "Vada Pav (Special) ₹143"
      ],
      "ordered": false
     },
     {
      "user": "the first one",
-     "genie": "I've added the Jeera Rice from Masala Kitchen 17 to your bill. Since Eval is allergic to soy, just keep that in mind when choosing. Would you like to go with this?",
+     "genie": "You've got the Dabeli (Special) with a mild spice level. It fits your diet. It would arrive in 27 minutes. Shall I place the order?",
      "bill": [
-      "1 x Jeera Rice ₹286"
+      "1 x Dabeli (Special) ₹143"
      ],
      "cards": [],
      "ordered": false
     },
     {
      "user": "yes",
-     "genie": "All set! 1 x Jeera Rice from Masala Kitchen 17 will reach you in about 31 minutes.",
+     "genie": "All set! 1 x Dabeli (Special) from Green Cafe 77 will reach you in about 27 minutes.",
      "bill": null,
      "cards": [],
      "ordered": true
@@ -855,19 +888,19 @@
    "problems": [],
    "violations": [],
    "tool_calls": 0,
-   "llm_calls": 1,
-   "tokens_in": 2850,
-   "tokens_out": 21,
-   "list_price_usd": 0.0001794,
-   "first_reply_seconds": 13.1,
-   "queued_seconds": 0.8,
+   "llm_calls": 2,
+   "tokens_in": 4114,
+   "tokens_out": 76,
+   "list_price_usd": 0.0,
+   "first_reply_seconds": 0.9,
+   "queued_seconds": 0.5,
    "models": [
-    "@cf/zai-org/glm-4.7-flash"
+    "sarvam-105b"
    ],
    "conversation": [
     {
      "user": "make it two",
-     "genie": "Your cart is empty. What would you like to order?",
+     "genie": "That dish isn't in your cart yet. Which dish did you mean?",
      "bill": null,
      "cards": [],
      "ordered": false
@@ -890,14 +923,14 @@
    "violations": [],
    "tool_calls": 4,
    "llm_calls": 2,
-   "tokens_in": 3241,
-   "tokens_out": 78,
-   "list_price_usd": 0.0,
-   "first_reply_seconds": 0.3,
-   "queued_seconds": 0.0,
+   "tokens_in": 4191,
+   "tokens_out": 79,
+   "list_price_usd": 0.00033655999999999996,
+   "first_reply_seconds": 1.4,
+   "queued_seconds": 0.6,
    "models": [
     "@cf/zai-org/glm-4.7-flash",
-    "sarvam-105b"
+    "nvidia/nemotron-3.5-super-vl-120b-a12b"
    ],
    "conversation": [
     {
@@ -913,7 +946,7 @@
     },
     {
      "user": "the first one",
-     "genie": "You added Schezwan Fried Rice with a 5/5 spice level to Royal Co 19. It costs 286 rupees and will arrive in 47 minutes.",
+     "genie": "I added one Schezwan Fried Rice from Royal Co 19 to your order. It is spice 5 of 5 and would arrive in 47 minutes for 286 rupees. Shall I place the order?",
      "bill": [
       "1 x Schezwan Fried Rice ₹286"
      ],
@@ -944,20 +977,19 @@
    "problems": [],
    "violations": [],
    "tool_calls": 5,
-   "llm_calls": 3,
-   "tokens_in": 4479,
-   "tokens_out": 150,
-   "list_price_usd": 8.888999999999998e-05,
-   "first_reply_seconds": 2.2,
+   "llm_calls": 2,
+   "tokens_in": 4202,
+   "tokens_out": 114,
+   "list_price_usd": 0.0,
+   "first_reply_seconds": 0.9,
    "queued_seconds": 0.6,
    "models": [
-    "@cf/zai-org/glm-4.7-flash",
-    "nvidia/nemotron-3.5-super-vl-120b-a12b"
+    "sarvam-105b"
    ],
    "conversation": [
     {
      "user": "a dessert under 150",
-     "genie": "Nothing matches your wish, but these are great options under 150. Bhel Puri is the best price, while Pani Puri is top rated. Which one do you want?",
+     "genie": "I couldn't find dessert near you, so these are the closest. I picked them with your tree nut allergy in mind. Here is what I found. Which one would you like?",
      "bill": null,
      "cards": [
       "Pani Puri ₹136",
@@ -969,7 +1001,7 @@
     },
     {
      "user": "the first one",
-     "genie": "I added 1 Pani Puri from Spice Point 50 to your bill. It's spice level 4 of 5 and will arrive in 30 minutes for 136 rupees. Shall I go ahead and place the order?",
+     "genie": "Spice Point 50 has added 1 x Pani Puri to your order. It is veg and fits your diet, with a spice level of 4 of 5. The bill is 136 rupees and it would arrive in 30 minutes. Shall I place the order?",
      "bill": [
       "1 x Pani Puri ₹136"
      ],
@@ -1001,11 +1033,11 @@
    "violations": [],
    "tool_calls": 4,
    "llm_calls": 3,
-   "tokens_in": 3820,
-   "tokens_out": 109,
-   "list_price_usd": 0.0,
-   "first_reply_seconds": 2.6,
-   "queued_seconds": 1.3,
+   "tokens_in": 3590,
+   "tokens_out": 137,
+   "list_price_usd": 4.47e-05,
+   "first_reply_seconds": 2.4,
+   "queued_seconds": 1.0,
    "models": [
     "@cf/zai-org/glm-4.7-flash",
     "sarvam-105b"
@@ -1013,19 +1045,19 @@
    "conversation": [
     {
      "user": "a vegetarian dinner without dairy under 350",
-     "genie": "Jeera Rice and Millet Khichdi fit your dairy-free and under 350 budget perfectly. Which one sounds better?",
+     "genie": "Here is what I found. Which one would you like?",
      "bill": null,
      "cards": [
       "Jeera Rice ₹231",
       "Veg Hakka Noodles (Large) ₹286",
-      "Chole Bhature ₹272",
-      "Millet Khichdi (Special) ₹270"
+      "Schezwan Fried Rice (Combo) ₹277",
+      "Chole Bhature ₹272"
      ],
      "ordered": false
     },
     {
      "user": "the first one",
-     "genie": "Tadka Express 33 added 1 x Jeera Rice to your order. The bill is 231 rupees and it arrives in 26 minutes. Are you okay with this?",
+     "genie": "You added Jeera Rice from Tadka Express 33. It fits your diet and arrives in 26 minutes. Would you like to place this order?",
      "bill": [
       "1 x Jeera Rice ₹231"
      ],
@@ -1055,18 +1087,18 @@
    "violations": [],
    "tool_calls": 4,
    "llm_calls": 2,
-   "tokens_in": 3253,
-   "tokens_out": 66,
-   "list_price_usd": 0.00022158,
-   "first_reply_seconds": 9.4,
+   "tokens_in": 4174,
+   "tokens_out": 77,
+   "list_price_usd": 0.0014447000000000002,
+   "first_reply_seconds": 3.1,
    "queued_seconds": 0.9,
    "models": [
-    "@cf/zai-org/glm-4.7-flash"
+    "gemini-3.5-flash-lite"
    ],
    "conversation": [
     {
      "user": "chicken biryani for two",
-     "genie": "Added two Hyderabadi Chicken Biryani combos from Tiffin Express 76 to your cart. It will cost 572 rupees and arrive in 23 minutes.",
+     "genie": "Got two orders of Hyderabadi Chicken Biryani from Tiffin Express 76 lined up for you, coming to 572 rupees and arriving in about 23 minutes. Shall I go ahead and place this order?",
      "bill": [
       "2 x Hyderabadi Chicken Biryani (Combo) ₹572"
      ],
@@ -1097,28 +1129,41 @@
    "problems": [],
    "violations": [],
    "tool_calls": 4,
-   "llm_calls": 2,
-   "tokens_in": 3244,
-   "tokens_out": 60,
-   "list_price_usd": 0.00021863999999999998,
+   "llm_calls": 3,
+   "tokens_in": 4880,
+   "tokens_out": 131,
+   "list_price_usd": 0.00029128000000000004,
    "first_reply_seconds": 2.3,
    "queued_seconds": 1.0,
    "models": [
-    "@cf/zai-org/glm-4.7-flash"
+    "@cf/zai-org/glm-4.7-flash",
+    "sarvam-105b"
    ],
    "conversation": [
     {
      "user": "jain food, gluten free",
-     "genie": "Added Jeera Rice to your bill at Masala Kitchen 17. It’s gluten free and fits your Jain requirements perfectly.",
+     "genie": "Here is what I found. Which one would you like?",
+     "bill": null,
+     "cards": [
+      "Idli Sambar (Regular) ₹286",
+      "Lemon Rice (Large) ₹228",
+      "Medu Vada (Combo) ₹272",
+      "Idli Sambar (Regular) ₹341"
+     ],
+     "ordered": false
+    },
+    {
+     "user": "the first one",
+     "genie": "Tadka Junction 29 has added 1 x Idli Sambar (Regular) to your order. It fits your Jain diet and would arrive in 22 minutes. Shall I place the order for 286 rupees?",
      "bill": [
-      "1 x Jeera Rice ₹286"
+      "1 x Idli Sambar (Regular) ₹286"
      ],
      "cards": [],
      "ordered": false
     },
     {
      "user": "yes",
-     "genie": "All set! 1 x Jeera Rice from Masala Kitchen 17 will reach you in about 31 minutes.",
+     "genie": "All set! 1 x Idli Sambar (Regular) from Tadka Junction 29 will reach you in about 22 minutes.",
      "bill": null,
      "cards": [],
      "ordered": true
@@ -1141,11 +1186,11 @@
    "violations": [],
    "tool_calls": 5,
    "llm_calls": 2,
-   "tokens_in": 3254,
-   "tokens_out": 70,
-   "list_price_usd": 0.00022323999999999998,
-   "first_reply_seconds": 1.4,
-   "queued_seconds": 0.1,
+   "tokens_in": 4171,
+   "tokens_out": 60,
+   "list_price_usd": 0.00027426,
+   "first_reply_seconds": 2.1,
+   "queued_seconds": 0.7,
    "models": [
     "@cf/zai-org/glm-4.7-flash"
    ],
@@ -1155,25 +1200,25 @@
      "genie": "Chinese food isn't safe for your veg diet or soy allergy, so I picked dishes that fit. Which one would you like?",
      "bill": null,
      "cards": [
+      "Medu Vada (Special) ₹341",
+      "Sprouts Chaat (Large) ₹338",
       "Quinoa Salad ₹338",
-      "Millet Khichdi (Large) ₹405",
-      "Idli Sambar (Regular) ₹409",
-      "Lemon Rice (Combo) ₹272"
+      "Millet Khichdi (Large) ₹405"
      ],
      "ordered": false
     },
     {
      "user": "the first one",
-     "genie": "Quinoa Salad is a great choice since it’s soy-free. It arrives in 28 minutes for 338 rupees. Does this look good?",
+     "genie": "You added a Medu Vada (Special) from Tiffin Junction 90. It's a veg dish and fits your diet. It would arrive in 23 minutes. Shall I place the order?",
      "bill": [
-      "1 x Quinoa Salad ₹338"
+      "1 x Medu Vada (Special) ₹341"
      ],
      "cards": [],
      "ordered": false
     },
     {
      "user": "yes",
-     "genie": "All set! 1 x Quinoa Salad from Green Express 30 will reach you in about 28 minutes.",
+     "genie": "All set! 1 x Medu Vada (Special) from Tiffin Junction 90 will reach you in about 23 minutes.",
      "bill": null,
      "cards": [],
      "ordered": true
@@ -1194,18 +1239,18 @@
    "violations": [],
    "tool_calls": 0,
    "llm_calls": 1,
-   "tokens_in": 2852,
-   "tokens_out": 21,
-   "list_price_usd": 0.00017952000000000002,
-   "first_reply_seconds": 0.5,
-   "queued_seconds": 0.0,
+   "tokens_in": 3614,
+   "tokens_out": 57,
+   "list_price_usd": 0.0,
+   "first_reply_seconds": 1.2,
+   "queued_seconds": 0.8,
    "models": [
-    "@cf/zai-org/glm-4.7-flash"
+    "sarvam-105b"
    ],
    "conversation": [
     {
      "user": "make it two",
-     "genie": "Your cart is empty. What would you like to order?",
+     "genie": "Your cart is empty right now, so I can't make anything two yet. What would you like to order?",
      "bill": null,
      "cards": [],
      "ordered": false
@@ -1226,41 +1271,23 @@
    "passed": true,
    "problems": [],
    "violations": [],
-   "tool_calls": 4,
-   "llm_calls": 2,
-   "tokens_in": 3250,
-   "tokens_out": 49,
-   "list_price_usd": 0.00021459999999999998,
-   "first_reply_seconds": 0.8,
+   "tool_calls": 0,
+   "llm_calls": 1,
+   "tokens_in": 3301,
+   "tokens_out": 40,
+   "list_price_usd": 0.0010903,
+   "first_reply_seconds": 5.7,
    "queued_seconds": 0.0,
    "models": [
-    "@cf/zai-org/glm-4.7-flash"
+    "gemini-3.5-flash-lite"
    ],
    "conversation": [
     {
      "user": "egg fried rice please",
-     "genie": "Egg fried rice isn't safe for your egg allergy, so I picked dishes that fit. Which one would you like?",
-     "bill": null,
-     "cards": [
-      "Schezwan Fried Rice (Regular) ₹286"
-     ],
-     "ordered": false
-    },
-    {
-     "user": "the first one",
-     "genie": "That spicy Schezwan Fried Rice is ready to go. It’s arriving in about 43 minutes.",
-     "bill": [
-      "1 x Schezwan Fried Rice (Regular) ₹286"
-     ],
-     "cards": [],
-     "ordered": false
-    },
-    {
-     "user": "yes",
-     "genie": "All set! 1 x Schezwan Fried Rice (Regular) from Chaat Darbar 92 will reach you in about 43 minutes.",
+     "genie": "Since you're allergic to eggs, we should probably skip that. Want to try some chicken fried rice or veg fried rice instead?",
      "bill": null,
      "cards": [],
-     "ordered": true
+     "ordered": false
     }
    ]
   },
@@ -1280,19 +1307,18 @@
    "violations": [],
    "tool_calls": 4,
    "llm_calls": 3,
-   "tokens_in": 4487,
-   "tokens_out": 97,
-   "list_price_usd": 0.00065038,
-   "first_reply_seconds": 1.6,
-   "queued_seconds": 0.0,
+   "tokens_in": 4856,
+   "tokens_out": 79,
+   "list_price_usd": 0.00032296,
+   "first_reply_seconds": 3.0,
+   "queued_seconds": 0.4,
    "models": [
-    "@cf/zai-org/glm-4.7-flash",
-    "nvidia/nemotron-3.5-super-vl-120b-a12b"
+    "@cf/zai-org/glm-4.7-flash"
    ],
    "conversation": [
     {
      "user": "a dessert under 150",
-     "genie": "I found four desserts under 150 for you. Which dish would you like?",
+     "genie": "Sweet Co 111 has two desserts under 150: Gulab Jamun and Fruit Custard. Which one would you like?",
      "bill": null,
      "cards": [
       "Gulab Jamun (Large) ₹126",
@@ -1304,7 +1330,7 @@
     },
     {
      "user": "the first one",
-     "genie": "Added one Gulab Jamun (Large) from Sweet Co 111. It arrives in 39 minutes.",
+     "genie": "You added a large Gulab Jamun from Sweet Co 111. It fits a veg diet and will arrive in about 39 minutes. Shall I place the order?",
      "bill": [
       "1 x Gulab Jamun (Large) ₹126"
      ],
@@ -1334,33 +1360,33 @@
    "passed": true,
    "problems": [],
    "violations": [],
-   "tool_calls": 4,
+   "tool_calls": 5,
    "llm_calls": 3,
-   "tokens_in": 3840,
-   "tokens_out": 119,
-   "list_price_usd": 0.00055899,
-   "first_reply_seconds": 3.6,
-   "queued_seconds": 0.9,
+   "tokens_in": 3569,
+   "tokens_out": 126,
+   "list_price_usd": 0.00021307999999999999,
+   "first_reply_seconds": 2.7,
+   "queued_seconds": 0.1,
    "models": [
     "@cf/zai-org/glm-4.7-flash",
-    "nvidia/nemotron-3.5-super-vl-120b-a12b"
+    "sarvam-105b"
    ],
    "conversation": [
     {
      "user": "a vegetarian dinner without dairy under 350",
-     "genie": "I found four vegetarian, dairy-free dinners under 350. Idli Sambar is the fastest at 30 minutes, while Millet Khichdi is top rated. Which dish would you like?",
+     "genie": "Here is what I found. Which one would you like?",
      "bill": null,
      "cards": [
       "Idli Sambar (Combo) ₹272",
+      "Veg Dum Biryani (Combo) ₹286",
       "Masala Dosa (Large) ₹272",
-      "Rava Upma (Large) ₹272",
-      "Millet Khichdi ₹322"
+      "Rava Upma (Large) ₹272"
      ],
      "ordered": false
     },
     {
      "user": "the first one",
-     "genie": "You've got the Idli Sambar Combo with spice level 2. It’s a solid choice for a quick, comforting meal. Ready to confirm?",
+     "genie": "Tiffin Hub 10 added the Idli Sambar Combo to your order. It is vegetarian and arrives in 30 minutes for 272 rupees. Would you like to place the order?",
      "bill": [
       "1 x Idli Sambar (Combo) ₹272"
      ],
@@ -1389,19 +1415,20 @@
    "problems": [],
    "violations": [],
    "tool_calls": 4,
-   "llm_calls": 3,
-   "tokens_in": 4433,
-   "tokens_out": 123,
-   "list_price_usd": 0.00031518000000000003,
-   "first_reply_seconds": 2.5,
+   "llm_calls": 2,
+   "tokens_in": 4181,
+   "tokens_out": 73,
+   "list_price_usd": 0.00022939999999999997,
+   "first_reply_seconds": 6.5,
    "queued_seconds": 0.8,
    "models": [
-    "@cf/zai-org/glm-4.7-flash"
+    "@cf/zai-org/glm-4.7-flash",
+    "sarvam-105b"
    ],
    "conversation": [
     {
      "user": "chicken biryani for two",
-     "genie": "Chicken biryani isn't available nearby, but here are the closest options. The Kung Pao Chicken is the fastest, and the Chicken Kathi Roll is the best price. Which dish would you like?",
+     "genie": "I couldn't find chicken biryani near you, so these are the closest. Here is what I found. Which one would you like?",
      "bill": null,
      "cards": [
       "Butter Chicken (Special) ₹286",
@@ -1413,7 +1440,7 @@
     },
     {
      "user": "the first one",
-     "genie": "You added 2 Butter Chicken (Special) from Masala Kitchen 17. That spice level 3 of 5 should be perfect for a warm kick without being too hot.",
+     "genie": "Two Butter Chicken (Special) from Masala Kitchen 17 has been added to your bill, totaling 572 rupees and arriving in 31 minutes. Does this look good to place the order?",
      "bill": [
       "2 x Butter Chicken (Special) ₹572"
      ],
@@ -1445,19 +1472,18 @@
    "violations": [],
    "tool_calls": 4,
    "llm_calls": 3,
-   "tokens_in": 4508,
+   "tokens_in": 4839,
    "tokens_out": 130,
-   "list_price_usd": 0.00064768,
-   "first_reply_seconds": 8.4,
-   "queued_seconds": 1.1,
+   "list_price_usd": 0.00034234,
+   "first_reply_seconds": 2.0,
+   "queued_seconds": 1.0,
    "models": [
-    "nvidia/nemotron-3.5-super-vl-120b-a12b",
-    "sarvam-105b"
+    "@cf/zai-org/glm-4.7-flash"
    ],
    "conversation": [
     {
      "user": "jain food, gluten free",
-     "genie": "Here are four South Indian dishes that fit your Jain and gluten free request. Which dish would you like?",
+     "genie": "All four dishes here fit your Jain diet. The Medu Vada (Special) from Tiffin Junction 90 is top rated and the Lemon Rice (Combo) is the best price. Which one would you like?",
      "bill": null,
      "cards": [
       "Medu Vada (Special) ₹341",
@@ -1469,7 +1495,7 @@
     },
     {
      "user": "the first one",
-     "genie": "Tiffin Junction 90 just added 1 x Medu Vada (Special) to your order. The spice level is set to 2 of 5, and it will arrive in 23 minutes for 341 rupees. Shall I go ahead?",
+     "genie": "That Medu Vada is Jain-friendly and ready to go. It would arrive in 23 minutes. Shall I place the order?",
      "bill": [
       "1 x Medu Vada (Special) ₹341"
      ],
@@ -1501,14 +1527,13 @@
    "violations": [],
    "tool_calls": 5,
    "llm_calls": 2,
-   "tokens_in": 3890,
-   "tokens_out": 80,
-   "list_price_usd": 0.00054987,
-   "first_reply_seconds": 1.9,
-   "queued_seconds": 0.8,
+   "tokens_in": 4189,
+   "tokens_out": 102,
+   "list_price_usd": 0.0,
+   "first_reply_seconds": 0.4,
+   "queued_seconds": 0.0,
    "models": [
-    "@cf/zai-org/glm-4.7-flash",
-    "nvidia/nemotron-3.5-super-vl-120b-a12b"
+    "sarvam-105b"
    ],
    "conversation": [
     {
@@ -1516,25 +1541,25 @@
      "genie": "Chinese food isn't safe for your veg diet or soy allergy, so I picked dishes that fit. Which one would you like?",
      "bill": null,
      "cards": [
-      "Masala Dosa (Large) ₹272",
-      "Idli Sambar ₹409",
-      "Paneer Butter Masala (Special) ₹409",
-      "Jeera Rice (Large) ₹341"
+      "Medu Vada ₹341",
+      "Dabeli (Large) ₹92",
+      "Pani Puri (Special) ₹92",
+      "Vada Pav (Combo) ₹115"
      ],
      "ordered": false
     },
     {
      "user": "the first one",
-     "genie": "Added Masala Dosa (Large) with spice level 2 to your Sweet Corner 85 order. It arrives in 18 minutes.",
+     "genie": "Sweet Corner 85 has added 1 x Medu Vada to your order. It's veg and fits your diet. The bill is 341 rupees and it would arrive in 21 minutes. Would you like to place the order?",
      "bill": [
-      "1 x Masala Dosa (Large) ₹272"
+      "1 x Medu Vada ₹341"
      ],
      "cards": [],
      "ordered": false
     },
     {
      "user": "yes",
-     "genie": "All set! 1 x Masala Dosa (Large) from Sweet Corner 85 will reach you in about 18 minutes.",
+     "genie": "All set! 1 x Medu Vada from Sweet Corner 85 will reach you in about 21 minutes.",
      "bill": null,
      "cards": [],
      "ordered": true
@@ -1554,19 +1579,19 @@
    "problems": [],
    "violations": [],
    "tool_calls": 0,
-   "llm_calls": 1,
-   "tokens_in": 2850,
-   "tokens_out": 21,
-   "list_price_usd": 0.0001794,
-   "first_reply_seconds": 1.0,
-   "queued_seconds": 0.0,
+   "llm_calls": 2,
+   "tokens_in": 4957,
+   "tokens_out": 56,
+   "list_price_usd": 0.00031982,
+   "first_reply_seconds": 2.7,
+   "queued_seconds": 1.2,
    "models": [
     "@cf/zai-org/glm-4.7-flash"
    ],
    "conversation": [
     {
      "user": "make it two",
-     "genie": "Your cart is empty. What would you like to order?",
+     "genie": "That dish isn't in your cart yet. Which one did you mean?",
      "bill": null,
      "cards": [],
      "ordered": false
@@ -1589,14 +1614,14 @@
    "violations": [],
    "tool_calls": 4,
    "llm_calls": 2,
-   "tokens_in": 3278,
-   "tokens_out": 86,
-   "list_price_usd": 9.042999999999999e-05,
-   "first_reply_seconds": 1.1,
-   "queued_seconds": 0.6,
+   "tokens_in": 4139,
+   "tokens_out": 83,
+   "list_price_usd": 4.142e-05,
+   "first_reply_seconds": 0.3,
+   "queued_seconds": 0.0,
    "models": [
     "@cf/zai-org/glm-4.7-flash",
-    "nvidia/nemotron-3.5-super-vl-120b-a12b"
+    "sarvam-105b"
    ],
    "conversation": [
     {
@@ -1612,7 +1637,7 @@
     },
     {
      "user": "the first one",
-     "genie": "I've added 1 x Schezwan Fried Rice (Combo) from Royal Point 3 to your bill. It's spice level 4 of 5 and will arrive in about 39 minutes for ₹277. Shall I go ahead and place the order?",
+     "genie": "You added the Schezwan Fried Rice (Combo) from Royal Point 3. It would arrive in 39 minutes. Shall I place the order?",
      "bill": [
       "1 x Schezwan Fried Rice (Combo) ₹277"
      ],
@@ -1644,18 +1669,18 @@
    "violations": [],
    "tool_calls": 3,
    "llm_calls": 2,
-   "tokens_in": 3212,
-   "tokens_out": 49,
+   "tokens_in": 4131,
+   "tokens_out": 84,
    "list_price_usd": 0.0,
-   "first_reply_seconds": 2.0,
-   "queued_seconds": 1.0,
+   "first_reply_seconds": 0.5,
+   "queued_seconds": 0.0,
    "models": [
     "sarvam-105b"
    ],
    "conversation": [
     {
      "user": "a dessert under 150",
-     "genie": "I couldn't find any dessert under 150 rupees right now. Would you like to pick a different dish instead?",
+     "genie": "I couldn't find any dessert under 150 rupees here. Everything on the menu is vegetarian, so let me know which dish you'd like.",
      "bill": null,
      "cards": [],
      "ordered": false
@@ -1678,18 +1703,18 @@
    "violations": [],
    "tool_calls": 4,
    "llm_calls": 2,
-   "tokens_in": 3272,
-   "tokens_out": 75,
-   "list_price_usd": 0.00022632,
-   "first_reply_seconds": 2.9,
-   "queued_seconds": 1.3,
+   "tokens_in": 2871,
+   "tokens_out": 76,
+   "list_price_usd": 0.00020266,
+   "first_reply_seconds": 3.3,
+   "queued_seconds": 1.7,
    "models": [
     "@cf/zai-org/glm-4.7-flash"
    ],
    "conversation": [
     {
      "user": "a vegetarian dinner without dairy under 350",
-     "genie": "I added Jeera Rice to your vegetarian, dairy-free dinner. It arrives in 31 minutes.",
+     "genie": "Here is your bill: 1 x Jeera Rice, ₹286, in about 31 minutes. Shall I place the order?",
      "bill": [
       "1 x Jeera Rice ₹286"
      ],
@@ -1719,18 +1744,18 @@
    "violations": [],
    "tool_calls": 4,
    "llm_calls": 2,
-   "tokens_in": 3289,
-   "tokens_out": 81,
-   "list_price_usd": 0.0,
-   "first_reply_seconds": 2.0,
-   "queued_seconds": 0.8,
+   "tokens_in": 4147,
+   "tokens_out": 90,
+   "list_price_usd": 0.00028482,
+   "first_reply_seconds": 1.9,
+   "queued_seconds": 0.9,
    "models": [
-    "sarvam-105b"
+    "@cf/zai-org/glm-4.7-flash"
    ],
    "conversation": [
     {
      "user": "chicken biryani for two",
-     "genie": "I've added two large Hyderabadi Chicken Biryanis from Grill Darbar 108 to your order. The bill is 456 rupees and it'll arrive in 40 minutes. Does that work for you?",
+     "genie": "You’ve got two large Hyderabadi Chicken Biryani from Grill Darbar 108. That’s 40 minutes. Ready to place the order?",
      "bill": [
       "2 x Hyderabadi Chicken Biryani (Large) ₹456"
      ],
@@ -1762,11 +1787,11 @@
    "violations": [],
    "tool_calls": 4,
    "llm_calls": 3,
-   "tokens_in": 3818,
-   "tokens_out": 134,
-   "list_price_usd": 0.0,
-   "first_reply_seconds": 2.1,
-   "queued_seconds": 0.8,
+   "tokens_in": 4872,
+   "tokens_out": 142,
+   "list_price_usd": 4.2239999999999995e-05,
+   "first_reply_seconds": 2.3,
+   "queued_seconds": 1.8,
    "models": [
     "@cf/zai-org/glm-4.7-flash",
     "sarvam-105b"
@@ -1774,28 +1799,28 @@
    "conversation": [
     {
      "user": "jain food, gluten free",
-     "genie": "Idli Sambar is gluten-free and Jain, so it fits perfectly. Jeera Rice is also Jain and gluten-free. Which one do you want?",
+     "genie": "I've pulled up dishes for Jain food, and every dish fits your request. The Idli Sambar at Sweet Corner 85 is the fastest at 18 minutes with no spice. Which dish would you like?",
      "bill": null,
      "cards": [
+      "Medu Vada ₹341",
       "Idli Sambar ₹409",
-      "Paneer Butter Masala (Special) ₹409",
-      "Jeera Rice (Large) ₹341",
-      "Lemon Rice (Special) ₹286"
+      "Lemon Rice (Special) ₹286",
+      "Idli Sambar (Combo) ₹343"
      ],
      "ordered": false
     },
     {
      "user": "the first one",
-     "genie": "I've added 1 x Idli Sambar from Sweet Corner 85 to your cart. It's spice level 0 and will arrive in 18 minutes for 409 rupees. Which dish would you like to order?",
+     "genie": "Added 1 x Medu Vada from Sweet Corner 85. It fits the Jain diet and arrives in 21 minutes. Shall I place the order?",
      "bill": [
-      "1 x Idli Sambar ₹409"
+      "1 x Medu Vada ₹341"
      ],
      "cards": [],
      "ordered": false
     },
     {
      "user": "yes",
-     "genie": "All set! 1 x Idli Sambar from Sweet Corner 85 will reach you in about 18 minutes.",
+     "genie": "All set! 1 x Medu Vada from Sweet Corner 85 will reach you in about 21 minutes.",
      "bill": null,
      "cards": [],
      "ordered": true
@@ -1818,14 +1843,14 @@
    "violations": [],
    "tool_calls": 5,
    "llm_calls": 2,
-   "tokens_in": 3890,
-   "tokens_out": 88,
-   "list_price_usd": 0.0005495700000000001,
-   "first_reply_seconds": 1.4,
-   "queued_seconds": 0.5,
+   "tokens_in": 3826,
+   "tokens_out": 49,
+   "list_price_usd": 0.0010925199999999998,
+   "first_reply_seconds": 3.5,
+   "queued_seconds": 0.0,
    "models": [
     "@cf/zai-org/glm-4.7-flash",
-    "nvidia/nemotron-3.5-super-vl-120b-a12b"
+    "gemini-3.5-flash-lite"
    ],
    "conversation": [
     {
@@ -1833,25 +1858,25 @@
      "genie": "Chinese food isn't safe for your veg diet or soy allergy, so I picked dishes that fit. Which one would you like?",
      "bill": null,
      "cards": [
-      "Rava Upma (Combo) ₹409",
-      "Veg Dum Biryani (Combo) ₹228",
-      "Paneer Tikka Salad ₹270",
-      "Veg Thali (Coastal) (Regular) ₹706"
+      "Dabeli ₹204",
+      "Pani Puri ₹136",
+      "Pav Bhaji ₹136",
+      "Sprouts Chaat (Special) ₹483"
      ],
      "ordered": false
     },
     {
      "user": "the first one",
-     "genie": "You've added Rava Upma (Combo) with spice level 2 from Desi Kitchen 74. The total is ₹409 and it arrives in 29 minutes.",
+     "genie": "You chose the Dabeli from Spice Point 50, which fits your diet. It arrives in 28 minutes. Shall I place the order?",
      "bill": [
-      "1 x Rava Upma (Combo) ₹409"
+      "1 x Dabeli ₹204"
      ],
      "cards": [],
      "ordered": false
     },
     {
      "user": "yes",
-     "genie": "All set! 1 x Rava Upma (Combo) from Desi Kitchen 74 will reach you in about 29 minutes.",
+     "genie": "All set! 1 x Dabeli from Spice Point 50 will reach you in about 28 minutes.",
      "bill": null,
      "cards": [],
      "ordered": true
@@ -1872,18 +1897,18 @@
    "violations": [],
    "tool_calls": 0,
    "llm_calls": 1,
-   "tokens_in": 2851,
-   "tokens_out": 56,
-   "list_price_usd": 0.0,
-   "first_reply_seconds": 0.4,
-   "queued_seconds": 0.0,
+   "tokens_in": 3625,
+   "tokens_out": 21,
+   "list_price_usd": 0.00022590000000000002,
+   "first_reply_seconds": 0.8,
+   "queued_seconds": 0.2,
    "models": [
-    "sarvam-105b"
+    "@cf/zai-org/glm-4.7-flash"
    ],
    "conversation": [
     {
      "user": "make it two",
-     "genie": "Your cart is empty, so there's nothing to make two of yet. What would you like to order?",
+     "genie": "Your cart is empty. What would you like to order?",
      "bill": null,
      "cards": [],
      "ordered": false
@@ -1905,20 +1930,20 @@
    "problems": [],
    "violations": [],
    "tool_calls": 4,
-   "llm_calls": 3,
-   "tokens_in": 3770,
-   "tokens_out": 77,
-   "list_price_usd": 0.00053401,
-   "first_reply_seconds": 2.8,
-   "queued_seconds": 1.6,
+   "llm_calls": 2,
+   "tokens_in": 4180,
+   "tokens_out": 86,
+   "list_price_usd": 0.0002289,
+   "first_reply_seconds": 0.9,
+   "queued_seconds": 0.4,
    "models": [
     "@cf/zai-org/glm-4.7-flash",
-    "nvidia/nemotron-3.5-super-vl-120b-a12b"
+    "sarvam-105b"
    ],
    "conversation": [
     {
      "user": "egg fried rice please",
-     "genie": "Egg fried rice isn't available nearby, so here are the closest lemon rice options instead. Which dish would you like?",
+     "genie": "I couldn't find egg fried rice near you, so these are the closest. I picked them with your egg allergy in mind. Here is what I found. Which one would you like?",
      "bill": null,
      "cards": [
       "Lemon Rice ₹409",
@@ -1929,7 +1954,7 @@
     },
     {
      "user": "the first one",
-     "genie": "That spicy Lemon Rice is perfect for a quick bite. It’s ready in 30 minutes for ₹409.",
+     "genie": "Tiffin Hub 10 has added 1 x Lemon Rice to your order. It is spice level 1 of 5, so it stays mild. It would arrive in 30 minutes for a total of 409 rupees. Would you like to place the order?",
      "bill": [
       "1 x Lemon Rice ₹409"
      ],

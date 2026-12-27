@@ -21,7 +21,6 @@ class _Filters:
 
     veg: bool
     nonveg: bool
-    jain: bool
     max_price: int | None
     max_eta_minutes: int | None
     min_spice: int | None
@@ -31,7 +30,6 @@ class _Filters:
         return not (
             (self.veg and d.veg_type != "veg")
             or (self.nonveg and d.veg_type != "nonveg")
-            or (self.jain and not guardrails.fits_diet("jain", d))
             or (self.max_price is not None and d.price > self.max_price)
             or (self.max_eta_minutes is not None and eta_minutes > self.max_eta_minutes)
             or (self.min_spice is not None and d.spice_level < self.min_spice)
@@ -68,15 +66,6 @@ def dish_out(d: Dish, travel: int) -> DishOut:
     )
 
 
-def _allergen_note(user: User) -> str | None:
-    if unknown := guardrails.unverifiable_allergens(user):
-        return (
-            f"Menus carry no label for: {', '.join(unknown)}. Only dish names were checked. "
-            "Please confirm with the restaurant."
-        )
-    return None
-
-
 def search(
     user: User,
     *,
@@ -98,7 +87,6 @@ def search(
     filters = _Filters(
         veg=veg_only or q.veg,
         nonveg=q.nonveg,
-        jain=q.jain,
         max_price=max_price if max_price is not None else q.max_price,
         max_eta_minutes=max_eta_minutes or q.max_eta_minutes,
         min_spice=min_spice or q.min_spice or (queries.SPICY if q.spicy else None),
@@ -121,11 +109,13 @@ def search(
     ]
 
     def safe(d: Dish) -> bool:
-        return guardrails.is_safe(user, d) and not any(guardrails.contains_allergen(d, a) for a in q.avoid)
+        asked_for = not q.jain or guardrails.fits_diet("jain", d)
+        avoided = any(guardrails.contains_allergen(d, a) for a in q.avoid)
+        return guardrails.is_safe(user, d) and asked_for and not avoided
 
     exact = [(r, d) for score, r, d in scored if score == len(q.words)]
     chosen = [(r, d) for r, d in exact if safe(d)]
-    notes = [_allergen_note(user)]
+    notes = [guardrails.label_note(user)]
     match = "exact" if chosen else "unsafe" if exact else "none"
     if exact and not chosen:
         notes.append(
@@ -134,6 +124,8 @@ def search(
         )
     if not chosen and q.words:
         near = [(score, r, d) for score, r, d in scored if score and safe(d)]
+        if exact and all(d.veg_type == "veg" for _, d in exact):  # not crab instead of paneer
+            near = [n for n in near if n[2].veg_type == "veg"]
         best = max((score for score, _, _ in near), default=0)
         chosen = [(r, d) for score, r, d in near if score == best]
         if chosen:
@@ -186,5 +178,5 @@ def get_menu(user: User, restaurant_id: str) -> MenuResult:
         restaurant=RestaurantOut(**_restaurant_fields(r)),
         dishes=[dish_out(d, travel) for d in safe],
         hidden_unsafe_dishes=len(r.dishes) - len(safe),
-        note=_allergen_note(user),
+        note=guardrails.label_note(user),
     )

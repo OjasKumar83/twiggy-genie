@@ -100,6 +100,7 @@ function applyEvent(items: ChatItem[], event: ChatEvent): ChatItem[] {
     case 'cart':
     case 'suggestions':
     case 'memory':
+    case 'profile':
       return items; // kept beside the conversation, see ChatProvider
   }
 }

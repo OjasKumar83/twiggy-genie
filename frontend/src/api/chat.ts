@@ -43,6 +43,7 @@ export type ChatEvent =
   | { type: 'options'; data: { title: string; dishes: DishOption[] } }
   | { type: 'suggestions'; data: { chips: string[] } }
   | { type: 'memory'; data: GenieMemory }
+  | { type: 'profile'; data: { diet: string; allergens: string[] } }
   | { type: 'error'; data: { message: string } }
   | { type: 'done'; data: Record<string, never> };
 
@@ -63,6 +64,7 @@ const EVENT_TYPES = new Set<string>([
   'options',
   'suggestions',
   'memory',
+  'profile',
   'error',
   'done',
 ]);
