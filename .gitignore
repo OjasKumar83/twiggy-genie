@@ -16,6 +16,7 @@ dist/
 *.db
 *.log
 .DS_Store
+frontend/screenshots/
 
 # never commit credentials
 secret*.txt
