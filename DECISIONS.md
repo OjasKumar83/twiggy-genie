@@ -105,6 +105,17 @@ Why Twiggy Genie works the way it does. Newest decisions go at the bottom of eac
   called it milder. Code now does that comparison. The smallest model, Lightning, still needs reasoning to choose well.
 - **Settings errors never print values.** A missing setting once printed part of a key to the terminal.
 
+- **The model's sentence is checked before anybody sees it.** In a real talk on our demo site, Genie said that a
+  second Pani Puri "bumps the spice level to 5" and offered extra chilli that no restaurant can add. Now code
+  compares each sentence after an action with the facts: spice, prices, what is in the cart, and whether anything
+  was ordered. If it is wrong, a fixed sentence takes its place. The reply appears at once instead of word by word.
+- **Naming a dish sets it, "one more" adds it.** Saying "order" once doubled a dish that was already in the cart.
+- **"Hotter" is a comparison, so code makes it.** Search only knew "spicy", which is level 4 or more. Genie then
+  claimed that nothing was hotter, while Delhi had level 5 dishes. "Hotter", "the spiciest" and "level 5" now have
+  exact meanings, in English, Hinglish and Hindi.
+- **A bill always ends with a question about the order.** A yes places it, so "do you like it?" must not be the
+  last question.
+
 ## Voice
 
 - **We record, and our server turns it into text.** The first version used the browser's own speech service. Brave

@@ -43,7 +43,7 @@ def _read() -> _Menus:
 
 
 def _menus() -> _Menus:
-    global _current
+    global _current  # noqa: PLW0603 (one shared copy, swapped as a whole)
     if time.monotonic() - _current.read_at < FRESH_SECONDS:
         return _current
     # One request reads them again. The others use the old copy meanwhile, unless there is none yet.

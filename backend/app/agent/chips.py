@@ -40,7 +40,6 @@ _BY_TIME = {
     "dinner time": "Dinner under ₹300", "late night": "A late-night bite",
 }  # fmt: skip
 
-
 _ENGLISH = {hindi: english for english, hindi in _HINDI.items()}
 
 
@@ -62,6 +61,17 @@ def to_begin(usual: list[dict]) -> list[str]:
     return (["My usual", *ideas] if usual else ideas)[:4]
 
 
+def _about_the_bill(state: State, cart: list[dict]) -> list[str]:
+    chips = ["Yes, order"]
+    if state["group"]:
+        chips.append("Start a group order" if state["group"] == "wanted" else "Add it to the group order")
+    if len(cart) == 1 and cart[0]["quantity"] == 1:
+        chips.append("Make it two")
+    if any((i["spice_level"] or 0) >= 3 for i in cart):
+        chips.append("Something milder")
+    return [*chips, "Something cheaper" if len(cart) == 1 else "Undo that"]
+
+
 def suggest(state: State, usual: list[dict]) -> list[str]:
     cart = state["cart"]["items"]
     if state["order"] or any(o.get("can_still_cancel") for o in state["outcome"]):
@@ -77,14 +87,7 @@ def suggest(state: State, usual: list[dict]) -> list[str]:
     elif state["bill"] and state["bill"].get("for_group"):
         chips = ["Yes, order", "How is the group order going"]
     elif state["bill"]:
-        chips = ["Yes, order"]
-        if state["group"]:
-            chips.append("Start a group order" if state["group"] == "wanted" else "Add it to the group order")
-        if len(cart) == 1 and cart[0]["quantity"] == 1:
-            chips.append("Make it two")
-        if any((i["spice_level"] or 0) >= 3 for i in cart):
-            chips.append("Something milder")
-        chips.append("Something cheaper" if len(cart) == 1 else "Undo that")
+        chips = _about_the_bill(state, cart)
     elif state["options"]:
         chips = ["Show me more", "The cheapest one"]
         if len({o["spice_level"] for o in state["options"]}) > 1:

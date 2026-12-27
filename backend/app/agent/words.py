@@ -92,10 +92,12 @@ _PLAIN = {
         "that": "that exact dish",
         "minding": "I picked them with your {allergy} allergy in mind.",
         "took_out": "I took out {dishes}, because you avoid {avoid}.",
-        "bill": "Here is your bill: ₹{total}. Shall I place the order?",
+        "already": "{dishes} is already in your cart.",
+        "bill": "Here is your bill: {dishes}, ₹{total}, in about {minutes} minutes. Shall I place the order?",
         "second_yes": "₹{total} is a big order, so please say yes once more.",
         "raise": "That brings the total to ₹{total}. Shall I raise your limit?",
-        "new_cart": "That is from {place}. Shall I start a new cart?",
+        "new_cart": "{dishes} comes from {place}, but your cart is from {old}, and one order comes from one "
+        "restaurant. Shall I empty the cart and start a new one?",
         "cards": "Here is what I found. Which one would you like?",
         "sorry": "I could not do that. Could you say it another way?",
         "simple": "I can only do simple things right now. Tell me a dish, such as masala dosa under 200, and "
@@ -106,10 +108,12 @@ _PLAIN = {
         "that": "exactly wahi dish",
         "minding": "Inhe aapki {allergy} allergy ka dhyan rakhkar chuna hai.",
         "took_out": "Maine {dishes} hata diya, kyunki aap {avoid} nahi lete.",
-        "bill": "Yeh raha aapka bill: ₹{total}. Order kar doon?",
+        "already": "{dishes} pehle se aapke cart mein hai.",
+        "bill": "Yeh raha aapka bill: {dishes}, ₹{total}, lagbhag {minutes} minute mein. Order kar doon?",
         "second_yes": "₹{total} ka bada order hai, isliye ek baar aur haan bol dijiye.",
         "raise": "Isse total ₹{total} ho jayega. Limit badha doon?",
-        "new_cart": "Yeh {place} se hai. Naya cart shuru karoon?",
+        "new_cart": "{dishes} {place} se hai, par aapka cart {old} ka hai. "
+        "Ek order ek hi restaurant se hota hai. Purana cart khali karke naya shuru karoon?",
         "cards": "Yeh options mile. Kaun sa chahiye?",
         "sorry": "Yeh nahi ho paya. Ek baar alag tarah se bataiye?",
         "simple": "Abhi sirf simple kaam ho sakte hain. Dish ka naam batao, jaise masala dosa under 200. "
@@ -120,16 +124,35 @@ _PLAIN = {
         "that": "ठीक वही खाना",
         "minding": "इन्हें आपकी {allergy} एलर्जी का ध्यान रखकर चुना है।",
         "took_out": "मैंने {dishes} हटा दिया, क्योंकि आप {avoid} नहीं लेते।",
-        "bill": "यह रहा आपका बिल: ₹{total}। ऑर्डर कर दूँ?",
+        "already": "{dishes} पहले से आपके कार्ट में है।",
+        "bill": "यह रहा आपका बिल: {dishes}, ₹{total}, लगभग {minutes} मिनट में। ऑर्डर कर दूँ?",
         "second_yes": "₹{total} का बड़ा ऑर्डर है, इसलिए एक बार और हाँ कहिए।",
         "raise": "इससे कुल ₹{total} हो जाएगा। लिमिट बढ़ा दूँ?",
-        "new_cart": "यह {place} से है। नया कार्ट शुरू करूँ?",
+        "new_cart": "{dishes} {place} से है, पर आपका कार्ट {old} का है। एक ऑर्डर एक ही रेस्टोरेंट से होता है। "
+        "पुराना कार्ट खाली करके नया शुरू करूँ?",
         "cards": "ये विकल्प मिले। कौन सा चाहिए?",
         "sorry": "यह नहीं हो पाया। एक बार दूसरे तरीके से बताइए?",
         "simple": "अभी सिर्फ़ आसान काम हो सकते हैं। डिश का नाम बताइए, जैसे masala dosa under 200। "
         "आपका कार्ट सुरक्षित है।",
     },
 }
+
+
+ASK = {ENGLISH: "Shall I place the order?", HINGLISH: "Order kar doon?", HINDI: "ऑर्डर कर दूँ?"}
+
+
+def spice(dish: dict, asked: int, language: str) -> str:
+    name, level = dish["name"], dish["spice_level"]
+    same = level == asked
+    if language == HINDI:
+        return f"{'हाँ' if same else 'नहीं'}, {name} का तीखापन 5 में से {level} है।"
+    if language == HINGLISH:
+        return f"{'Haan' if same else 'Nahi'}, {name} ka spice level {level} hai, 5 mein se."
+    return f"{'Yes' if same else 'No'}, {name} is spice level {level} out of 5."
+
+
+def sorry(language: str) -> str:
+    return _PLAIN[language]["sorry"]
 
 
 def simple_only(language: str) -> str:
@@ -144,18 +167,26 @@ def plain(state: State, avoid: list[str]) -> str:
             parts.append(
                 say["took_out"].format(dishes=", ".join(done["dishes"]), avoid=", ".join(state["avoid"]))
             )
+        elif done["did"] == "already_in_the_cart":
+            parts.append(say["already"].format(dishes=", ".join(done["dishes"])))
         elif done.get("honest_note"):
             parts.append(say["closest"].format(dish=done.get("asked_for") or say["that"]))
             if avoid:
                 parts.append(say["minding"].format(allergy=", ".join(avoid).replace("_", " ")))
     if state["bill"]:
         preview = state["bill"]["preview"]
-        total = preview["cart"]["total"]
-        parts.append(say["second_yes" if preview["second_ask"] else "bill"].format(total=total))
+        dishes = ", ".join(f"{i['quantity']} x {i['name']}" for i in preview["cart"]["items"])
+        ask = say["second_yes" if preview["second_ask"] else "bill"]
+        parts += preview["warnings"] if state["reply_in"] == ENGLISH else []
+        parts.append(
+            ask.format(total=preview["cart"]["total"], dishes=dishes, minutes=preview["eta_minutes"])
+        )
     elif state["offer"] and "new_limit" in state["offer"]:
         parts.append(say["raise"].format(total=state["offer"]["new_limit"]))
     elif state["offer"]:
-        parts.append(say["new_cart"].format(place=state["offer"]["restaurant"]))
+        dishes = ", ".join(line["name"] for line in state["offer"]["lines"])
+        place, old = state["offer"]["restaurant"], state["cart"]["restaurant_name"]
+        parts.append(say["new_cart"].format(dishes=dishes, place=place, old=old))
     elif state["options"]:
         parts.append(say["cards"])
     return " ".join(parts) or say["sorry"]

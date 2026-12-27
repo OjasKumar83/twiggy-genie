@@ -1,3 +1,5 @@
+"""Puts the parts together: the API, the MCP server at /mcp and the built website."""
+
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
