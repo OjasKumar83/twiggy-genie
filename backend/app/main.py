@@ -31,6 +31,8 @@ _STATUS = {
     "TOO_MANY_TRIES": 429,
     "TOO_MANY_REQUESTS": 429,
     "UNTRUSTED_ORIGIN": 403,
+    "NOT_A_RECORDING": 415,
+    "VOICE_UNAVAILABLE": 503,
     "DIFFERENT_RESTAURANT": 409,
     "ALLERGEN_CONFLICT": 409,
     "DIET_CONFLICT": 409,
@@ -76,7 +78,8 @@ def create_app() -> FastAPI:
         expose_headers=["Mcp-Session-Id", "WWW-Authenticate"],
         max_age=600,
     )
-    app.add_middleware(BodyLimit, max_bytes=settings.max_body_bytes)
+    recordings = {f"{settings.api_prefix}/chat/voice": settings.max_clip_bytes}
+    app.add_middleware(BodyLimit, max_bytes=settings.max_body_bytes, exceptions=recordings)
     app.add_middleware(SecurityHeaders)
 
     @app.exception_handler(DomainError)

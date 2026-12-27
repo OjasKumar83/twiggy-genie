@@ -53,7 +53,7 @@ def _for_provider(messages: list[dict], model: Model) -> list[dict]:
 
 
 @lru_cache
-def _client() -> httpx2.AsyncClient:
+def client() -> httpx2.AsyncClient:
     """One client for all requests: it keeps connections open, and starting one takes 14 ms."""
     return httpx2.AsyncClient(limits=httpx2.Limits(max_connections=200, keepalive_expiry=30))
 
@@ -62,7 +62,7 @@ async def _post(model: Model, body: dict, silence: float) -> AsyncIterator[str]:
     """Send one request and yield the lines of the streamed answer."""
     timeout = httpx2.Timeout(silence, connect=min(silence, 5))
     url, headers = f"{model.url}/chat/completions", {"Authorization": f"Bearer {model.key}"}
-    async with _client().stream("POST", url, json=body, headers=headers, timeout=timeout) as response:
+    async with client().stream("POST", url, json=body, headers=headers, timeout=timeout) as response:
         response.raise_for_status()
         async for line in response.aiter_lines():
             yield line

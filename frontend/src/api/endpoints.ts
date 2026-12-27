@@ -30,4 +30,5 @@ export const ENDPOINTS = {
   groupOffer: (groupId: string) => `/groups/${id(groupId)}/offer`,
   groupPreview: (groupId: string) => `/groups/${id(groupId)}/preview`,
   chat: '/chat',
+  voice: (language: 'en' | 'hi') => `/chat/voice?language=${language}`,
 } as const;
