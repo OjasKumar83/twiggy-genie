@@ -23,7 +23,7 @@ const LINKS = [
 ];
 
 /** Screens that begin with a coloured stage behind the top bar and lay out their own width. */
-const STAGED = [PATHS.home, PATHS.restaurant, PATHS.order];
+const STAGED = [PATHS.home, PATHS.restaurant, PATHS.order, PATHS.group];
 
 function Nav({ className }: { className: string | undefined }) {
   const { pathname } = useLocation();

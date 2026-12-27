@@ -1,14 +1,14 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { type QueryKey, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { previewOrder } from '../../api/cart';
 import { ApiError } from '../../api/http';
 import { placeOrder } from '../../api/orders';
-import type { Cart, Preview } from '../../api/types';
+import type { Preview } from '../../api/types';
 import { friendlyError } from '../../lib/messages';
 import { orderPath } from '../../lib/paths';
 import { ordersKey, storeOrder } from '../orders/useOrders';
-import { cartKey, cartSignature } from './useCart';
+import { type Basket, cartKey, cartSignature } from './useCart';
 
 interface Review {
   preview: Preview;
@@ -25,18 +25,32 @@ const noClearAnswer = (error: ApiError) => error.status === 0 || error.status >=
 
 const NEW_BILL_PAUSE_MS = 1500;
 
-/** Preview, then a separate confirm. Nothing here places an order without a button press for that exact bill. */
-export function useCheckout(cart: Cart | undefined, onPlaced?: () => void) {
+interface Options {
+  /** Asks the server for the bill. */
+  preview?: () => Promise<Preview>;
+  /** Where the basket is kept, to load it again when its bill is refused. */
+  basketKey?: QueryKey;
+  onPlaced?: () => void;
+}
+
+export type Checkout = ReturnType<typeof useCheckout>;
+
+/**
+ * Preview, then a separate confirm, for a cart or a group order. Nothing here places an order without a
+ * button press for that exact bill.
+ */
+export function useCheckout(basket: Basket | undefined, { preview = previewOrder, basketKey = cartKey, onPlaced }: Options = {}) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [review, setReview] = useState<Review | null>(null);
   /** Why this is a new bill, when the previous one was refused. */
   const [renewed, setRenewed] = useState<string | null>(null);
+  /** The basket changed while its bill was open. */
+  const [outdated, setOutdated] = useState(false);
 
   const check = useMutation({
-    mutationFn: previewOrder,
-    onSuccess: (preview) =>
-      setReview({ preview, confirmationId: preview.confirmation_id, secondAsk: null }),
+    mutationFn: preview,
+    onSuccess: (bill) => setReview({ preview: bill, confirmationId: bill.confirmation_id, secondAsk: null }),
   });
 
   const place = useMutation({
@@ -53,7 +67,7 @@ export function useCheckout(cart: Cart | undefined, onPlaced?: () => void) {
       onPlaced?.();
       storeOrder(queryClient, result.order);
       await navigate(orderPath(result.order.order_id), { state: { justPlaced: true } });
-      void queryClient.invalidateQueries({ queryKey: cartKey });
+      void queryClient.invalidateQueries({ queryKey: basketKey });
       void queryClient.invalidateQueries({ queryKey: ordersKey });
     },
     onError: async (error) => {
@@ -61,12 +75,21 @@ export function useCheckout(cart: Cart | undefined, onPlaced?: () => void) {
       setRenewed(friendlyError(error));
       setReview(null);
       place.reset();
-      await queryClient.invalidateQueries({ queryKey: cartKey });
+      await queryClient.invalidateQueries({ queryKey: basketKey });
       check.mutate(); // only a preview: placing still needs a new press
     },
   });
 
-  const current = review && cart && cartSignature(review.preview.cart) === cartSignature(cart) ? review : null;
+  const current = review && basket && cartSignature(review.preview.cart) === cartSignature(basket) ? review : null;
+
+  // Once a bill has matched the basket and then stops matching, it is gone for good, even if the same dishes
+  // come back. Before the first match, the basket on screen may just be a moment behind the bill.
+  const [matched, setMatched] = useState<string | null>(null);
+  if (current && matched !== current.confirmationId) setMatched(current.confirmationId);
+  if (review && !current && matched === review.confirmationId) {
+    setReview(null);
+    setOutdated(true);
+  }
 
   // A new "yes" button appears where the old one was, so it waits a moment before it can be pressed.
   const pauseFor = current && (current.secondAsk || renewed) ? current.confirmationId : null;
@@ -84,11 +107,13 @@ export function useCheckout(cart: Cart | undefined, onPlaced?: () => void) {
     renewed,
     unsure: place.error instanceof ApiError && noClearAnswer(place.error),
     review: current,
+    outdated,
     checking: check.isPending,
     placing: place.isPending,
     error: place.error ?? check.error,
     check: () => {
       setRenewed(null);
+      setOutdated(false);
       place.reset();
       check.mutate();
     },

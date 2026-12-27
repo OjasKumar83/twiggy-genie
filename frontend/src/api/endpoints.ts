@@ -23,5 +23,11 @@ export const ENDPOINTS = {
   orderEvents: (orderId: string) => `/orders/${id(orderId)}/events`,
   saved: '/saved',
   savedDish: (dishId: string) => `/saved/${id(dishId)}`,
+  groups: '/groups',
+  group: (groupId: string) => `/groups/${id(groupId)}`,
+  groupDish: (groupId: string, dishId: string) => `/groups/${id(groupId)}/dishes/${id(dishId)}`,
+  groupLine: (groupId: string, lineId: number) => `/groups/${id(groupId)}/lines/${lineId}`,
+  groupOffer: (groupId: string) => `/groups/${id(groupId)}/offer`,
+  groupPreview: (groupId: string) => `/groups/${id(groupId)}/preview`,
   chat: '/chat',
 } as const;

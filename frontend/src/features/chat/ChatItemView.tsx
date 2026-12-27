@@ -1,10 +1,9 @@
-import { CircleCheck, ShieldAlert, TriangleAlert } from 'lucide-react';
-import { Bill } from '../../components/Bill';
+import { TriangleAlert } from 'lucide-react';
 import { Button } from '../../components/Button';
 import { GenieMark } from '../../components/GenieMark';
 import { Notice } from '../../components/States';
-import { rupees } from '../../lib/format';
 import styles from './Chat.module.css';
+import { ChatBill } from './ChatBill';
 import type { ChatItem } from './chatReducer';
 import { DishOptions } from './DishOptions';
 import { OrderCard } from './OrderCard';
@@ -14,13 +13,11 @@ import { ToolTrace } from './ToolTrace';
 interface ItemProps {
   item: ChatItem;
   answerable: boolean;
-  /** The cart no longer matches this bill. */
-  stale?: boolean;
   busy: boolean;
   onSay: (message: string, dishId?: string) => void;
 }
 
-export function ChatItemView({ item, answerable, stale, busy, onSay }: ItemProps) {
+export function ChatItemView({ item, answerable, busy, onSay }: ItemProps) {
   switch (item.kind) {
     case 'user':
       return (
@@ -41,39 +38,8 @@ export function ChatItemView({ item, answerable, stale, busy, onSay }: ItemProps
       );
     case 'tools':
       return <ToolTrace steps={item.steps} />;
-    case 'preview': {
-      const { cart, delivery_address, eta_minutes, warnings, second_ask } = item.preview;
-      return (
-        <div className={styles.card}>
-          {second_ask && (
-            <Notice tone="warn" icon={<ShieldAlert aria-hidden size={28} />}>
-              <p>
-                <strong>Please check once more. Nothing is ordered yet.</strong>
-              </p>
-            </Notice>
-          )}
-          <Bill cart={cart} address={delivery_address} etaMinutes={eta_minutes} warnings={warnings}>
-            {answerable && stale ? (
-              <Notice tone="warn">
-                <p>Your cart changed after this bill was made, so it can’t be used.</p>
-                <Button variant="secondary" onClick={() => onSay('Show my bill')}>
-                  Show the new bill
-                </Button>
-              </Notice>
-            ) : answerable ? (
-              <>
-                <Button wide large onClick={() => onSay('Yes, order')} icon={<CircleCheck aria-hidden size={24} />}>
-                  Yes, order
-                </Button>
-                <p className={styles.hint}>Total {rupees(cart.total)}. Nothing is ordered until you say yes.</p>
-              </>
-            ) : (
-              <p className={styles.hint}>This bill has been answered or replaced.</p>
-            )}
-          </Bill>
-        </div>
-      );
-    }
+    case 'preview':
+      return <ChatBill preview={item.preview} answerable={answerable} onSay={onSay} />;
     case 'options':
       return <DishOptions title={item.title} dishes={item.dishes} disabled={busy} onPick={(dish) => onSay(dish.name, dish.dish_id)} />;
     case 'order':

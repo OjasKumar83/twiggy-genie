@@ -10,11 +10,13 @@ import { PATHS } from '../../lib/paths';
 import { useDocumentTitle } from '../../lib/useDocumentTitle';
 import styles from './Auth.module.css';
 import { AuthLayout } from './AuthLayout';
+import { useReturnTo } from './returnTo';
 import { useSignIn } from './useSession';
 
 export function LoginPage() {
   useDocumentTitle('Sign in');
   const signIn = useSignIn();
+  const { state } = useReturnTo();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const submit = useMutation({ mutationFn: () => login(email.trim(), password), onSuccess: signIn });
@@ -58,7 +60,7 @@ export function LoginPage() {
           Sign in
         </Button>
         <p className={styles.center}>
-          New to Twiggy? <Link to={PATHS.signup}>Create an account</Link>
+          New to Twiggy? <Link to={PATHS.signup} state={state}>Create an account</Link>
         </p>
       </form>
     </AuthLayout>

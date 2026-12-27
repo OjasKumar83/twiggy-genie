@@ -13,11 +13,13 @@ import { joinAllergens } from './AllergyPicker';
 import styles from './Auth.module.css';
 import { AuthLayout } from './AuthLayout';
 import { emptyDraft, type SignupDraft, type StepProps, STEPS } from './signupSteps';
+import { useReturnTo } from './returnTo';
 import { useSignIn } from './useSession';
 
 export function SignupPage() {
   useDocumentTitle('Create account');
   const signIn = useSignIn();
+  const { state } = useReturnTo();
   const navigate = useNavigate();
   const [index, setIndex] = useState(0);
   const [draft, setDraft] = useState<SignupDraft>(emptyDraft);
@@ -58,7 +60,7 @@ export function SignupPage() {
   function back() {
     setErrors({});
     create.reset();
-    if (index === 0) void navigate(PATHS.welcome);
+    if (index === 0) void navigate(PATHS.welcome, { state });
     else setIndex(index - 1);
   }
 

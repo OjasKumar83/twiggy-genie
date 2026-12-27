@@ -1,6 +1,5 @@
-import { useState } from 'react';
-import type { Restaurant } from '../../api/types';
-import { AddControl } from '../../components/AddControl';
+import { type ReactNode, useState } from 'react';
+import type { Dish, Restaurant } from '../../api/types';
 import { DishImage } from '../../components/DishImage';
 import { ArrivesIn, Rating, Spice } from '../../components/Facts';
 import { RollingNumber } from '../../components/RollingNumber';
@@ -8,23 +7,29 @@ import { VegMark } from '../../components/VegMark';
 import { variantLabel } from '../../lib/dishImage';
 import { rupees } from '../../lib/format';
 import { allergenLabel } from '../../lib/labels';
-import { useCart } from '../cart/useCart';
 import { asSaved, HeartButton } from '../saved/HeartButton';
 import type { DishGroup } from './groupDishes';
 import styles from './Restaurant.module.css';
 
+/** What the menu is filling: the user's cart, or their part of a group order. */
+export interface MenuBasket {
+  quantityOf: (dishId: string) => number;
+  control: (dish: Dish) => ReactNode;
+  /** A group order goes to the host, so the time to this user's own address would be wrong. */
+  hideTime?: boolean;
+}
+
 interface Props {
   group: DishGroup;
   restaurant: Restaurant;
-  canOrder: boolean;
+  basket: MenuBasket;
 }
 
 /** One dish. Its versions are pills; the price, spice and allergens are always those of the chosen one. */
-export function DishGroupCard({ group, restaurant, canOrder }: Props) {
-  const { data: cart } = useCart();
-  const inCart = (id: string) => cart?.items.find((line) => line.dish_id === id)?.quantity;
-  // Opens on a version that is in the cart already, if there is one.
-  const [chosen, setChosen] = useState(() => (group.options.find((dish) => inCart(dish.dish_id)) ?? group.options[0]!).dish_id);
+export function DishGroupCard({ group, restaurant, basket }: Props) {
+  const { quantityOf, control, hideTime } = basket;
+  // Opens on a version that has been chosen already, if there is one.
+  const [chosen, setChosen] = useState(() => (group.options.find((dish) => quantityOf(dish.dish_id)) ?? group.options[0]!).dish_id);
   const dish = group.options.find((option) => option.dish_id === chosen) ?? group.options[0]!;
 
   return (
@@ -38,7 +43,7 @@ export function DishGroupCard({ group, restaurant, canOrder }: Props) {
         <p className={styles.facts}>
           <VegMark type={dish.veg_type} />
           <Rating value={dish.rating} />
-          <ArrivesIn minutes={dish.eta_minutes} />
+          {!hideTime && <ArrivesIn minutes={dish.eta_minutes} />}
         </p>
       </div>
       {group.options.length > 1 && (
@@ -55,10 +60,10 @@ export function DishGroupCard({ group, restaurant, canOrder }: Props) {
               />
               <span>
                 {variantLabel(option.name)} <small>{rupees(option.price)}</small>
-                {inCart(option.dish_id) && (
+                {quantityOf(option.dish_id) > 0 && (
                   <b>
-                    {inCart(option.dish_id)}
-                    <span className="visually-hidden"> in your cart</span>
+                    {quantityOf(option.dish_id)}
+                    <span className="visually-hidden"> chosen</span>
                   </b>
                 )}
               </span>
@@ -76,7 +81,7 @@ export function DishGroupCard({ group, restaurant, canOrder }: Props) {
         <strong>
           <RollingNumber value={rupees(dish.price)} />
         </strong>
-        <AddControl key={dish.dish_id} dish={dish} disabled={!canOrder} />
+        {control(dish)}
       </div>
     </li>
   );

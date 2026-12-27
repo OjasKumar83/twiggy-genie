@@ -4,9 +4,9 @@ const visible = (element: Element) => element.getClientRects().length > 0;
 
 /**
  * Sends a small copy of the dish's picture in an arc from where it was added to wherever the cart is now.
- * Anything marked data-cart-target can receive it.
+ * Anything marked data-cart-target can receive it; a group order has its own target.
  */
-export function flyToCart(from: Element | null | undefined) {
+export function flyToCart(from: Element | null | undefined, into = '[data-cart-target]') {
   if (!from || !window.matchMedia(MOTION_OK).matches) return;
   const card = from.closest<HTMLElement>('[data-dish]');
   // A card whose picture is elsewhere on the page says where, with data-picture.
@@ -14,7 +14,7 @@ export function flyToCart(from: Element | null | undefined) {
   if (!picture) return;
   const start = picture.getBoundingClientRect();
   if (!start.width) return;
-  const target = [...document.querySelectorAll('[data-cart-target]')].find(visible);
+  const target = [...document.querySelectorAll(into)].find(visible);
   const end = target?.getBoundingClientRect() ?? new DOMRect(innerWidth / 2 - 20, innerHeight - 130, 40, 40);
 
   const size = Math.min(start.width, start.height, 180);

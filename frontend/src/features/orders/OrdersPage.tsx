@@ -5,6 +5,7 @@ import { dayAndTime, rupees } from '../../lib/format';
 import { orderPath, PATHS } from '../../lib/paths';
 import { bestPlate } from '../../lib/plates';
 import { useDocumentTitle } from '../../lib/useDocumentTitle';
+import { OpenGroups } from '../groups/OpenGroups';
 import styles from './Orders.module.css';
 import { isActive, STATUS } from './status';
 import { useOrders } from './useOrders';
@@ -16,6 +17,7 @@ export function OrdersPage() {
   return (
     <div className={styles.page}>
       <h1>Your orders</h1>
+      <OpenGroups />
       {orders.isPending ? (
         <Loading label="Finding your orders…" cards={3} />
       ) : orders.isError ? (
