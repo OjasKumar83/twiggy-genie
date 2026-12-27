@@ -139,3 +139,71 @@ async def test_hindi_script_finds_dishes():
         found = await c.ok("search_restaurants", query="चिकन बिरयानी चाहिए")
         assert found["match"] == "exact" and all("Chicken Biryani" in d["name"] for d in dishes(found))
         assert all(d["spice_level"] >= 4 for d in dishes(await c.ok("search_restaurants", query="कुछ तीखा")))
+
+
+@pytest.mark.parametrize(
+    ("text", "avoid"),
+    [
+        ("I have a peanut allergy", ["peanut"]),
+        ("allergic to peanuts and shellfish", ["peanut", "shellfish"]),
+        ("I'm allergic to peanuts, get me prawn curry", ["peanut"]),
+        ("no peanuts or dairy please", ["dairy", "peanut"]),
+        ("I can't eat nuts", ["peanut", "tree_nut"]),
+        ("mujhe mungfali se allergy hai", ["peanut"]),
+        ("bina moongphali wala dosa", ["peanut"]),
+        ("mujhe doodh aur ande se bahut allergy hai", ["dairy", "egg"]),
+        ("मुझे मूंगफली से एलर्जी है", ["peanut"]),
+        ("काजू और बादाम से एलर्जी है", ["tree_nut"]),
+        ("अंडा नहीं चाहिए", ["egg"]),
+        ("mujhe egg se allergy nahi hai", []),
+        ("kaju katli aur egg roll", []),
+    ],
+)
+def test_allergies_are_understood_in_english_hinglish_and_hindi(text, avoid):
+    assert query.parse(text).avoid == avoid
+
+
+@pytest.mark.parametrize(
+    ("text", "price"),
+    [
+        ("150 के अंदर", 150),
+        ("तीन सौ रुपये से कम में", 300),
+        ("teen sau ke andar", 300),
+        ("ढाई सौ तक", 250),
+        ("दो गुलाब जामुन", None),
+    ],
+)
+def test_limits_in_hindi(text, price):
+    assert query.parse(text).max_price == price
+
+
+def test_kaju_katli_is_still_a_dish():
+    assert query.parse("kaju katli").words == query.parse("काजू katli").words == ["kaju", "katli"]
+    assert query.parse("कम तीखा").mild and query.parse("तीखा नहीं").mild
+
+
+@pytest.mark.parametrize(
+    ("text", "low", "high"),
+    [
+        ("level 5 spicy hai kya", 5, None),
+        ("spice level 4 noodles", 4, None),
+        ("level 2 spicy", 2, 2),
+        ("under level 3", None, 3),
+        ("5 dosas", None, None),
+        ("लेवल 5 तीखा", 5, None),
+    ],
+)
+def test_spice_levels(text, low, high):
+    parsed = query.parse(text)
+    assert (parsed.min_spice, parsed.max_spice) == (low, high)
+
+
+def test_words_written_together():
+    assert query.parse("vegmanchurian").words == ["manchurian"] and query.parse("vegmanchurian").veg
+    assert query.parse("vegetable biryani").words == ["vegetable", "biryani"]
+
+
+def test_hotter_and_hottest():
+    assert query.parse("something even more spicy").hotter and query.parse("zyada teekha").hotter
+    assert query.parse("the spiciest noodles").hottest and not query.parse("spicy noodles").hotter
+    assert query.parse("zyada spicy nahi").mild and not query.parse("zyada spicy nahi").hotter

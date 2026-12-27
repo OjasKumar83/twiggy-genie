@@ -47,7 +47,7 @@ def ask(monkeypatch):
         return asyncio.run(go()).model
 
     run.asked, run.down = [], {}
-    monkeypatch.setattr(llm, "_post", post)
+    monkeypatch.setattr(llm, "post", post)
     return run
 
 

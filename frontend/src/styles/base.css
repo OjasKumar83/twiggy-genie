@@ -5,13 +5,14 @@
 }
 
 html {
+  scrollbar-color: var(--line-strong) transparent;
   -webkit-text-size-adjust: 100%;
 }
 
 body {
   margin: 0;
   min-height: 100dvh;
-  background: var(--bg);
+  background: var(--room);
   color: var(--ink);
   font-family: var(--font);
   font-size: var(--text-body);
@@ -104,7 +105,7 @@ textarea {
   padding: var(--space-3) var(--space-4);
   border: 1.5px solid var(--line-strong);
   border-radius: var(--radius-m);
-  background: var(--surface);
+  background: var(--card);
   color: var(--ink);
   transition: border-color 0.15s, box-shadow 0.15s;
 }
@@ -169,6 +170,20 @@ main:focus {
 
 .skip-link:focus {
   transform: none;
+}
+
+/* While the look changes, the new one is uncovered by a growing circle (features/room/switchTheme.ts), not faded in. */
+[data-switching]::view-transition-old(root),
+[data-switching]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* Under the circle everything already has its new colour. */
+[data-switching] *,
+[data-switching] *::before,
+[data-switching] *::after {
+  transition: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

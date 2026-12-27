@@ -47,28 +47,29 @@ def _for_provider(messages: list[dict], model: Model) -> list[dict]:
                     p | {"extra_content": c.get("extra_content") or unsigned}
                     for p, c in zip(plain, calls, strict=True)
                 ]
-            message = message | {"tool_calls": plain}
-        ready.append(message)
+            ready.append(message | {"tool_calls": plain})
+        else:
+            ready.append(message)
     return ready
 
 
 @lru_cache
-def _client() -> httpx2.AsyncClient:
+def client() -> httpx2.AsyncClient:
     """One client for all requests: it keeps connections open, and starting one takes 14 ms."""
     return httpx2.AsyncClient(limits=httpx2.Limits(max_connections=200, keepalive_expiry=30))
 
 
-async def _post(model: Model, body: dict, silence: float) -> AsyncIterator[str]:
+async def post(model: Model, body: dict, silence: float) -> AsyncIterator[str]:
     """Send one request and yield the lines of the streamed answer."""
     timeout = httpx2.Timeout(silence, connect=min(silence, 5))
     url, headers = f"{model.url}/chat/completions", {"Authorization": f"Bearer {model.key}"}
-    async with _client().stream("POST", url, json=body, headers=headers, timeout=timeout) as response:
+    async with client().stream("POST", url, json=body, headers=headers, timeout=timeout) as response:
         response.raise_for_status()
         async for line in response.aiter_lines():
             yield line
 
 
-def _merge_tool_call(calls: list[dict], delta: dict) -> None:
+def merge_tool_call(calls: list[dict], delta: dict) -> None:
     index = delta.get("index") or 0
     while len(calls) <= index:
         calls.append({"id": "", "type": "function", "function": {"name": "", "arguments": ""}})
@@ -78,6 +79,42 @@ def _merge_tool_call(calls: list[dict], delta: dict) -> None:
         call["extra_content"] = extra
     call["function"]["name"] += function.get("name") or ""
     call["function"]["arguments"] += function.get("arguments") or ""
+
+
+def _request(
+    model: Model, messages: list[dict], tools: list[dict], temperature: float, must_call: bool, thinking: bool
+) -> dict:
+    body = {
+        "model": model.name,
+        "messages": _for_provider(messages, model),
+        "temperature": temperature,
+        "max_tokens": 2048,
+        "stream": True,
+        "stream_options": {"include_usage": True},
+    }
+    if tools:
+        body |= {"tools": tools, "tool_choice": "required" if must_call else "auto"}
+    if not thinking:
+        # The best model decides as well without it, and answers in about 1 second, not 7.
+        body |= model.options
+    return body
+
+
+def _read_line(line: str, reply: Reply) -> str:
+    """Add one line of the streamed answer to the reply. Returns the new text in it."""
+    if not line.startswith("data:") or line[5:].strip() == "[DONE]":
+        return ""
+    chunk, new = json.loads(line[5:]), ""
+    if usage := chunk.get("usage"):
+        reply.tokens_in = usage.get("prompt_tokens") or 0
+        reply.tokens_out = usage.get("completion_tokens") or 0
+    for choice in chunk.get("choices") or []:
+        delta = choice.get("delta") or {}
+        for call in delta.get("tool_calls") or []:
+            merge_tool_call(reply.tool_calls, call)
+        new += delta.get("content") or ""
+    reply.text += new
+    return new
 
 
 async def stream(
@@ -96,19 +133,7 @@ async def stream(
         tried.add(model)
         reply = Reply(model=model.name)
         thinking = model.thinks and bool(tools)
-        body = {
-            "model": model.name,
-            "messages": _for_provider(messages, model),
-            "temperature": temperature,
-            "max_tokens": 2048,
-            "stream": True,
-            "stream_options": {"include_usage": True},
-        }
-        if tools:
-            body |= {"tools": tools, "tool_choice": "required" if must_call else "auto"}
-        if not thinking:
-            # The best model decides as well without it, and answers in about 1 second, not 7.
-            body |= model.options
+        body = _request(model, messages, tools, temperature, must_call, thinking)
         try:
             awake, reply.queued = not router.is_resting(model), router.start(model)
             if reply.queued:
@@ -118,20 +143,9 @@ async def stream(
                     continue
             # A model that thinks may be silent for long, but only if it is the first one we ask.
             silence = SLOW if thinking and len(tried) == 1 else min(QUICK, left)
-            async for line in _post(model, body, silence):
-                if not line.startswith("data:") or line[5:].strip() == "[DONE]":
-                    continue
-                chunk = json.loads(line[5:])
-                if usage := chunk.get("usage"):
-                    reply.tokens_in = usage.get("prompt_tokens") or 0
-                    reply.tokens_out = usage.get("completion_tokens") or 0
-                for choice in chunk.get("choices") or []:
-                    delta = choice.get("delta") or {}
-                    for call in delta.get("tool_calls") or []:
-                        _merge_tool_call(reply.tool_calls, call)
-                    if text := delta.get("content"):
-                        reply.text += text
-                        yield text
+            async for line in post(model, body, silence):
+                if text := _read_line(line, reply):
+                    yield text
             if reply.text.strip() or reply.tool_calls:
                 router.worked(model)
                 yield reply

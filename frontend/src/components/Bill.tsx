@@ -18,7 +18,7 @@ interface BillProps {
 export function Bill({ cart, address, etaMinutes, warnings, children }: BillProps) {
   return (
     <div className={styles.bill}>
-      <div className={styles.paper}>
+      <div className={styles.paper} data-paper>
         <p className={styles.from}>Your bill from</p>
         <p className={styles.name}>{cart.restaurant_name}</p>
         <ul className={styles.lines}>

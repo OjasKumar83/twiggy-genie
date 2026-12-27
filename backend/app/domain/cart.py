@@ -1,3 +1,5 @@
+"""The cart: one restaurant at a time, and every dish is checked for safety before it goes in."""
+
 from collections import Counter
 
 from sqlalchemy import update

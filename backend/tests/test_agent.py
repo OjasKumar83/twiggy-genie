@@ -8,7 +8,7 @@ import uuid
 import httpx2
 import pytest
 
-from app.agent import gate, listen, llm, state, taste
+from app.agent import claims, gate, listen, llm, state, taste
 from app.agent.graph import summarise
 from tests.conftest import BASE, Script
 
@@ -21,6 +21,9 @@ DOSA = "D0001"  # ₹343, Bengaluru
         "yes", "Yes!", "yes please", "ok", "haan", "haan ji", "haan kar do", "place it", "yes, place it",
         "go ahead", "confirm the order", "theek hai", "Yes, order", "हाँ", "ठीक है", "👍 yes",
         "यस", "ओके", "ऑर्डर कर दो", "हाँ ऑर्डर कर दो", "जी हाँ", "हाँ जी, कर दीजिए",
+        "हाँ, आडर कर दो", "हाँ, ओडर कर दो.", "HAN, order कर दो.",
+        "order", "order please", "ऑर्डर", "ha", "ha bhai karde order", "haan bhai kr do", "chalo theek hai",
+        "ha laga do",
     ],
 )  # fmt: skip
 def test_clear_yes(text):
@@ -33,7 +36,9 @@ def test_clear_yes(text):
         "", "no", "yes but make it three", "haan do kar do", "ok what about dessert", "make it two",
         "yes or no?", "not yes", "don't place it", "is it spicy", "order biryani", "please", "👍",
         "yes and add a lassi", "cancel it", "nahi", "yes 2", "okay wait",
-        "जी", "ऑर्डर", "नहीं", "मत कर दो", "हाँ दो कर दो", "ऑर्डर कैंसल कर दो",
+        "ya gulab", "my order", "order?", "ha ha ha", "kardo bhai ek plate order fir",
+        "pani puri laga de bhai",
+        "जी", "नहीं", "मत कर दो", "हाँ दो कर दो", "ऑर्डर कैंसल कर दो",
     ],
 )  # fmt: skip
 def test_not_a_clear_yes(text):
@@ -221,8 +226,9 @@ def test_a_cart_changed_elsewhere_gets_a_new_bill_not_an_order(model, user):
 def test_false_claim_of_an_order_is_corrected(model, user):
     sign_up(user)
     model.steps = [order("dosa"), "Order confirmed! It will arrive soon."]
-    assert "nothing is ordered yet" in spoken(say(user, "a dosa"))
-    assert "nothing is ordered yet" not in spoken(say(user, "yes"))
+    said = spoken(say(user, "a dosa"))
+    assert "confirmed" not in said and said.endswith("Shall I place the order?")
+    assert spoken(say(user, "yes")).startswith("All set!")
 
 
 @pytest.mark.parametrize(
@@ -292,7 +298,7 @@ def test_allergy_mentioned_later_empties_an_unsafe_cart(model, user):
     model.steps = [("show_bill", {})]
     events = say(user, "wait, I am allergic to tree nuts. show the bill")
     assert "preview" not in names(events) and cart(user) == {}
-    assert facts(model)["what_happened"][0]["did"] == "took_out"
+    assert spoken(events).startswith("I saved your tree nut allergy to your profile")
 
 
 def test_an_unsafe_wish_gets_safe_cards_and_a_reason(model, user):
@@ -487,9 +493,9 @@ def test_a_vague_wish_gets_one_question_and_then_action(model, user):
 def test_a_hot_dish_for_me_ignores_dads_limit_but_not_the_budget(model, user):
     sign_up(user)
     user.post("/api/cart/items", json={"dish_id": DOSA})
-    model.steps = [order("spicy dish", as_well=True, min_spice=4, max_spice=2), "Raise it?"]
-    say(user, "add something hot for me too, keep it all under 400")
-    assert "limit" in facts(model)["what_happened"][0]["why"] and cart(user) == {DOSA: 1}
+    model.steps = [order("spicy dish", as_well=True, min_spice=4, max_spice=2)]
+    events = say(user, "add something hot for me too, keep it all under 400")
+    assert "Your limit is ₹400. Shall I raise it?" in spoken(events) and cart(user) == {DOSA: 1}
     bill = last(say(user, "ok yes"), "preview")
     assert max(i["spice_level"] for i in bill["cart"]["items"]) >= 4 and len(bill["cart"]["items"]) == 2
     assert not bill["warnings"] and orders(user) == []
@@ -566,7 +572,7 @@ def test_long_chats_are_summarised(model, user):
 
 
 @pytest.mark.parametrize(
-    ("text", "claims"),
+    ("text", "is_claim"),
     [
         ("Your order has been placed.", True),
         ("Order confirmed! Enjoy.", True),
@@ -576,10 +582,19 @@ def test_long_chats_are_summarised(model, user):
         ("Two large Chole Bhature are on the way, arriving in 34 minutes.", True),
         ("Aapka khana raste mein hai", True),
         ("Say yes when you want it on its way.", False),
+        ("Dragon Kitchen 69 ne Pani Puri order kar di hai. Confirm karein?", True),  # a model really said it
+        ("Kya order kar du?", False),
+        ("Pani puri ऑर्डर कर दी है।", True),
+        ("क्या ऑर्डर कर दूँ?", False),
     ],
 )
-def test_claims_order_placed(text, claims):
-    assert gate.claims_order_placed(text) == claims
+def test_claims_order_placed(text, is_claim):
+    assert claims.claims_order_placed(text) == is_claim
+
+
+def test_a_promise_to_act_is_not_enough():
+    assert claims.claims_action("Sorry, I made a mistake. I'll clear the cart and order Pani Puri for you.")
+    assert not claims.claims_action("Shall I clear the cart and order Pani Puri for you?")
 
 
 @pytest.mark.parametrize(
@@ -609,3 +624,184 @@ def test_revoking_ends_ai_connections_but_keeps_this_browser(user):
     assert user.post("/api/auth/revoke-tokens").status_code == 200
     assert httpx2.post(f"{BASE}/mcp", json=call, headers=headers).status_code == 401
     assert user.get("/api/auth/me").status_code == 200
+
+
+# --- what went wrong in a real talk on the demo site ---
+
+MANCHURIAN = "veg manchurian"
+
+
+def in_delhi(client: httpx2.Client, model: Script, text: str = "get me veg manchurian") -> None:
+    sign_up(client, city="Delhi")
+    model.steps = [order(MANCHURIAN)]
+    say(client, text)
+    assert list(cart(client).values()) == [1]
+
+
+@pytest.mark.parametrize("text", ["ya gulab", "i only want one veg manchurian", "get me veg manchurian"])
+def test_a_dish_in_the_cart_is_not_doubled(model, user, text):
+    in_delhi(user, model)
+    model.steps = [order(MANCHURIAN)]
+    events = say(user, text)
+    assert list(cart(user).values()) == [1] and "preview" in names(events)
+    model.steps = [order(MANCHURIAN, 3)]
+    say(user, "make that three veg manchurian")
+    assert list(cart(user).values()) == [3]
+
+
+@pytest.mark.parametrize("as_well", [True, False])
+def test_one_more_does_add_to_it(model, user, as_well):
+    in_delhi(user, model)
+    model.steps = [order(MANCHURIAN, as_well=as_well)]
+    say(user, "one more veg manchurian")
+    assert list(cart(user).values()) == [2]
+
+
+def test_order_after_the_bill_expired_shows_it_again(model, user):
+    in_delhi(user, model)
+    model.steps = [("talk", {"text": "Quite spicy."})]
+    say(user, "how hot is that")
+    model.steps = []  # code alone does this
+    assert "preview" in names(say(user, "ha bhai karde order")) and orders(user) == []
+    assert "order" in names(say(user, "order")) and len(orders(user)) == 1
+
+
+def test_a_dish_from_elsewhere_asks_clearly_then_replaces(model, user):
+    in_delhi(user, model)
+    model.steps = [order("pani puri")]
+    events = say(user, "pani puri laga de bhai")
+    assert "Naya" in spoken(events) or "naya" in spoken(events)
+    say(user, "ha")
+    names_now = [i["name"] for i in user.get("/api/cart").json()["items"]]
+    assert len(names_now) == 1 and names_now[0].startswith("Pani Puri")
+
+
+@pytest.mark.parametrize("step", [order("pani puri"), ("empty_cart", {})])
+def test_remove_this_and_get_me_that_needs_no_question(model, user, step):
+    in_delhi(user, model)
+    model.steps = [step]
+    assert "preview" in names(say(user, "chalo fir isko hata do aur pani puri mangva do"))
+    assert [i["name"][:9] for i in user.get("/api/cart").json()["items"]] == ["Pani Puri"]
+
+
+def test_after_asking_for_spicy_a_named_dish_is_the_spicy_one(model, user):
+    sign_up(user, city="Delhi")
+    model.steps = [("show_dishes", {}), "Which one?", order(MANCHURIAN), "Order it?"]
+    say(user, "something spicy")
+    bill = last(say(user, "alright then get me veg manchurian"), "preview")
+    assert bill["cart"]["items"][0]["spice_level"] >= 4
+
+
+def test_is_this_level_5_is_about_the_dish_in_the_cart(model, user):
+    in_delhi(user, model)
+    level = user.get("/api/cart").json()["items"][0]["spice_level"]
+    model.steps = []  # code answers both of these
+    said = spoken(say(user, "par ye spicy level 5 hai kya"))
+    assert said.startswith("Nahi") and f"{level}" in said
+    cards = last(say(user, "arhe bhai level 5 spicy hai kya kuch"), "options")["dishes"]
+    assert {d["spice_level"] for d in cards} == {5}
+
+
+def test_a_bill_always_ends_by_asking_about_the_order(model, user):
+    sign_up(user, city="Delhi")
+    model.steps = [order(MANCHURIAN), "Added it. Do you like this dish?"]
+    assert spoken(say(user, "get me vegmanchurian")) == "Added it. Shall I place the order?"
+
+
+def test_something_spicy_is_spicy_whatever_the_model_sends(model, user):
+    sign_up(user, city="Delhi")
+    model.steps = [("show_dishes", {"cuisine": "North Indian", "min_spice": 0, "max_spice": 5}), "Which one?"]
+    assert all(d["spice_level"] >= 4 for d in last(say(user, "something spicy"), "options")["dishes"])
+
+
+def test_small_talk_cannot_repeat_an_old_question_about_the_cart(model, user):
+    in_delhi(user, model)
+    old = "Pani Puri add ho gaya hai. Naya cart shuru karoon?"
+    model.steps = [old, "Restaurant dish waisi hi banata hai."]
+    assert old not in spoken(say(user, "isme mirchi dalwa sakte ho kya"))
+
+
+@pytest.mark.parametrize(
+    "text", ["मेरा order कहा है? कितना time लगेगा?", "bhai mera order kahan hai", "where's my order"]
+)
+def test_where_is_my_order_never_depends_on_the_model(model, user, text):
+    in_delhi(user, model)
+    say(user, "yes")
+    model.steps = ["You have no order."]
+    events = say(user, text)
+    assert "no order" not in spoken(events) and "Finding your order" in json.dumps(events)
+
+
+def test_where_to_order_is_not_where_is_my_order():
+    asks = listen.asks_where_the_order_is
+    assert not asks("where can I order biryani") and not asks("biryani kahan se order karu")
+
+
+def test_genie_may_say_that_it_cannot_add_chilli(model, user):
+    in_delhi(user, model)
+    model.steps = ["Extra mirchi nahi daal sakte, dish jaisi hai waisi hi aati hai."]
+    assert "nahi daal sakte" in spoken(say(user, "isme extra mirchi dalwa sakte ho kya"))
+
+
+def test_a_dish_from_the_cart_does_not_sneak_into_the_next_wish(model, user):
+    in_delhi(user, model)
+    model.steps = [("order_dishes", {"dishes": [{"what": MANCHURIAN}, {"what": "pani puri"}]})]
+    assert "naya shuru karoon?" in spoken(say(user, "pani puri laga de bhai"))
+
+
+@pytest.mark.parametrize(
+    "text", ["is there something even more spicy?", "arhe bhai level 5 spicy hai kya kuch"]
+)
+def test_hotter_means_hotter_than_the_dishes_on_screen(model, user, text):
+    sign_up(user, city="Delhi")
+    model.steps = [("show_dishes", {"min_spice": 4, "max_spice": 4}), "Which one?"]
+    first = last(say(user, "something spicy"), "options")["dishes"]
+    model.steps = [("show_more", {}), "Which one?"]
+    second = last(say(user, text), "options")["dishes"]
+    assert max(d["spice_level"] for d in first) == 4 and {d["spice_level"] for d in second} == {5}
+
+
+@pytest.mark.parametrize(
+    "claim",
+    [
+        "Your Veg Manchurian is now spicier than before. Confirm?",
+        "That bumps the spice level to 5 out of 5. Confirm?",
+        "Would you like to add extra chili to make it hotter?",
+        "The bill is ₹9999. Confirm?",
+        "Your order is confirmed!",
+        "This dish is peanut-free. Confirm?",
+    ],
+)
+def test_an_untrue_sentence_is_never_shown(model, user, claim):
+    sign_up(user, city="Delhi")
+    model.steps = [order(MANCHURIAN, min_spice=4, max_spice=4), claim]
+    said = spoken(say(user, "get me the special veg manchurian from there"))
+    assert claim not in said and said.startswith("Here is your bill: 1 x Veg Manchurian")
+
+
+def test_an_english_reply_to_hinglish_is_never_shown(model, user):
+    sign_up(user, city="Delhi")
+    model.steps = [order(MANCHURIAN), "Would you like to confirm this order?"]
+    assert spoken(say(user, "bhai ek veg manchurian mangva do")).startswith("Yeh raha aapka bill")
+
+
+def test_a_true_sentence_is_shown_as_it_is(model, user):
+    sign_up(user, city="Delhi")
+    model.steps = [order(MANCHURIAN, min_spice=4, max_spice=4), "It is spice level 4 of 5. Shall I order it?"]
+    assert spoken(say(user, "get me a veg manchurian")) == "It is spice level 4 of 5. Shall I order it?"
+
+
+def test_genie_cannot_say_that_nothing_is_hotter_without_looking(model, user):
+    sign_up(user, city="Delhi")
+    model.steps = [("show_dishes", {"min_spice": 4, "max_spice": 4}), "Which one?"]
+    say(user, "something spicy")
+    model.steps = [
+        "Nothing is spicier than level 4.",
+        ("show_dishes", {}),
+        "These are the hottest. Which one?",
+    ]
+    events = say(user, "why is nothing spicier than that")
+    assert (
+        "Nothing is spicier" not in spoken(events)
+        and last(events, "options")["dishes"][0]["spice_level"] == 5
+    )

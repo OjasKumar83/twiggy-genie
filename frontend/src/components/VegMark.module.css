@@ -14,3 +14,16 @@
 .mark[data-type='egg'] {
   color: var(--egg);
 }
+
+/* The square keeps the exact colours printed on Indian packaging; only the word beside it is lighter. */
+.mark svg {
+  color: #0e6b2e;
+}
+
+.mark[data-type='nonveg'] svg {
+  color: #8b3a1a;
+}
+
+.mark[data-type='egg'] svg {
+  color: #8a5b00;
+}

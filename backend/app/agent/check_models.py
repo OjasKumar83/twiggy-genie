@@ -25,11 +25,11 @@ async def check(model: router.Model) -> str:
         body |= model.options
     started, calls = time.monotonic(), []
     try:
-        async for line in llm._post(model, body, llm.SLOW):
+        async for line in llm.post(model, body, llm.SLOW):
             if line.startswith("data:") and line[5:].strip() != "[DONE]":
                 for choice in json.loads(line[5:]).get("choices") or []:
                     for call in (choice.get("delta") or {}).get("tool_calls") or []:
-                        llm._merge_tool_call(calls, call)
+                        llm.merge_tool_call(calls, call)
     except Exception as error:
         status = getattr(getattr(error, "response", None), "status_code", "")
         hint = {401: "check the key", 402: "no credit left", 403: "check the key"} | {

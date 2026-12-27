@@ -3,8 +3,8 @@
   grid-template-columns: var(--tap) 2rem var(--tap);
   height: var(--tap);
   border-radius: var(--radius-pill);
-  background: var(--ink);
-  color: var(--surface);
+  background: var(--accent);
+  color: var(--on-accent);
   animation: open 0.35s var(--ease-out);
 }
 
@@ -19,7 +19,7 @@
 }
 
 .stepper button:hover:not(:disabled) {
-  background: rgb(255 255 255 / 0.16);
+  background: rgb(0 0 0 / 0.12);
 }
 
 .stepper button:active:not(:disabled) {

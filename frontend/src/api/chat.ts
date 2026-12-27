@@ -1,5 +1,5 @@
 import { ENDPOINTS } from './endpoints';
-import { ApiError, send } from './http';
+import { ApiError, request, send } from './http';
 import { readSse } from './sse';
 import type { Cart, Order, VegType } from './types';
 
@@ -43,6 +43,7 @@ export type ChatEvent =
   | { type: 'options'; data: { title: string; dishes: DishOption[] } }
   | { type: 'suggestions'; data: { chips: string[] } }
   | { type: 'memory'; data: GenieMemory }
+  | { type: 'profile'; data: { diet: string; allergens: string[] } }
   | { type: 'error'; data: { message: string } }
   | { type: 'done'; data: Record<string, never> };
 
@@ -63,6 +64,7 @@ const EVENT_TYPES = new Set<string>([
   'options',
   'suggestions',
   'memory',
+  'profile',
   'error',
   'done',
 ]);
@@ -82,6 +84,12 @@ export async function getHistory(): Promise<ChatHistory> {
 
 export async function resetChat(): Promise<void> {
   await send(ENDPOINTS.chat, { method: 'DELETE' });
+}
+
+/** The words in a recording. Empty if nobody spoke. */
+export async function hear(clip: Blob, language: 'en' | 'hi', signal: AbortSignal): Promise<string> {
+  const heard = await request<{ text: string }>(ENDPOINTS.voice(language), { method: 'POST', body: clip, signal });
+  return heard.text;
 }
 
 /** `dishId` is set when the message is a tap on a dish card. */

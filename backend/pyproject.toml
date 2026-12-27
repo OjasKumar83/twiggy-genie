@@ -5,5 +5,22 @@ pythonpath = ["."]
 line-length = 110
 target-version = "py311"
 [tool.ruff.lint]
-select = ["E", "F", "I", "B", "UP", "C4", "PERF", "PIE", "RET", "SIM"]
+select = [
+    "E", "F", "I", "B", "UP", "C4", "PERF", "PIE", "RET", "SIM",
+    "ARG",     # arguments nobody uses
+    "C90",     # functions that do too much
+    "PLW",     # likely mistakes
+    "RUF100",  # ignores that are no longer needed
+    "S",       # security
+    "T20",     # forgotten prints
+]
 ignore = ["SIM905"]  # a long word list reads better as one string
+
+[tool.ruff.lint.mccabe]
+max-complexity = 12
+
+[tool.ruff.lint.per-file-ignores]
+"app/agent/hands.py" = ["ARG002"]         # every action has the same shape, also those without a detail
+"app/agent/check_models.py" = ["T201"]    # a command: printing is its job
+"evals/*" = ["ARG005", "S105", "S311", "S603", "T201"]  # commands with made-up users and random orders
+"tests/*" = ["ARG", "S101", "S105"]       # asserts, made-up passwords and stand-ins with unused arguments

@@ -9,6 +9,7 @@ import { friendlyError } from '../../lib/messages';
 import { groupPath } from '../../lib/paths';
 import { cartKey } from '../cart/useCart';
 import { isActive } from '../orders/status';
+import { room } from '../room/engine';
 import { groupNews } from './group';
 
 export const groupKey = (groupId: string) => ['group', groupId] as const;
@@ -83,6 +84,7 @@ export function useGroupActions(groupId: string) {
         { dishId: dish.dish_id, run: () => setGroupQuantity(groupId, dish.dish_id, 1) },
         {
           onSuccess: () => {
+            if (card) room.drop(card);
             flyToCart(card, '[data-group-target]');
             toast(`Added ${dish.name} to the group order`, 'said');
           },

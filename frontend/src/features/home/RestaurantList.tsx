@@ -65,7 +65,7 @@ export function RestaurantList() {
           <Ambient>
             <ul ref={grid} className={styles.grid}>
               {shown.map((restaurant) => (
-                <li key={restaurant.restaurant_id} data-flip-id={restaurant.restaurant_id}>
+                <li key={restaurant.restaurant_id} data-reflow={restaurant.restaurant_id}>
                   <RestaurantCard restaurant={restaurant} offer={offers?.get(restaurant.restaurant_id)} />
                 </li>
               ))}

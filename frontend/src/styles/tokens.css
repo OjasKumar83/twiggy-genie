@@ -1,5 +1,7 @@
-/* Every fixed value the design uses. Only the stage colours change, with the dish in front. */
+/* Every fixed value the design uses. Only the room and stage colours change, with the dish in front. */
 :root {
+  color-scheme: light;
+
   --font: 'Mona Sans Variable', 'Segoe UI', system-ui, sans-serif;
 
   --text-label: 0.9375rem;
@@ -36,14 +38,20 @@
   --shadow-card: 0 0 0 1px rgb(20 22 26 / 0.06), 0 1px 2px rgb(20 22 26 / 0.05), 0 8px 24px -14px rgb(20 22 26 / 0.18);
   --shadow-lift: 0 0 0 1px rgb(20 22 26 / 0.06), 0 4px 8px -2px rgb(20 22 26 / 0.08), 0 24px 48px -20px rgb(20 22 26 / 0.32);
 
-  /* Quiet greys, so the food is what stands out, and one green for what is chosen. */
-  --bg: #f5f6f8;
+  /* The colour every page sits in. It follows the dish in front; features/room/engine.ts sets it. */
+  --room: #eef3f1;
+
+  --card: rgb(255 255 255 / 0.78);
+  --card-strong: #ffffff;
   --surface: #ffffff;
-  --surface-alt: #eceef2;
+  --surface-alt: color-mix(in srgb, var(--room) 94%, black);
+  --line: rgb(20 22 26 / 0.12);
+  --line-strong: #767d89;
   --ink: #14161a;
   --ink-soft: #555b66;
-  --line: #e1e4ea;
-  --line-strong: #7e8591;
+  --on-light: #1c1712;
+
+  /* Green, for the one thing to press next and for what is chosen. */
   --accent: #0a6c62;
   --on-accent: #ffffff;
   --accent-strong: #085a52;
@@ -57,13 +65,65 @@
   /* Colours that carry a meaning. */
   --veg: #0e6b2e;
   --nonveg: #8b3a1a;
-  --egg: #8a5b00;
+  --egg: #7a5000;
   --danger: #a11c1c;
   --danger-soft: #fdeceb;
   --success: #136434;
   --success-soft: #e4f4e9;
   --warn-ink: #5c3b00;
   --warn-soft: #fff1cf;
-  --star: #b87400;
+  --star: #a66800;
   --focus: #1a5fb4;
+}
+
+/* The colour look: the same room after dark, as deep as the food. */
+[data-theme='colour'] {
+  color-scheme: dark;
+
+  /* A hairline of light along the top edge, as glass has, and a soft shadow below. */
+  --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 12px 32px -20px rgb(0 0 0 / 0.6);
+  --shadow-lift: inset 0 1px 0 rgb(255 255 255 / 0.14), 0 6px 14px -4px rgb(0 0 0 / 0.3), 0 28px 56px -20px rgb(0 0 0 / 0.65);
+
+  --room: #0a3427;
+
+  /* Everything else is the room with a little light on it, so all of it changes together. */
+  --card: rgb(255 255 255 / 0.07);
+  --card-strong: rgb(255 255 255 / 0.14);
+  --surface: color-mix(in srgb, var(--room) 91%, white);
+  --surface-alt: color-mix(in srgb, var(--room) 83%, white);
+  --line: rgb(255 255 255 / 0.15);
+  --line-strong: rgb(255 255 255 / 0.5);
+  --ink: #fdf7ed;
+  --ink-soft: #ded8cd;
+
+  /* Turmeric, which is too pale to see on white, takes the place of green. */
+  --accent: #ffc857;
+  --on-accent: #2b1a02;
+  --accent-strong: #ffd98a;
+  --accent-soft: color-mix(in srgb, var(--room) 76%, #ffc857);
+  --on-accent-soft: #ffe9bd;
+
+  --veg: #a0edb5;
+  --nonveg: #ffc2a6;
+  --egg: #ffd27a;
+  --danger: #ffc0b8;
+  --danger-soft: color-mix(in srgb, var(--room) 72%, #b3261e);
+  --success: #a6efbd;
+  --success-soft: color-mix(in srgb, var(--room) 74%, #1f9d55);
+  --warn-ink: #ffe3a6;
+  --warn-soft: color-mix(in srgb, var(--room) 78%, #c98a1b);
+  --star: #ffc857;
+  --focus: #9ecbff;
+}
+
+/* The bill is paper in both looks, because it is what you are asked to read. In the colour look nothing else is light. */
+[data-paper] {
+  --surface: #fbf5ea;
+  --line: #ddd2c0;
+  --ink: #1c1712;
+  --ink-soft: #5e5548;
+  --success: #136434;
+
+  background: var(--surface);
+  color: var(--ink);
 }

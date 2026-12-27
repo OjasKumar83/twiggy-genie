@@ -6,6 +6,8 @@ import { MOTION_OK } from '../../lib/motion';
 import { PATHS } from '../../lib/paths';
 import { toneFor } from '../../lib/plates';
 import { useMediaQuery } from '../../lib/useMediaQuery';
+import { Backdrop } from '../room/Backdrop';
+import { ThemeButton } from '../room/ThemeButton';
 import { PlateTable, type TableHandle } from '../table/PlateTable';
 import { Stage } from '../table/Stage';
 import styles from './Auth.module.css';
@@ -44,10 +46,12 @@ export function AuthLayout({ children, compact }: { children: ReactNode; compact
         )}
       </Stage>
       <div className={styles.side}>
+        <Backdrop />
         <header className={styles.top}>
           <Link to={PATHS.welcome} aria-label="Twiggy start page">
             <Wordmark />
           </Link>
+          <ThemeButton />
         </header>
         <main className={styles.main}>{children}</main>
       </div>

@@ -70,6 +70,21 @@ Why Twiggy Genie works the way it does. Newest decisions go at the bottom of eac
   yes, `agent/gate.py` decides and our code places the order. "Yes, but make it three" is a change, not a yes.
 - **Yes is matched against a short list of words, not judged by a model**, so it is predictable and testable.
   "do" counts only inside phrases such as "kar do", because in Hindi it also means two.
+- **A clear no is matched in code too.** An audit refused ten bills, and Genie got seven wrong: the model asked again,
+  and the next "yes" ordered. Now "no", "cancel that" or "rehne do" withdraws the bill without a model.
+- **An allergy said in the chat is saved to the profile.** It used to live only in the chat, so a dish that was already
+  in the cart could still be ordered from the website. We save only the user's own allergy, and we say so.
+- **The model reports an allergy in a field, and code acts on it.** We first grew a list of wordings, and each new
+  conversation found one that was missing. On eight wordings our lists did not know, the field caught six, with no
+  false alarm on four other messages. It missed two about milk and paneer, so the lists and the labels stay too.
+- **Every number in a reply must be in the facts**, not only prices. A model once made up a delivery time in Hindi.
+- **Bills in Hindi use fixed sentences.** A small free model said that an order was placed before it was.
+- **The model does not get the user's name.** It does not need it, and once mixed it into a sentence.
+- **One card per dish when the dishes cannot come together.** In this dataset every dish belongs to one kind of
+  restaurant, so "biryani, dosa and gulab jamun" can never be one order. Genie shows one of each and says why.
+- **Too expensive is not the same as unavailable.** Genie now names the cheapest total and asks to raise the limit.
+- **Every outcome has a fixed sentence in three languages.** "I could not do that" used to appear after things that had
+  worked, whenever the model was slow.
 - **Genie is a real MCP client** of our own `/mcp`, so it gets no shortcut around the rules.
 - **LangGraph, with one typed state.** The first version was a loop in which the model called every tool itself.
   It forgot context, took 5 to 36 seconds and sometimes skipped a step. Now it makes one choice, code does the
@@ -104,6 +119,36 @@ Why Twiggy Genie works the way it does. Newest decisions go at the bottom of eac
   chose the same actions in our test. Earlier, without it, the model swapped a level 2 dish for a level 3 one and
   called it milder. Code now does that comparison. The smallest model, Lightning, still needs reasoning to choose well.
 - **Settings errors never print values.** A missing setting once printed part of a key to the terminal.
+
+- **The model's sentence is checked before anybody sees it.** In a real talk on our demo site, Genie said that a
+  second Pani Puri "bumps the spice level to 5" and offered extra chilli that no restaurant can add. Now code
+  compares each sentence after an action with the facts: spice, prices, what is in the cart, and whether anything
+  was ordered. If it is wrong, a fixed sentence takes its place. The reply appears at once instead of word by word.
+- **Naming a dish sets it, "one more" adds it.** Saying "order" once doubled a dish that was already in the cart.
+- **"Hotter" is a comparison, so code makes it.** Search only knew "spicy", which is level 4 or more. Genie then
+  claimed that nothing was hotter, while Delhi had level 5 dishes. "Hotter", "the spiciest" and "level 5" now have
+  exact meanings, in English, Hinglish and Hindi.
+- **A bill always ends with a question about the order.** A yes places it, so "do you like it?" must not be the
+  last question.
+
+## Voice
+
+- **We record, and our server turns it into text.** The first version used the browser's own speech service. Brave
+  has the button but not the service, so every try failed. Recording works in every modern browser.
+- **Free Whisper models: Groq first, then Cloudflare.** Both got our test sentence right, in 0.6 and 1.6 seconds.
+  On a computer, Chrome's own service runs alongside. It shows the words live, and it is the backup.
+- **Hindi has its own model and hint.** The first version gave Whisper an English hint and used the smaller
+  "turbo" model. "Mera order kahan hai?" came back as "Where is my order?", so Genie answered in English. We
+  compared the free options on eight computer-spoken Hindi and Hinglish sentences. The full Whisper model with a Hinglish hint was
+  best, in about half a second. We correct the few words it often misspells, such as "peanut" and "cart".
+- **An allergy counts in any wording.** Testing Hindi showed that our code missed "mungfali se allergy hai", and even
+  "I have a peanut allergy" in English. Only an allergy in the profile was safe. 29 of 42 test sentences failed. Now
+  all 42 pass, and Genie and the MCP search share the fix.
+- **Silence can never say yes.** Given three seconds of silence, both models answered "Altyazı M.K." and were sure
+  of it. So the browser sends a recording only after it hears a voice, and the server drops invented text.
+- **A spoken yes is a typed yes.** It goes through the same check, on the bill that is on screen.
+- **Genie speaks with the browser's own voice.** It is free. Without a Hindi voice on the device, Hindi replies stay
+  on screen, because an English voice cannot read them.
 
 ## Running it
 - **One process for each copy.** The model limits are counted in memory, so two processes would double it.

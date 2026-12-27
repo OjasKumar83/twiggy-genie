@@ -1,10 +1,10 @@
-import { ArrowRight, ShoppingBag } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { Link, useLocation } from 'react-router';
 import { Button, LinkButton } from '../../components/Button';
 import { DishImage } from '../../components/DishImage';
 import { QuantityStepper } from '../../components/QuantityStepper';
 import { Sprig } from '../../components/Sprig';
-import { ErrorState, Loading, Notice } from '../../components/States';
+import { EmptyState, ErrorState, Loading, Notice } from '../../components/States';
 import { rupees } from '../../lib/format';
 import { SPICE_LABELS } from '../../lib/labels';
 import { friendlyError } from '../../lib/messages';
@@ -30,16 +30,14 @@ export function CartPanel({ onLeave }: { onLeave?: () => void }) {
 
   if (!cart.data.items.length) {
     return (
-      <div className={styles.empty}>
-        <ShoppingBag aria-hidden size={40} />
-        <h3>Your cart is empty</h3>
+      <EmptyState title="Your cart is empty">
         <p>Add a dish from a menu, or tell Genie what you feel like eating.</p>
         {!withGenie && (
           <LinkButton to={PATHS.genie} onClick={onLeave} icon={<Sprig size={20} />}>
             Ask Genie
           </LinkButton>
         )}
-      </div>
+      </EmptyState>
     );
   }
 

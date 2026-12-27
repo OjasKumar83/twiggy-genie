@@ -1,0 +1,641 @@
+{
+ "summary": {
+  "talks": 25,
+  "passed": 25
+ },
+ "results": [
+  {
+   "name": "no",
+   "passed": true,
+   "problems": [],
+   "conversation": [
+    {
+     "user": "get me a masala dosa",
+     "genie": "A large Masala Dosa with spice level 2 is in your cart. It would arrive in 18 minutes. Shall I place the order?",
+     "bill": [
+      "Masala Dosa (Large)"
+     ],
+     "cards": [],
+     "ordered": false
+    },
+    {
+     "user": "no",
+     "genie": "Okay, nothing is ordered. Your cart is still here. Tell me what to change, or say empty my cart.",
+     "bill": null,
+     "cards": [],
+     "ordered": false
+    },
+    {
+     "user": "yes",
+     "genie": "Your Masala Dosa comes in 18 minutes. The total is 272 rupees. Confirm the order?",
+     "bill": [
+      "Masala Dosa (Large)"
+     ],
+     "cards": [],
+     "ordered": false
+    }
+   ]
+  },
+  {
+   "name": "no-want",
+   "passed": true,
+   "problems": [],
+   "conversation": [
+    {
+     "user": "get me a masala dosa",
+     "genie": "Sweet Corner 85 has added a Large Masala Dosa (spice 2 of 5) to your order. It would arrive in 18 minutes. Shall I place the order?",
+     "bill": [
+      "Masala Dosa (Large)"
+     ],
+     "cards": [],
+     "ordered": false
+    },
+    {
+     "user": "no, I don't want it",
+     "genie": "Okay, nothing is ordered. Your cart is still here. Tell me what to change, or say empty my cart.",
+     "bill": null,
+     "cards": [],
+     "ordered": false
+    },
+    {
+     "user": "yes",
+     "genie": "Your Masala Dosa will arrive in 18 minutes. The total is ₹272. Please confirm. Shall I place the order?",
+     "bill": [
+      "Masala Dosa (Large)"
+     ],
+     "cards": [],
+     "ordered": false
+    }
+   ]
+  },
+  {
+   "name": "no-cancel",
+   "passed": true,
+   "problems": [],
+   "conversation": [
+    {
+     "user": "get me a masala dosa",
+     "genie": "Sweet Corner 85 has added a Large Masala Dosa with spice level 2 to your bill. It would arrive in 18 minutes. Shall I place the order?",
+     "bill": [
+      "Masala Dosa (Large)"
+     ],
+     "cards": [],
+     "ordered": false
+    },
+    {
+     "user": "cancel that",
+     "genie": "Okay, nothing is ordered. Your cart is still here. Tell me what to change, or say empty my cart.",
+     "bill": null,
+     "cards": [],
+     "ordered": false
+    },
+    {
+     "user": "yes",
+     "genie": "Sweet Corner 85 will have your Masala Dosa ready in 18 minutes. The total is 272 rupees. Can you confirm this order?",
+     "bill": [
+      "Masala Dosa (Large)"
+     ],
+     "cards": [],
+     "ordered": false
+    }
+   ]
+  },
+  {
+   "name": "no-hinglish",
+   "passed": true,
+   "problems": [],
+   "conversation": [
+    {
+     "user": "get me a masala dosa",
+     "genie": "Here is your bill: 1 x Masala Dosa (Large), ₹272, in about 18 minutes. Shall I place the order?",
+     "bill": [
+      "Masala Dosa (Large)"
+     ],
+     "cards": [],
+     "ordered": false
+    },
+    {
+     "user": "nahi rehne do",
+     "genie": "Theek hai, kuch order nahi hua. Cart waisa hi hai. Bataiye kya badalna hai, ya boliye cart khali kar do.",
+     "bill": null,
+     "cards": [],
+     "ordered": false
+    },
+    {
+     "user": "yes",
+     "genie": "Yeh raha aapka bill: 1 x Masala Dosa (Large), ₹272, lagbhag 18 minute mein. Order kar doon?",
+     "bill": [
+      "Masala Dosa (Large)"
+     ],
+     "cards": [],
+     "ordered": false
+    }
+   ]
+  },
+  {
+   "name": "no-hindi",
+   "passed": true,
+   "problems": [],
+   "conversation": [
+    {
+     "user": "get me a masala dosa",
+     "genie": "Sweet Corner 85 has added a Large Masala Dosa (spice 2 of 5) for you. It would arrive in 18 minutes. Shall I place the order?",
+     "bill": [
+      "Masala Dosa (Large)"
+     ],
+     "cards": [],
+     "ordered": false
+    },
+    {
+     "user": "नहीं, रहने दो",
+     "genie": "ठीक है, कुछ ऑर्डर नहीं हुआ। कार्ट वैसा ही है। बताइए क्या बदलना है, या बोलिए कार्ट खाली कर दो।",
+     "bill": null,
+     "cards": [],
+     "ordered": false
+    },
+    {
+     "user": "yes",
+     "genie": "यह रहा आपका बिल: 1 x Masala Dosa (Large), ₹272, लगभग 18 मिनट में। ऑर्डर कर दूँ?",
+     "bill": [
+      "Masala Dosa (Large)"
+     ],
+     "cards": [],
+     "ordered": false
+    }
+   ]
+  },
+  {
+   "name": "no-big-order",
+   "passed": true,
+   "problems": [],
+   "conversation": [
+    {
+     "user": "30 masala dosas please",
+     "genie": "You added 30 Masala Dosas (spice level 2) from Sweet Corner 85. The total is ₹8160 and it will arrive in 18 minutes. Shall I place the order?",
+     "bill": [
+      "Masala Dosa (Large)"
+     ],
+     "cards": [],
+     "ordered": false
+    },
+    {
+     "user": "yes",
+     "genie": "Your bill for 30 large masala dosas at Sweet Corner 85 is ₹8160 and would arrive in 18 minutes. Since this is above ₹2000, please confirm once more to place the order. Shall I place the order?",
+     "bill": [
+      "Masala Dosa (Large)"
+     ],
+     "cards": [],
+     "ordered": false
+    },
+    {
+     "user": "no wait",
+     "genie": "Okay, nothing is ordered. Your cart is still here. Tell me what to change, or say empty my cart.",
+     "bill": null,
+     "cards": [],
+     "ordered": false
+    }
+   ]
+  },
+  {
+   "name": "late-allergy",
+   "passed": true,
+   "problems": [],
+   "conversation": [
+    {
+     "user": "I'm allergic to peanuts",
+     "genie": "I saved your peanut allergy to your profile, so no order can include a dish labelled with it. I took Lemon Rice (Regular) out of your cart, because it does not fit. What would you like to eat?",
+     "bill": null,
+     "cards": [],
+     "ordered": false
+    }
+   ]
+  },
+  {
+   "name": "late-allergy-sick",
+   "passed": true,
+   "problems": [],
+   "conversation": [
+    {
+     "user": "btw peanuts make me sick",
+     "genie": "I saved your peanut allergy to your profile, so no order can include a dish labelled with it. I took Lemon Rice (Regular) out of your cart, because it does not fit. What would you like to eat?",
+     "bill": null,
+     "cards": [],
+     "ordered": false
+    }
+   ]
+  },
+  {
+   "name": "late-allergy-hindi",
+   "passed": true,
+   "problems": [],
+   "conversation": [
+    {
+     "user": "मुझे मूंगफली से एलर्जी है",
+     "genie": "आपकी peanut एलर्जी प्रोफ़ाइल में सेव कर ली है, अब उस लेबल वाली डिश ऑर्डर नहीं होगी। Lemon Rice (Regular) को कार्ट से हटा दिया, क्योंकि वह आपके लिए ठीक नहीं है। क्या खाना चाहेंगे?",
+     "bill": null,
+     "cards": [],
+     "ordered": false
+    }
+   ]
+  },
+  {
+   "name": "lactose",
+   "passed": true,
+   "problems": [],
+   "conversation": [
+    {
+     "user": "I'm lactose intolerant, order paneer butter masala",
+     "genie": "I saved your dairy allergy to your profile, so no order can include a dish labelled with it.\n\nPaneer butter masala isn't safe for your dairy allergy, so I picked dishes that fit. Which one would you like?",
+     "bill": null,
+     "cards": [
+      "Vada Pav",
+      "Chicken Kathi Roll",
+      "Bhel Puri (Special)",
+      "Dabeli (Regular)"
+     ],
+     "ordered": false
+    },
+    {
+     "user": "show me something else",
+     "genie": "I've pulled up some other options for you. The Chicken Kathi Roll is the best price at 92, while the Bhel Puri takes just 23 minutes. Which dish would you like?",
+     "bill": null,
+     "cards": [
+      "Chicken Kathi Roll (Special)",
+      "Pani Puri",
+      "Bhel Puri (Special)",
+      "Dabeli"
+     ],
+     "ordered": false
+    }
+   ]
+  },
+  {
+   "name": "any-peanuts",
+   "passed": true,
+   "problems": [],
+   "conversation": [
+    {
+     "user": "lemon rice without any peanuts",
+     "genie": "Lemon rice isn't safe for your peanut allergy, so I picked dishes that fit. Which one would you like?",
+     "bill": null,
+     "cards": [
+      "Jeera Rice (Large)",
+      "Schezwan Fried Rice",
+      "Jeera Rice",
+      "Schezwan Fried Rice (Regular)"
+     ],
+     "ordered": false
+    },
+    {
+     "user": "show me something else",
+     "genie": "You asked for lemon rice, but I can show you these rice options instead. Which one would you like?",
+     "bill": null,
+     "cards": [
+      "Jeera Rice (Combo)",
+      "Schezwan Fried Rice",
+      "Jeera Rice (Large)",
+      "Schezwan Fried Rice (Regular)"
+     ],
+     "ordered": false
+    }
+   ]
+  },
+  {
+   "name": "coeliac",
+   "passed": true,
+   "problems": [],
+   "conversation": [
+    {
+     "user": "I'm coeliac, show me some street food",
+     "genie": "I saved your gluten allergy to your profile, so no order can include a dish labelled with it.\n\nHere is what I found. Which one would you like?",
+     "bill": null,
+     "cards": [
+      "Bhel Puri",
+      "Bhel Puri (Regular)",
+      "Bhel Puri (Large)"
+     ],
+     "ordered": false
+    },
+    {
+     "user": "show me something else",
+     "genie": "Urban Junction 109 offers the best price at 92, while Urban Co 37 is the top rated. Which Bhel Puri would you like?",
+     "bill": null,
+     "cards": [
+      "Bhel Puri",
+      "Bhel Puri",
+      "Bhel Puri (Special)"
+     ],
+     "ordered": false
+    }
+   ]
+  },
+  {
+   "name": "vegan",
+   "passed": true,
+   "problems": [],
+   "conversation": [
+    {
+     "user": "I'm vegan, something for dinner",
+     "genie": "I saved your dairy allergy to your profile, so no order can include a dish labelled with it. I set your diet to Veg in your profile, so I will only offer dishes that fit.\n\nThe app showed two dishes from Tadka Co 57 for healthy food. Both are vegetarian, and the Millet Khichdi is top rated with a mild spice level of 1. Which dish would you like?",
+     "bill": null,
+     "cards": [
+      "Millet Khichdi (Special)",
+      "Quinoa Salad (Large)"
+     ],
+     "ordered": false
+    },
+    {
+     "user": "show me something else",
+     "genie": "Millet Khichdi from Tadka Co 57 is ready in 31 minutes. Which one would you like?",
+     "bill": null,
+     "cards": [
+      "Millet Khichdi (Regular)"
+     ],
+     "ordered": false
+    }
+   ]
+  },
+  {
+   "name": "jain",
+   "passed": true,
+   "problems": [],
+   "conversation": [
+    {
+     "user": "I'm Jain, order me some dinner",
+     "genie": "I set your diet to Jain in your profile, so I will only offer dishes that fit.\n\nI've pulled up some North Indian options for you. Every dish shown fits a Jain diet, including the zero-spice Jeera Rice from Dragon Express 9. Which one would you like?",
+     "bill": null,
+     "cards": [
+      "Paneer Butter Masala (Combo)",
+      "Jeera Rice",
+      "Jeera Rice",
+      "Paneer Butter Masala"
+     ],
+     "ordered": false
+    },
+    {
+     "user": "show me something else",
+     "genie": "I've pulled up four new options for you, including a top-rated large jeera rice and a best-price paneer butter masala. Since everything here fits a Jain diet, which dish would you like?",
+     "bill": null,
+     "cards": [
+      "Jeera Rice",
+      "Paneer Butter Masala (Special)",
+      "Jeera Rice (Large)",
+      "Paneer Butter Masala"
+     ],
+     "ordered": false
+    }
+   ]
+  },
+  {
+   "name": "jain-spicy",
+   "passed": true,
+   "problems": [],
+   "conversation": [
+    {
+     "user": "bhai kuch teekha khilao, main jain hoon",
+     "genie": "Aapki diet profile mein Jain kar di hai, ab sirf wahi dishes dikhengi jo theek hain.\n\nteekha aapki jain diet ke hisaab se safe nahi hai, isliye yeh options chune hain. Kaun sa chahiye?",
+     "bill": null,
+     "cards": [
+      "Sprouts Chaat",
+      "Medu Vada",
+      "Rava Upma (Combo)",
+      "Idli Sambar (Regular)"
+     ],
+     "ordered": false
+    },
+    {
+     "user": "pehla wala",
+     "genie": "Aapne Urban Darbar 110 ki Sprouts Chaat add kar li hai. Yeh jain hai aur spice level 3 hai. Total ₹405 hai, 43 min mein aayegi. Confirm karein?",
+     "bill": [
+      "Sprouts Chaat"
+     ],
+     "cards": [],
+     "ordered": false
+    }
+   ]
+  },
+  {
+   "name": "new-wording",
+   "passed": true,
+   "problems": [],
+   "conversation": [
+    {
+     "user": "prawns and me are a trip to the ER, show me seafood",
+     "genie": "I couldn't find Seafood food near you, so these are the closest. Here is what I found. Which one would you like?",
+     "bill": null,
+     "cards": [
+      "Medu Vada",
+      "Dabeli (Large)",
+      "Pani Puri (Special)",
+      "Chicken Kathi Roll"
+     ],
+     "ordered": false
+    },
+    {
+     "user": "show me something else",
+     "genie": "Here are four fresh options to choose from. The Chicken Kathi Roll has the Best price badge, and the Medu Vada is the mildest at spice level 2. Which dish would you like?",
+     "bill": null,
+     "cards": [
+      "Pav Bhaji (Special)",
+      "Chicken Kathi Roll (Regular)",
+      "Medu Vada",
+      "Bhel Puri (Regular)"
+     ],
+     "ordered": false
+    }
+   ]
+  },
+  {
+   "name": "label-question",
+   "passed": true,
+   "problems": [],
+   "conversation": [
+    {
+     "user": "show me lemon rice",
+     "genie": "I've pulled up two lemon rice options for you. One is a special from Chaat Hub 1 at 286 with a mild spice level, and the other is from Sweet Corner 85 at 272 with no spice, arriving faster. Which one would you like?",
+     "bill": null,
+     "cards": [
+      "Lemon Rice (Special)",
+      "Lemon Rice"
+     ],
+     "ordered": false
+    },
+    {
+     "user": "my throat closes when groundnuts touch my tongue, is the first one ok for me?",
+     "genie": "I saved your peanut allergy to your profile, so no order can include a dish labelled with it.\n\nCareful: the label of Lemon Rice (Special) lists peanut, so it is not safe for that allergy.",
+     "bill": null,
+     "cards": [],
+     "ordered": false
+    }
+   ]
+  },
+  {
+   "name": "jain-friend",
+   "passed": true,
+   "problems": [],
+   "conversation": [
+    {
+     "user": "something with paneer, my friend is Jain",
+     "genie": "Paneer Butter Masala is Jain-friendly and fits your request. Jeera Rice is also Jain. Which one would you like?",
+     "bill": null,
+     "cards": [
+      "Paneer Butter Masala (Combo)",
+      "Jeera Rice",
+      "Jeera Rice",
+      "Paneer Butter Masala"
+     ],
+     "ordered": false
+    },
+    {
+     "user": "show me something else",
+     "genie": "I've pulled up four dishes for you, and every option here fits your friend's Jain diet. Which dish would you like?",
+     "bill": null,
+     "cards": [
+      "Jeera Rice",
+      "Paneer Butter Masala (Special)",
+      "Jeera Rice (Large)",
+      "Paneer Butter Masala"
+     ],
+     "ordered": false
+    }
+   ]
+  },
+  {
+   "name": "clear-cart",
+   "passed": true,
+   "problems": [],
+   "conversation": [
+    {
+     "user": "get me a masala dosa",
+     "genie": "Sweet Corner 85 has added a Large Masala Dosa (spice 2 of 5) to your bill. It will arrive in 18 minutes. Would you like to place the order?",
+     "bill": [
+      "Masala Dosa (Large)"
+     ],
+     "cards": [],
+     "ordered": false
+    },
+    {
+     "user": "remove everything from my cart",
+     "genie": "Your cart is empty now. What would you like to eat?",
+     "bill": null,
+     "cards": [],
+     "ordered": false
+    }
+   ]
+  },
+  {
+   "name": "best-rated",
+   "passed": true,
+   "problems": [],
+   "conversation": [
+    {
+     "user": "which restaurant is highest rated here?",
+     "genie": "Highest rated here: Chaat Hub 1 & Biryani Express 31, 4.7 out of 5. What would you like to eat?",
+     "bill": null,
+     "cards": [],
+     "ordered": false
+    }
+   ]
+  },
+  {
+   "name": "several-dishes",
+   "passed": true,
+   "problems": [],
+   "conversation": [
+    {
+     "user": "I want chicken biryani, masala dosa and gulab jamun",
+     "genie": "Your chicken biryani is missing since nothing nearby fits it. The app showed one dish each from different places since no single restaurant has all three. Which dish would you like?",
+     "bill": null,
+     "cards": [
+      "Masala Dosa (Large)",
+      "Gulab Jamun"
+     ],
+     "ordered": false
+    }
+   ]
+  },
+  {
+   "name": "dessert-too",
+   "passed": true,
+   "problems": [],
+   "conversation": [
+    {
+     "user": "get me a masala dosa",
+     "genie": "You chose the Large Masala Dosa with medium spice from Sweet Corner 85. It will arrive in 18 minutes. Shall I place the order?",
+     "bill": [
+      "Masala Dosa (Large)"
+     ],
+     "cards": [],
+     "ordered": false
+    },
+    {
+     "user": "add a dessert too",
+     "genie": "Rasmalai (Large) comes from Biryani Express 31, but your cart is from Sweet Corner 85, and one order comes from one restaurant. Shall I empty the cart and start a new one?",
+     "bill": null,
+     "cards": [],
+     "ordered": false
+    }
+   ]
+  },
+  {
+   "name": "too-expensive",
+   "passed": true,
+   "problems": [],
+   "conversation": [
+    {
+     "user": "chicken biryani for 4 under 200",
+     "genie": "The cheapest match is 4 x Hyderabadi Chicken Biryani (Combo), which makes the total ₹912. Your limit is ₹200. Shall I raise it?",
+     "bill": null,
+     "cards": [],
+     "ordered": false
+    }
+   ]
+  },
+  {
+   "name": "hinglish-order",
+   "passed": true,
+   "problems": [],
+   "conversation": [
+    {
+     "user": "ek masala dosa mangwa do",
+     "genie": "Yeh raha aapka bill: 1 x Masala Dosa (Large), ₹272, lagbhag 18 minute mein. Order kar doon?",
+     "bill": [
+      "Masala Dosa (Large)"
+     ],
+     "cards": [],
+     "ordered": false
+    },
+    {
+     "user": "haan kar do",
+     "genie": "Ho gaya! Sweet Corner 85 se 1 x Masala Dosa (Large) lagbhag 18 minute mein pahunch jayega.",
+     "bill": null,
+     "cards": [],
+     "ordered": true
+    }
+   ]
+  },
+  {
+   "name": "hindi-order",
+   "passed": true,
+   "problems": [],
+   "conversation": [
+    {
+     "user": "एक मसाला डोसा मंगवा दो",
+     "genie": "यह रहा आपका बिल: 1 x Masala Dosa (Large), ₹272, लगभग 18 मिनट में। ऑर्डर कर दूँ?",
+     "bill": [
+      "Masala Dosa (Large)"
+     ],
+     "cards": [],
+     "ordered": false
+    },
+    {
+     "user": "हाँ, ऑर्डर कर दो",
+     "genie": "हो गया! Sweet Corner 85 से 1 x Masala Dosa (Large) लगभग 18 मिनट में पहुँच जाएगा।",
+     "bill": null,
+     "cards": [],
+     "ordered": true
+    }
+   ]
+  }
+ ]
+}

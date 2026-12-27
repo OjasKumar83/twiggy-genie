@@ -4,7 +4,7 @@ import { TriangleAlert } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { friendlyError } from '../lib/messages';
 import { Button } from './Button';
-import { Sprig } from './Sprig';
+import { EmptyPlate } from './Plate';
 import styles from './States.module.css';
 
 export function Loading({ label, cards = 0 }: { label: string; cards?: number }) {
@@ -38,7 +38,7 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
 export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div className={styles.state}>
-      <Sprig size={48} />
+      <EmptyPlate className={styles.plate} />
       <h2>{title}</h2>
       {children}
     </div>

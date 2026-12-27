@@ -1,6 +1,19 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ChatItem } from '../chatReducer';
-import { sentences, speakable, spokenReply, voiceFor, voiceProblem } from './speech';
+import { pieces, recognitionClass, speakable, spokenReply, voiceFor, voiceProblem } from './speech';
+
+describe('which browsers can listen', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const Speech = class {};
+
+  it('uses the speech class where it works, but not in Brave, where it always fails', () => {
+    vi.stubGlobal('window', { webkitSpeechRecognition: Speech });
+    vi.stubGlobal('navigator', {});
+    expect(recognitionClass()).toBe(Speech);
+    vi.stubGlobal('navigator', { brave: {} });
+    expect(recognitionClass()).toBeNull();
+  });
+});
 
 describe('voice words', () => {
   it('reads prices as words and drops formatting', () => {
@@ -10,7 +23,8 @@ describe('voice words', () => {
   });
 
   it('splits replies and picks a voice by script', () => {
-    expect(sentences('Added it. कर दूँ? Say yes!')).toEqual(['Added it.', 'कर दूँ?', 'Say yes!']);
+    expect(pieces('Added it. It is hot.\nकर दूँ? Say yes!')).toEqual(['Added it. It is hot.', 'कर दूँ?', 'Say yes!']);
+    expect(pieces(`${'Long '.repeat(32)}one. Next.`)).toHaveLength(2);
     expect(voiceFor('कर दूँ?')).toBe('hi-IN');
     expect(voiceFor('Shall I order it?')).toBe('en-IN');
   });
@@ -24,9 +38,11 @@ describe('voice words', () => {
         { key: 4, kind: 'assistant', text },
       ] as unknown as ChatItem[];
     expect(spokenReply(reply('Here is your bill.'), 1)).toBe(
-      'Here is your bill.\nThe bill is on screen. The total is 262 rupees.',
+      'Here is your bill.\nThat comes to 262 rupees. Shall I order it?',
     );
     expect(spokenReply(reply('It is ₹262. Shall I order?'), 1)).toBe('It is 262 rupees. Shall I order?');
+    expect(spokenReply(reply('यह रहा आपका बिल।'), 1)).toBe('यह रहा आपका बिल।\nकुल 262 रुपये। ऑर्डर कर दूँ?');
+    expect(spokenReply(reply('कुल ₹262 है। कर दूँ?'), 1)).toBe('कुल 262 रुपये है। कर दूँ?');
   });
 
   it('explains a blocked microphone and stays quiet when the person cancels', () => {

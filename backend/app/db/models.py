@@ -1,3 +1,5 @@
+"""The database tables. Rules that must hold whatever the code does are constraints here."""
+
 from datetime import UTC, datetime
 from uuid import uuid4
 
@@ -20,7 +22,7 @@ class UtcDateTime(TypeDecorator[datetime]):
     impl = DateTime(timezone=True)
     cache_ok = True
 
-    def process_result_value(self, value, dialect):
+    def process_result_value(self, value, dialect):  # noqa: ARG002 (SQLAlchemy calls it this way)
         return value.replace(tzinfo=UTC) if value is not None and value.tzinfo is None else value
 
 

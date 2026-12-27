@@ -87,6 +87,11 @@
   animation: wave 0.7s ease-in-out infinite alternate;
 }
 
+.wave[data-still='true'] i {
+  animation-play-state: paused;
+  opacity: 0.4;
+}
+
 .wave i:nth-child(2) {
   animation-delay: -0.45s;
 }
