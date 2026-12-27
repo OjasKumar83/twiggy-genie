@@ -174,6 +174,8 @@ class Hands:
             for d in r["matching_dishes"]
             if self._allowed(d)
         ]  # fmt: skip
+        # Do not offer again what they just said no to, unless there is nothing else.
+        dishes = [d for d in dishes if d["dish_id"] != self.s["turned_down"]] or dishes
         self._prefer(dishes, what, f, said)
         dishes.sort(key=lambda d: (-d["score"], d["price"], d["dish_id"]))
         return dishes, found["match"] if dishes or found["match"] == "unsafe" else "none"

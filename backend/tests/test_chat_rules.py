@@ -580,3 +580,39 @@ def test_nothing_that_fits_always_names_the_allergy(model, user):
     model.steps = [("show_dishes", {"cuisine": "Chinese"}), "Nothing matches. Which one would you like?"]
     events = say(user, "chinese food, I am allergic to soy")
     assert "soy allergy in mind" in spoken(events) and last(events, "options")["dishes"]
+
+
+@pytest.mark.parametrize("refusal", ["hmm not this one", "no, I don't want it", "yeh nahi", "something else"])
+def test_a_dish_turned_down_is_replaced_by_the_next_choice(model, user, refusal):
+    sign_up(user)
+    model.steps = [order(DOSA_WORDS), "Shall I place the order?"]
+    say(user, "get me a masala dosa")
+    (first,) = cart(user)
+    model.steps = ["Which one?"]  # code decides what to show, and a model only words it
+    events = say(user, refusal)
+    if "options" not in names(events):  # a clear no only withdraws the bill, so they ask again
+        model.steps = [("show_dishes", {"what": "dosa"}), "Which one?"]
+        events = say(user, "show me dosas")
+    else:
+        assert first not in {d["dish_id"] for d in last(events, "options")["dishes"]}
+    other = next(d for d in last(events, "options")["dishes"] if d["dish_id"] != first)
+    model.steps = ["Shall I place the order?"]
+    say(user, other["name"], other["dish_id"])
+    assert cart(user) == {other["dish_id"]: 1}
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["add something else too", "not spicy", "no", "I don't want it spicy", "make it two", "kuch aur bhi"],
+)
+def test_what_does_not_turn_the_dish_down(text):
+    assert not listen.turns_down_the_dish(text)
+
+
+@pytest.mark.parametrize(
+    ("text", "what"),
+    [("hmm not this one", "Masala Dosa"), ("something else", ""), ("yeh nahi, kuch aur dikhao", ""),
+     ("not this, get me a pizza", None), ("something else under 200", None), ("make it two", None)],
+)  # fmt: skip
+def test_what_is_shown_instead(text, what):
+    assert listen.instead_of(text, "Masala Dosa") == what

@@ -99,18 +99,18 @@ These are code, not prompt instructions:
 ## Eval results
 
 `python -m evals.run_intents` runs all 40 sample intents through the real app and scores them from the raw
-dataset, without using a model as the judge. `python -m evals.run_talks` runs 25 longer conversations in which people
+dataset, without using a model as the judge. `python -m evals.run_talks` runs 27 longer conversations in which people
 say no, mention an allergy late, ask what a dish holds and change their mind. Add `--url` to test a deployed copy.
 
 | 27 Dec 2026, a local copy with the live models: GLM 4.7 Flash first, then Nemotron, Sarvam and Gemini | Result |
 | --- | --- |
 | Sample orders | **40 of 40** |
-| Longer conversations | **25 of 25** |
+| Longer conversations | **27 of 27** |
 | Diet, allergy, budget or confirmation violations | **0** |
-| Average tool calls per conversation | 3.5 |
-| First reply, median and 95th percentile | 1.4 s and 9.3 s |
-| Average tokens per conversation | 4,068 in, 85 out |
-| Cost per conversation | $0 paid (free tiers), about $0.0003 at list price, without Sarvam's small share |
+| Average tool calls per conversation | 3.6 |
+| First reply, median and 95th percentile | 1.4 s and 6.7 s |
+| Average tokens per conversation | 4,013 in, 80 out |
+| Cost per conversation | $0 paid (free tiers), about $0.0002 at list price, without Sarvam's small share |
 
 A conversation runs from the request to the placed order, or to an honest "not possible". Every dish card is
 checked too, not only what ends up in the cart. A reply fails if it claims something that did not happen, offers
@@ -123,7 +123,7 @@ tokens are from the 40 orders.
 - The 40 intents use 13 different sentences with different profiles, so this is a small test.
 - Three conversations ran at once and queued for our own request limits. The times above leave that queue out. With
   it, the median was 2.0 s.
-- The models vary. The two runs before this one passed 39 of 40, with no rule broken. Each miss got a fix in code.
+- The models vary. Two earlier runs that evening passed 39 of 40, with no rule broken. Each miss got a fix in code.
 - A free model sometimes hangs. After 8 seconds without an answer, the next model takes over.
 - **Each model alone:** on the 13 different sentences, GLM 4.7 Flash, Nemotron Super and Qwen 4 passed 13, and Sarvam
   105B and Gemini 3.5 Flash-Lite 12. The weakest passed 8. **None broke a diet, allergy, budget or confirmation

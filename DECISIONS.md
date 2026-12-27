@@ -80,6 +80,8 @@ Why Twiggy Genie works the way it does. Newest decisions go at the bottom of eac
 - **Every number in a reply must be in the facts**, not only prices. A model once made up a delivery time in Hindi.
 - **Bills in Hindi use fixed sentences.** A small free model said that an order was placed before it was.
 - **The model does not get the user's name.** It does not need it, and once mixed it into a sentence.
+- **A dish the user turns down makes room for the next one.** After "not this one", the first dish used to stay in the
+  cart and the bill was for two. Now the next choice replaces it, unless they say "too" or "also".
 - **One card per dish when the dishes cannot come together.** In this dataset every dish belongs to one kind of
   restaurant, so "biryani, dosa and gulab jamun" can never be one order. Genie shows one of each and says why.
 - **Too expensive is not the same as unavailable.** Genie now names the cheapest total and asks to raise the limit.
