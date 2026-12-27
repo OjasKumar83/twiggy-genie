@@ -179,6 +179,7 @@
 
 /* Versions scroll sideways, and fade where there are more. */
 .versions {
+  position: relative; /* keeps the hidden radio buttons inside, or they widen the page on phones */
   display: flex;
   gap: var(--space-2);
   min-width: 0;

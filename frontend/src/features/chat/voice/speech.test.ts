@@ -5,6 +5,7 @@ import { sentences, speakable, spokenReply, voiceFor, voiceProblem } from './spe
 describe('voice words', () => {
   it('reads prices as words and drops formatting', () => {
     expect(speakable('I added **Veg Biryani**, ₹1,240.')).toBe('I added Veg Biryani, 1,240 rupees.');
+    expect(speakable('Share this: https://twiggy.example/group/x1')).toBe('Share this: the link on your screen');
     expect(speakable('Total ₹156, arriving soon.')).toBe('Total 156 rupees, arriving soon.');
   });
 

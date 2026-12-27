@@ -18,12 +18,14 @@ import styles from './LivePill.module.css';
 export function LivePill() {
   // An order's own page has a live stream and shows its progress itself.
   const onOrderPage = useMatch(PATHS.order) !== null;
+  // A group's page has its own bar in this place.
+  const onGroupPage = useMatch(PATHS.group) !== null;
   const { data: orders } = useOrders(!onOrderPage);
   const { data: cart } = useCart();
   const { openCart } = useCartActions();
   const following = onOrderPage ? undefined : orders?.find(isActive);
   const full = Boolean(cart?.items.length);
-  if (!following && !full) return null;
+  if (onGroupPage || (!following && !full)) return null;
 
   return (
     <div className={cx(styles.pill, !following && styles.cartOnly)}>

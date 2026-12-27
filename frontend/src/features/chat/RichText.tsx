@@ -1,7 +1,25 @@
-/** The little formatting chat models use: paragraphs, lists and **bold**. Always rendered as text. */
+/**
+ * The little formatting chat models use: paragraphs, lists and **bold**. Always rendered as text. The only
+ * address that becomes a link is a group order on this website.
+ */
+
+import { Link } from 'react-router';
+import { groupPathIn } from '../../lib/paths';
+
+const links = (text: string) =>
+  text.split(/(https?:\/\/[^\s*]+)/g).map((part, i) => {
+    const path = i % 2 ? groupPathIn(part) : null;
+    return path ? (
+      <Link key={i} to={path}>
+        {part}
+      </Link>
+    ) : (
+      part
+    );
+  });
 
 const bold = (line: string) =>
-  line.split(/\*\*(.+?)\*\*/g).map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part));
+  line.split(/\*\*(.+?)\*\*/g).map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : links(part)));
 
 const BULLET = /^\s*(?:[-*•]|\d+[.)])\s+/;
 
