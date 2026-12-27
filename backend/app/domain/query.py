@@ -9,13 +9,14 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 
 from app.domain import hindi
-from app.domain.guardrails import ALLERGEN_WORDS, normalise_allergens
+from app.domain.guardrails import ALLERGEN_WORDS, FOODS_WITH_ALLERGENS, normalise_allergens
 
 SPICY, MILD = 4, 2  # what plain "spicy" and "mild" mean, on a scale from 0 to 5
 _FLAGS = {  # words that say something about a dish without naming it
     "spicy": "spicy", "hot": "spicy", "teekha": "spicy", "tikha": "spicy", "teekhi": "spicy",
     "masaledar": "spicy", "mild": "mild", "bland": "mild", "veg": "veg", "vegetarian": "veg",
     "veggie": "veg", "shakahari": "veg", "nonveg": "nonveg", "nonvegetarian": "nonveg", "jain": "jain",
+    "vegan": "vegan",
 }  # fmt: skip
 SYNONYMS = {"sweet": "dessert", "meetha": "dessert", "mithai": "dessert"}
 _HUNDRED = re.compile(rf"(?<!\S)({'|'.join(hindi.HUNDREDS)})\s+(?:sau|सौ|सो)(?!\S)")
@@ -41,7 +42,7 @@ _PRICE = re.compile(
 )
 # "not spicy", "less spicy", "too hot for me", "bina mirchi" all ask for mild food.
 _NOT_SPICY = re.compile(
-    r"\b(?:not|non|less|no|low|without|too|kam|bina)[\s-]+(?:too |very |so |that |much )*"
+    r"\b(?:not|nothing|non|less|no|low|without|too|kam|bina)[\s-]+(?:too |very |so |that |much )*"
     r"(?:spicy|spice|spices|hot|teekha|tikha|teekhi|mirchi)\b"
     # "he can't handle spice", "she doesn't eat very spicy food"
     r"|\b(?:can'?t|cannot|can not|don'?t|do not|doesn'?t|does not|won'?t|never|hates?|dislikes?)\s+"
@@ -66,17 +67,42 @@ _HOTTER = re.compile(
 _JOINED = re.compile(r"\b(veg|paneer|chicken|masala|mutton)(?!eta|gie)(?=[a-z]{4})")  # "vegmanchurian"
 _MINUTES = re.compile(r"\b(?:in|within|under)?\s*(\d{1,3})\s*(?:min|mins|minutes)\b")
 _SERVES = re.compile(r"\bfor\s+\d+\b")  # "for 2" is a head count, not part of a name
-_AVOID = re.compile(r"\b(?:no|without|avoid)\s+([a-z]+(?:\s+nuts?)?)|\b([a-z]+)[\s-]free\b")
+_ANY = r"(?:(?:any|all|the|a|some|most|kind of|type of)\s+)*"
+_AVOID = re.compile(rf"\b(?:no|without|avoid)\s+{_ANY}([a-z]+(?:\s+nuts?)?)|\b([a-z]+)[\s-]free\b")
 _ALLERGEN = rf"\b(?:{'|'.join([*ALLERGEN_WORDS, *hindi.ALLERGENS.values()])})s?\b"
+_FOOD = rf"\b(?:{'|'.join([*ALLERGEN_WORDS, *hindi.ALLERGENS.values(), *FOODS_WITH_ALLERGENS])})s?\b"
 _ALLERGENS = rf"{_ALLERGEN}(?:(?:\s*,\s*|\s+)(?:(?:and|or|aur|ya)\s+)?(?:to\s+)?{_ALLERGEN})*"
+_FOODS = _ALLERGENS.replace(_ALLERGEN, _FOOD)
+_ILL = r"(?:sick|ill|unwell|vomit|itch|swell|(?:a\s+)?(?:rash|hives|reaction))"
+# "I'm not allergic to peanuts" is no allergy at all.
+_NO_ALLERGY = re.compile(
+    rf"\b(?:not|never|no longer|isn'?t|no)\s+(?:{_FOOD}\s+)?(?:allergic|intolerant|allerg(?:y|ies))\b"
+    rf"(?:\s+(?:to|from)\s+{_ANY}{_FOODS})?"
+)
+# Said as an allergy, so foods count too: "allergic to paneer" means all dairy.
+_STATED = re.compile(
+    r"\b(?:allergic|allergy|allergies|intolerant|intolerance|sensitive|reaction)"
+    rf"(?:\s*[:\-]\s*|\s+(?:(?:to|is|are|from)\s+)?){_ANY}({_FOODS})"
+    rf"|({_FOODS})\s+(?:mak(?:e|es)\s+me\s+{_ILL}|giv(?:e|es)\s+me\s+{_ILL})\b"
+    rf"|({_FOODS})[\s-]+(?:(?:se|ki|ka|ke)\s+)?(?:(?:mujhe|bahut|bohot|is|are|an|my)\s+)*"
+    r"(?:allergy|allergies|allergic|allergen|intoleran(?:t|ce))\b(?!\s+nahi)"
+    rf"|\b(?:can'?t|cannot|can not)\s+(?:tolerate|digest|handle)\s+{_ANY}({_FOODS})"
+    r"|\b(co?eliac)\b"
+)
+# However it is worded, a food and a reaction in one sentence are an allergy: "I get hives from groundnuts".
+_REACTION = re.compile(
+    r"\b(?:allerg\w*|intoleran\w*|anaphyla\w*|hives|rash(?:es)?|itch\w*|swell\w*|swollen|vomit\w*"
+    r"|throw up|sick(?! of)|unwell|epipen|react(?:s|ion|ions)? (?:badly )?to|(?:can'?t|cannot) breathe"
+    r"|kills? me|hospital|bimar|khujli)\b"
+)
+_FINE = re.compile(r"\b(?:not|never|no|isn'?t|don'?t|doesn'?t|without|nahi)\b")
 # An allergy we know, in the ways people say it. Only the foods next to these words count: in "allergic to
 # peanuts, get me prawn curry" the prawns are wanted.
 _ALLERGY = re.compile(
-    rf"\b(?:no|without|avoid|bina|allergic|allergy|allergies)\s+(?:to\s+|from\s+)?({_ALLERGENS})"
-    rf"|\b(?:can'?t|cannot|can not|don'?t|do not|never)\s+(?:eat|have|take)\s+({_ALLERGENS})"
-    # "peanut allergy", "mungfali se bahut allergy hai", "anda nahi", "mungfali ke bina"
-    rf"|({_ALLERGENS})\s+(?:(?:se|ki|ka|ke)\s+)?(?:(?:mujhe|bahut|bohot|is|are)\s+)*"
-    r"(?:(?:allergy|allergies|allergic|allergen)\b(?!\s+nahi)|nahi\b|mat\b|bina\b)"
+    rf"\b(?:no|without|avoid|bina)\s+{_ANY}({_ALLERGENS})"
+    rf"|\b(?:can'?t|cannot|can not|don'?t|do not|never)\s+(?:eat|have|take)\s+{_ANY}({_ALLERGENS})"
+    # "anda nahi", "mungfali ke bina"
+    rf"|({_ALLERGENS})\s+(?:(?:se|ki|ka|ke)\s+)?(?:(?:mujhe|bahut|bohot|is|are)\s+)*(?:nahi|mat|bina)\b"
 )
 
 
@@ -94,11 +120,13 @@ class ParsedQuery:
     max_spice: int | None = None
     mild: bool = False
     veg: bool = False
+    vegan: bool = False
     nonveg: bool = False
     jain: bool = False
     max_price: int | None = None
     max_eta_minutes: int | None = None
     avoid: list[str] = field(default_factory=list)
+    allergies: list[str] = field(default_factory=list)  # the part of `avoid` said as an allergy
 
 
 def _singular(word: str) -> str:
@@ -126,7 +154,7 @@ def score(words: list[str], dish_and_cuisine: str, restaurant: str) -> int:
     return sum(matches(w, food) or (names_place and w in place) for w in words)
 
 
-def _in_menu_words(text: str) -> str:
+def in_menu_words(text: str) -> str:
     """Lower case, in English letters, with "teen sau" as 300 and "vegmanchurian" as two words."""
     text = re.sub(r"[\u0900-\u0963]+", lambda m: hindi.MENU_WORDS.get(m[0], m[0]), text)
     text = re.sub(r"\bnon[\s-]?veg", "nonveg", text.lower().replace("’", "'"))
@@ -167,9 +195,18 @@ def _read_spice(rest: str, result: ParsedQuery) -> str:
 
 
 def _read_allergies(rest: str, result: ParsedQuery) -> str:
+    rest = _NO_ALLERGY.sub(" ", rest)
+    stated = [_in_english(a) for found in _STATED.finditer(rest) for a in re.findall(_FOOD, found[0])]
+    rest = _STATED.sub(" ", rest)
+    for sentence in re.split(r"[.!?;\n]|,(?! ?(?:and|or)\b)", rest):
+        if _REACTION.search(sentence) and not _FINE.search(sentence) and re.search(_FOOD, sentence):
+            stated += [_in_english(a) for a in re.findall(_FOOD, sentence)]
+            rest = rest.replace(sentence, " ")
     known = [_in_english(a) for found in _ALLERGY.finditer(rest) for a in re.findall(_ALLERGEN, found[0])]
     rest = _ALLERGY.sub(" ", rest)
-    result.avoid = normalise_allergens(known + [a or b for a, b in _AVOID.findall(rest)])
+    named = [a or b for a, b in _AVOID.findall(rest)]
+    result.allergies = normalise_allergens(stated)
+    result.avoid = sorted({*result.allergies, *normalise_allergens(known + named, foods=False)})
     return _AVOID.sub(" ", rest)
 
 
@@ -180,11 +217,20 @@ def _read_words(rest: str, result: ParsedQuery) -> None:
             setattr(result, _FLAGS[raw], True)
         elif raw not in _FILLER and word not in _FILLER:
             result.words.append(word)
+    if result.vegan:  # the menus have no label for it, but vegetarian without dairy is the same
+        result.veg = True
+        result.avoid = sorted({*result.avoid, "dairy"})
+
+
+def allergens_named(text: str) -> set[str]:
+    """Every allergen a sentence mentions, for whatever reason."""
+    found = [_in_english(a) for a in re.findall(_ALLERGEN, in_menu_words(text))]
+    return set(normalise_allergens(found))
 
 
 def parse(text: str | None) -> ParsedQuery:
     result = ParsedQuery()
-    rest = _read_limits(_in_menu_words(text or ""), result)
+    rest = _read_limits(in_menu_words(text or ""), result)
     rest = _read_spice(rest, result)
     rest = _read_allergies(_SERVES.sub(" ", rest), result)
     _read_words(rest, result)

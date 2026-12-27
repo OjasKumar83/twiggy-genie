@@ -83,6 +83,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
             }
             if (event.type === 'suggestions') setSuggestions(event.data.chips);
             if (event.type === 'memory') setMemory(event.data);
+            // Genie saved an allergy or a diet, so the profile page and every menu must show it.
+            if (event.type === 'profile') void queryClient.invalidateQueries();
             if (event.type === 'done') finished = true;
             dispatch({ type: 'event', event });
           }

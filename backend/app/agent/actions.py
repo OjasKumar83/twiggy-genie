@@ -1,5 +1,6 @@
 """What Genie can do, as tools for the model. The model picks one; hands.py carries it out."""
 
+import re
 from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field, model_validator
@@ -14,12 +15,17 @@ class Action(BaseModel):
     remember: str | None = Field(
         None, description="A new lasting fact the user just shared, such as 'dad cannot eat spicy food'"
     )
+    allergies: list[str] = []  # explained in the prompt once, not in every tool. Code makes them rules
 
     @model_validator(mode="before")
     @classmethod
     def _drop_blanks(cls, data: Any) -> Any:
         """Some models write "None" for a field they do not need."""
         if isinstance(data, dict):
+            if isinstance(data.get("allergies"), str):
+                data = data | {"allergies": re.split(r"\s*,\s*", data["allergies"])}
+            if heard := data.get("allergies"):
+                data = data | {"allergies": [a for a in heard if str(a).lower() not in _WORDS_FOR_NOTHING]}
             return {
                 k: v
                 for k, v in data.items()
@@ -115,6 +121,12 @@ class ReadMenu(Action):
     restaurant: str | None = None
 
 
+class ReadRestaurants(Action):
+    """Compare restaurants, for questions such as "which restaurant is rated highest?"."""
+
+    cuisine: str | None = Field(None, description="Only if the user named a kind of food")
+
+
 class TrackOrder(Action):
     """Check where the latest order is."""
 
@@ -143,7 +155,8 @@ class Talk(Action):
 ACTIONS: dict[str, type[Action]] = {
     "order_dishes": OrderDishes, "show_dishes": ShowDishes, "show_more": ShowMore, "pick_option": PickOption,
     "change_cart": ChangeCart, "swap_dish": SwapDish, "show_bill": ShowBill, "empty_cart": EmptyCart,
-    "undo": Undo, "read_menu": ReadMenu, "track_order": TrackOrder, "cancel_order": CancelOrder,
+    "undo": Undo, "read_menu": ReadMenu, "read_restaurants": ReadRestaurants,
+    "track_order": TrackOrder, "cancel_order": CancelOrder,
     "group_order": GroupOrder, "group_bill": GroupBill, "talk": Talk,
 }  # fmt: skip
 

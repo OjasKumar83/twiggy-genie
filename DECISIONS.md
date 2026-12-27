@@ -70,6 +70,21 @@ Why Twiggy Genie works the way it does. Newest decisions go at the bottom of eac
   yes, `agent/gate.py` decides and our code places the order. "Yes, but make it three" is a change, not a yes.
 - **Yes is matched against a short list of words, not judged by a model**, so it is predictable and testable.
   "do" counts only inside phrases such as "kar do", because in Hindi it also means two.
+- **A clear no is matched in code too.** An audit refused ten bills, and Genie got seven wrong: the model asked again,
+  and the next "yes" ordered. Now "no", "cancel that" or "rehne do" withdraws the bill without a model.
+- **An allergy said in the chat is saved to the profile.** It used to live only in the chat, so a dish that was already
+  in the cart could still be ordered from the website. We save only the user's own allergy, and we say so.
+- **The model reports an allergy in a field, and code acts on it.** We first grew a list of wordings, and each new
+  conversation found one that was missing. On eight wordings our lists did not know, the field caught six, with no
+  false alarm on four other messages. It missed two about milk and paneer, so the lists and the labels stay too.
+- **Every number in a reply must be in the facts**, not only prices. A model once made up a delivery time in Hindi.
+- **Bills in Hindi use fixed sentences.** A small free model said that an order was placed before it was.
+- **The model does not get the user's name.** It does not need it, and once mixed it into a sentence.
+- **One card per dish when the dishes cannot come together.** In this dataset every dish belongs to one kind of
+  restaurant, so "biryani, dosa and gulab jamun" can never be one order. Genie shows one of each and says why.
+- **Too expensive is not the same as unavailable.** Genie now names the cheapest total and asks to raise the limit.
+- **Every outcome has a fixed sentence in three languages.** "I could not do that" used to appear after things that had
+  worked, whenever the model was slow.
 - **Genie is a real MCP client** of our own `/mcp`, so it gets no shortcut around the rules.
 - **LangGraph, with one typed state.** The first version was a loop in which the model called every tool itself.
   It forgot context, took 5 to 36 seconds and sometimes skipped a step. Now it makes one choice, code does the

@@ -23,7 +23,8 @@ class Saved(TypedDict, total=False):
     summary: str  # older messages, folded together by the model
     summarised: int  # how many of `messages` the summary already covers
     limit: int | None  # "under 500" stays in force until the user gives another limit
-    avoid: list[str]  # allergens mentioned only in the chat
+    avoid: list[str]  # allergens for this chat only. The user's own allergies are saved in their profile
+    diet: Literal["", "jain"]  # for this chat only, such as food for a Jain friend
     notes: list[str]  # lasting facts, such as "dad cannot eat spicy food"
     options: list[dict]  # the numbered dish cards on screen
     shown: list[str]  # dish ids already offered, so "show more" brings new ones
@@ -42,6 +43,8 @@ class State(Saved, total=False):
     text: str
     tapped: str | None  # the dish card the user pressed
     limit_said_now: bool
+    noted: str  # what Genie already said in this turn about an allergy or a diet
+    declined: bool  # the user just said no to what was on screen
     cart: dict
     calls: list[dict]  # what the model decided to do
     exchange: list[dict]  # the model's tool calls and results within this turn
@@ -62,7 +65,7 @@ SAVED_KEYS = tuple(Saved.__annotations__)
 
 def fresh() -> Saved:
     return Saved(
-        messages=[], summary="", summarised=0, limit=None, avoid=[], notes=[], options=[], shown=[],
+        messages=[], summary="", summarised=0, limit=None, avoid=[], diet="", notes=[], options=[], shown=[],
         search={}, quantity=1, bill=None, offer=None, group="", chosen_by_genie={}, before=None,
         reply_in="English", suggestions=[],
     )  # fmt: skip

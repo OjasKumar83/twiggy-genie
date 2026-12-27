@@ -298,7 +298,7 @@ def test_allergy_mentioned_later_empties_an_unsafe_cart(model, user):
     model.steps = [("show_bill", {})]
     events = say(user, "wait, I am allergic to tree nuts. show the bill")
     assert "preview" not in names(events) and cart(user) == {}
-    assert facts(model)["what_happened"][0]["did"] == "took_out"
+    assert spoken(events).startswith("I saved your tree nut allergy to your profile")
 
 
 def test_an_unsafe_wish_gets_safe_cards_and_a_reason(model, user):
@@ -493,9 +493,9 @@ def test_a_vague_wish_gets_one_question_and_then_action(model, user):
 def test_a_hot_dish_for_me_ignores_dads_limit_but_not_the_budget(model, user):
     sign_up(user)
     user.post("/api/cart/items", json={"dish_id": DOSA})
-    model.steps = [order("spicy dish", as_well=True, min_spice=4, max_spice=2), "Raise it?"]
-    say(user, "add something hot for me too, keep it all under 400")
-    assert "limit" in facts(model)["what_happened"][0]["why"] and cart(user) == {DOSA: 1}
+    model.steps = [order("spicy dish", as_well=True, min_spice=4, max_spice=2)]
+    events = say(user, "add something hot for me too, keep it all under 400")
+    assert "Your limit is ₹400. Shall I raise it?" in spoken(events) and cart(user) == {DOSA: 1}
     bill = last(say(user, "ok yes"), "preview")
     assert max(i["spice_level"] for i in bill["cart"]["items"]) >= 4 and len(bill["cart"]["items"]) == 2
     assert not bill["warnings"] and orders(user) == []
@@ -705,7 +705,7 @@ def test_is_this_level_5_is_about_the_dish_in_the_cart(model, user):
 def test_a_bill_always_ends_by_asking_about_the_order(model, user):
     sign_up(user, city="Delhi")
     model.steps = [order(MANCHURIAN), "Added it. Do you like this dish?"]
-    assert spoken(say(user, "get me vegmanchurian")).endswith("like this dish? Shall I place the order?")
+    assert spoken(say(user, "get me vegmanchurian")) == "Added it. Shall I place the order?"
 
 
 def test_something_spicy_is_spicy_whatever_the_model_sends(model, user):

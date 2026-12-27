@@ -55,6 +55,7 @@ sequenceDiagram
 - **A second yes** is needed above ₹2,000. The first `place_order` returns a new id
   and places nothing.
 - **"Yes" counts only straight after a bill.** "Yes, but make it three" is a change, so it goes to the model.
+- **"No" withdraws the bill**, in code as well. A later "yes" then has nothing to order.
 
 - **A group order takes the same path.** A bill can be made for the user's cart or for a group they host. The
   fingerprint also covers who chose what, and each dish is checked against the profile of the person who added it.
@@ -67,6 +68,7 @@ flowchart LR
   hear -->|"tapped a card, 'the second one'"| act
   hear -->|yes to the bill| order
   hear -->|yes to an offer| accept
+  hear -->|"a clear no, 'I'm allergic to nuts'"| finish
   act -->|cart changed| bill --> speak
   act -->|needs a menu first| decide
   act --> speak
@@ -84,9 +86,21 @@ the price limit, allergies mentioned in the chat, facts such as "dad cannot eat 
 screen, the waiting bill and the previous cart for undo. It is saved after every turn, and the user can see
 what is remembered.
 
+**Allergies and diets said in the chat are rules, not chat.** `hear` applies them before anything else. The user's own
+("I'm allergic to peanuts", "I'm Jain") goes into their profile, so the server checks it on every route, the website
+included, and Genie says so. Somebody else's ("my son is allergic") counts for this chat only. Unsafe dishes leave
+the cart in the same turn. A chat can make a profile stricter, never looser. Three layers, so that no single one has
+to be perfect:
+
+1. Code recognises the common wordings at once, in English, Hinglish and Hindi, without a model.
+2. Every action has an `allergies` field. If the model understands a wording that code does not know ("my throat
+   closes when groundnuts touch my tongue"), `act` makes it a rule before it carries out anything.
+3. "Does this have nuts?" is answered by code from the label. No sentence of a model may say what a dish holds.
+
 **Asking or acting is decided in code** (`must_ask` in `agent/graph.py`). If a message has nothing to search on
 ("something nice") and nothing is known yet, the model is only allowed to talk, so it asks one question. It never
-asks twice in a row. In every other case it acts and shows cards or a bill, which is itself the chance to object.
+asks twice in a row. The other way round, with a clear wish ("something spicy", "under 200") talking is not offered, so
+it has to show food (`has_a_clear_wish`). In every other case it acts and shows cards or a bill, which is itself the chance to object.
 
 **Words are checked before anyone reads them.** Talking is one of the actions, so a sentence such as "I've added
 it" is rejected when nothing was added, and the model has to call the real action.

@@ -31,7 +31,7 @@ def ears(monkeypatch):
         asked: list = []
 
     names = ("groq", "cloudflare")
-    chain = Router([Model(n, "whisper", "https://one.example", "key", 600, 0, n, {}) for n in names])
+    chain = Router([Model(n, "whisper", "https://one.example", "key", 60_000, 0, n, {}) for n in names])
     monkeypatch.setattr(speech, "get_router", lambda language: chain)
     monkeypatch.setattr(speech, "_ask", ask)
     ears.asked = []

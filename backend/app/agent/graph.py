@@ -4,6 +4,7 @@
       |-> order    a clear yes to the bill on screen
       |-> accept   a yes to a new cart, or to a higher limit
       |-> act      a tapped card, "the second one" or a quick reply
+      |-> finish   a clear no, or an allergy with nothing to order
 
 `hear` is plain code and often skips the model. Otherwise the model runs twice: once to decide what to do, and
 once to put what really happened into words.
@@ -23,19 +24,22 @@ from pydantic import ValidationError
 
 from app.agent import chips, claims, gate, listen, llm, prompt, words
 from app.agent import state as memory
-from app.agent.actions import ACTIONS, definitions
+from app.agent.actions import ACTIONS, Action, definitions
 from app.agent.hands import Hands, base_name
 from app.agent.state import State
 from app.agent.tools import ToolBox, ToolError, open_toolbox
 from app.db.models import User
-from app.domain import query
+from app.db.session import session_scope
+from app.domain import accounts, guardrails, query
 
 MAX_ROUNDS = 3
 # Seconds in the queue, and in all. After that, a fixed sentence now is better than a nicer one later.
 WORDS_MAY_WAIT, WORDS_MAY_TAKE = 3, 5
 Event = tuple[str, dict]
+DIETS = ("jain", "veg", "eggetarian", "nonveg")  # strictest first. A chat can only make a profile stricter
 TOOLS = definitions()
 JUST_TALK = [t for t in TOOLS if t["function"]["name"] == "talk"]
+NO_TALK = [t for t in TOOLS if t["function"]["name"] in ("order_dishes", "show_dishes", "swap_dish")]
 NO_GROUP = [t for t in TOOLS if not t["function"]["name"].startswith("group_")]
 
 
@@ -71,7 +75,8 @@ async def hear(state: State, runtime: Run) -> dict:
         "cart": cart,
         # A tapped card or quick reply says nothing about the user's own language.
         "reply_in": state["reply_in"] if ready_made else listen.language(state["text"], state["reply_in"]),
-        "avoid": sorted({*state["avoid"], *listen.allergens_to_avoid(text)}),
+        "avoid": sorted({*state["avoid"], *_only_for_this_chat(text)}),
+        "diet": "jain" if listen.wants_jain(text) else "" if listen.names_meat(text) else state["diet"],
         "limit": state["limit"] if limit is None else limit,
         "limit_said_now": limit is not None,
         "calls": [],
@@ -83,8 +88,90 @@ async def hear(state: State, runtime: Run) -> dict:
             update["options"] = [card | {"number": 1}]
             update["calls"] = [_call("pick_option", {"number": 1})]
             return update
-    if call := _understood(state, text, cart, update["reply_in"]):
+    if waiting := _declined(state, text):
+        said = words.declined(waiting, update["reply_in"])
+        runtime.stream_writer(("text", {"delta": said}))
+        return update | {"bill": None, "offer": None, "declined": True, "reply": said}
+    if not ready_made:
+        update |= await _keep_rules(State(**(state | update)), runtime)
+        cart = update["cart"]
+        if update.get("reply") or update["calls"]:
+            return update
+    if call := _understood(state | update, text, cart, update["reply_in"]):
         update["calls"] = [call]
+    return update
+
+
+def _only_for_this_chat(text: str) -> set[str]:
+    """ "No peanuts" or "my son is allergic to nuts". The user's own allergies go into the profile instead."""
+    return set(listen.allergens_to_avoid(text)) - set(listen.own_allergies(text))
+
+
+def _declined(state: State, text: str) -> str | None:
+    """What a clear no turns down: the bill, an offer or the dishes on screen."""
+    if not gate.is_clear_no(text):
+        return None
+    if state["bill"]:
+        return "group" if state["bill"].get("for_group") else "bill"
+    if state["offer"]:
+        return "offer"
+    # With only dishes on screen, "cancel my order" is about an order that was placed before.
+    return "cards" if state["options"] and "cancel" not in text.lower() else None
+
+
+def _save_rules(user: User, allergies: list[str], diet: str | None) -> None:
+    with session_scope() as db:
+        accounts.update_profile(db, db.get_one(User, user.id), allergens=allergies, diet=diet)
+    user.allergens, user.diet = allergies, diet or user.diet
+
+
+async def _keep_rules(state: State, runtime: Run, heard: set[str] | None = None) -> dict:
+    """An allergy or a diet mentioned in the chat counts from this moment. The user's own is saved in the
+    profile, so the server checks it everywhere, and unsafe food leaves the cart before anything else.
+    `heard` holds the allergies the model understood, however the user worded them."""
+    text, user, box, emit = state["text"], runtime.context.user, runtime.context.box, runtime.stream_writer
+    own, diet = listen.own_allergies(text), listen.own_diet(text)
+    rules = own or diet or listen.allergens_to_avoid(text) or listen.wants_jain(text)
+    if heard:
+        rules = heard - {*user.allergens, *state["avoid"]}
+        own, diet = [] if listen.is_about_someone_else(text) else sorted(rules), None
+        state["avoid"] = sorted({*state["avoid"], *(rules - set(own))})
+    if not rules:
+        return {}
+    new = sorted(set(own) - set(user.allergens))
+    stricter = diet if diet and DIETS.index(diet) < DIETS.index(user.diet) else None
+    if new or stricter:
+        await to_thread.run_sync(_save_rules, user, sorted({*user.allergens, *new}), stricter)
+        emit(("profile", {"diet": user.diet, "allergens": user.allergens}))
+    hands = Hands(state, box, emit)
+    removed = await hands.drop_unsafe(user)
+    update = {"cart": state["cart"], "before": state["before"], "outcome": []}
+    if not all(hands.is_allowed(o, user) for o in state["options"]):
+        update["options"] = []
+    if new or stricter or removed:
+        update |= {"bill": None, "offer": None}
+    only_a_rule = listen.is_only_a_rule(text)
+    kinds = ["allergy"] * bool(new) + ["diet"] * bool(stricter)
+    if only_a_rule and not kinds:
+        kinds = ["known" if own or diet else "chat"]
+    said_now = {*own, *listen.allergens_to_avoid(text)}
+    unlabelled = sorted(said_now - guardrails.KNOWN_ALLERGENS)
+    kinds += ["unlabelled"] * bool(unlabelled and (kinds or removed)) + ["removed"] * bool(removed)
+    if only_a_rule and not state["cart"]["items"]:
+        kinds.append("next")
+    if not kinds:
+        return update
+    said = words.noted(
+        kinds, state["reply_in"], names=", ".join(new).replace("_", " "), diet=(stricter or "").capitalize(),
+        dishes=", ".join(removed), unlabelled=", ".join(unlabelled).replace("_", " "),
+    )  # fmt: skip
+    if only_a_rule and not state["cart"]["items"]:
+        emit(("text", {"delta": said}))
+        return update | {"reply": said}
+    emit(("text", {"delta": f"{said}\n\n"}))
+    update["noted"] = said
+    if only_a_rule:  # what is left is safe, so show the bill for it
+        update["calls"] = [_call("show_bill", {})]
     return update
 
 
@@ -92,13 +179,23 @@ def _understood(state: State, text: str, cart: dict, reply_in: str) -> dict | No
     """The action, when plain code is sure what the user means. No model is asked then."""
     if number := listen.which_option(text, state["options"]):
         return _call("pick_option", {"number": number})
+    if closest := listen.takes_the_closest(text, state["options"]):
+        return _call("pick_option", closest)
     if tapped_chip := chips.shortcut(text, state | {"cart": cart}):
         return _call(*tapped_chip)
+    if state["options"] and listen.wants_others(text):
+        return _call("show_more", {})
     if listen.asks_where_the_order_is(text):
         return _call("track_order", {})
+    if cart["items"] and listen.only_adds_a_dessert(text):
+        return _call("order_dishes", {"dishes": [{"what": "dessert"}], "as_well": True})
+    if listen.asks_for_the_best_restaurant(text):
+        return _call("read_restaurants", {})
     waiting_for_an_answer = state["bill"] or state["offer"] or state["options"]
-    if cart["items"] and not waiting_for_an_answer and gate.asks_to_order(state["text"]):
-        return _call("show_bill", {})  # the bill had expired
+    last_said = state["messages"][-1]["text"] if state["messages"] else ""
+    changed_their_mind = words.is_declined(last_said) and gate.is_clear_yes(text)
+    if cart["items"] and not waiting_for_an_answer and (gate.asks_to_order(text) or changed_their_mind):
+        return _call("show_bill", {})  # the bill had expired, or they said no to it
     level = listen.asks_level_of_this(text)
     if level is not None and len(cart["items"]) == 1:
         return _call("talk", {"text": words.spice(cart["items"][0], level, reply_in)})
@@ -108,6 +205,8 @@ def _understood(state: State, text: str, cart: dict, reply_in: str) -> dict | No
 
 
 def after_hear(state: State) -> str:
+    if state["reply"]:
+        return "finish"
     if state["bill"] and not state["tapped"] and gate.is_clear_yes(state["text"]):
         return "order"
     text = chips.in_english(state["text"])
@@ -132,9 +231,17 @@ def must_ask(state: State) -> bool:
     return nothing_yet and not just_asked and listen.is_vague(state["text"])
 
 
+def _from_the_label(state: State) -> str | None:
+    """The answer to "does this have nuts?". The model only listens for an allergy in it."""
+    asked = listen.asks_about_a_label(state["text"], state["options"] or state["cart"]["items"])
+    return words.on_the_label(*asked, state["reply_in"]) if asked else None
+
+
 def tools_for(state: State) -> list[dict]:
-    if state["rounds"] >= MAX_ROUNDS or must_ask(state):
+    if state["rounds"] >= MAX_ROUNDS or must_ask(state) or _from_the_label(state):
         return JUST_TALK
+    if not state["rounds"] and listen.has_a_clear_wish(state["text"]):
+        return NO_TALK  # the other half of "ask or act": with this much to go on, it has to act
     # In a live test the model chose group_order for "get me a biryani". It cannot choose what it cannot see.
     return TOOLS if state["group"] or listen.is_about_a_group(state["text"]) else NO_GROUP
 
@@ -156,11 +263,16 @@ async def decide(state: State, runtime: Run) -> dict:
                 ctx.count(part)
     except llm.LLMError:
         return expired | {"no_model": True} | await _without_model(state, ctx.box, emit)
+    talks = not calls or all(c["function"]["name"] == "talk" for c in calls)
+    if talks and tools_for(state) is NO_TALK:  # some models talk even when they are not offered it
+        return expired | await _without_model(state, ctx.box, emit)
     return expired | {"calls": calls or [_call("talk", {"text": said})]}
 
 
 async def _without_model(state: State, box: ToolBox, emit) -> dict:
     """No model can answer. Search still understands plain food words and moods, so offer what it finds."""
+    if _from_the_label(state):
+        return {"calls": [_call("talk", {"text": "The label says it."})]}  # `act` reads the label
     wish, what = query.parse(state["text"]), listen.food_words(state["text"])
     if not state["rounds"]:
         mood = wish != query.ParsedQuery(words=wish.words) or listen.is_vague(state["text"])
@@ -176,9 +288,45 @@ def after_decide(state: State) -> str:
     return "act" if state["calls"] else "finish"
 
 
+def _allergies_the_model_heard(state: State) -> set[str]:
+    """The model reports an allergy in a field of its own, however the user put it. A food no menu
+    has a label for counts only if the user called it an allergy."""
+    heard = []
+    for call in state["calls"]:
+        with suppress(KeyError, TypeError, ValueError, ValidationError):
+            heard += Action(**json.loads(call["function"]["arguments"] or "{}")).allergies
+    known = set(guardrails.normalise_allergens(heard))
+    return known if listen.says_allergic(state["text"]) else known & guardrails.KNOWN_ALLERGENS
+
+
+async def _protect(s: State, runtime: Run, heard: set[str], answer: str | None) -> None:
+    """Make a rule of an allergy only the model understood, before its choice of food is carried out."""
+    update = await _keep_rules(s, runtime, heard)
+    s |= update
+    if s["reply"]:
+        s["calls"] = []
+    elif update and not answer and all(c["function"]["name"] == "talk" for c in s["calls"]):
+        # Its answer was written before the rule, so it may be about food that is out now.
+        if s["cart"]["items"]:
+            s["calls"] = [_call("show_bill", {})]
+        else:
+            _say(s, runtime, words.noted(["next"], s["reply_in"]))
+
+
+def _say(s: State, runtime: Run, text: str) -> None:
+    """Instead of whatever was decided."""
+    s["calls"], s["reply"] = [], text
+    runtime.stream_writer(("text", {"delta": text}))
+
+
 async def act(state: State, runtime: Run) -> dict:
     """Carry out what was decided. The rules live in hands.py and on the server, not in the prompt."""
     s = State(**state) | {"bill": None, "offer": None}
+    answer = _from_the_label(s)  # read before an unsafe dish leaves the screen
+    if heard := _allergies_the_model_heard(s):
+        await _protect(s, runtime, heard, answer)
+    if answer:
+        _say(s, runtime, answer)
     hands = Hands(s, runtime.context.box, runtime.stream_writer)
     results = []
     if len(s["calls"]) > 1:  # doing comes first; what happened is put into words afterwards
@@ -277,7 +425,9 @@ async def order(state: State, runtime: Run) -> dict:
     emit(("order", result["order"]))
     emit(("cart", cart))
     done = memory.fresh()
-    cleared = {k: done[k] for k in ("options", "shown", "search", "quantity", "limit", "before", "offer")}
+    cleared = {
+        k: done[k] for k in ("options", "shown", "search", "quantity", "limit", "before", "offer", "diet")
+    }
     if waiting.get("for_group"):
         cleared["group"] = done["group"]
     return cleared | {"order": result["order"], "bill": None, "cart": cart, "chosen_by_genie": {}}
@@ -291,7 +441,7 @@ async def speak(state: State, runtime: Run) -> dict:
     """Put what happened into words."""
     ctx = runtime.context
     avoid = sorted({*ctx.user.allergens, *state["avoid"]})
-    said = _fixed_words(state, ctx.user.diet, avoid)
+    said = _fixed_words(state, state["diet"] or ctx.user.diet, avoid)
     if said is None:
         said = await _model_words(state, ctx, avoid)
     runtime.stream_writer(("text", {"delta": said}))
@@ -307,10 +457,24 @@ def _fixed_words(state: State, diet: str, avoid: list[str]) -> str | None:
         return words.STATUS[reply_in][outcome[-1]["status"]]
     if state["group_shown"] and not outcome:
         return words.group(state["group_shown"], reply_in)  # a model could misspell the link
+    if len(outcome) == 1 and outcome[0]["did"] == "emptied_the_cart":
+        return words.plain(state, avoid)
+    if len(outcome) == 1 and outcome[0]["did"] == "compared_restaurants":
+        return words.best_restaurants(outcome[0], reply_in)
     if len(outcome) == 1 and outcome[0].get("conflict"):  # why a dish was left out for their safety
         return words.left_out(outcome[0].get("asked_for", ""), diet, avoid, reply_in)
-    asks_first = state["offer"] and "new_limit" not in state["offer"]
-    if state["no_model"] or asks_first:  # do not wait a second time; and a new cart needs a clear question
+    if len(outcome) == 1 and outcome[0].get("honest_note"):  # a model sometimes left out the allergy
+        return words.plain(state, avoid)
+    nothing_new = all(done["did"] == "changed" or done.get("kind") == "not_in_cart" for done in outcome)
+    if (
+        state["noted"] and nothing_new and not state["cart"]["items"]
+    ):  # it tried to change a dish that just left
+        return words.noted(["next"], reply_in)
+    if (
+        state["bill"] and reply_in == listen.HINDI
+    ):  # small models said "it is ordered" in Hindi, before it was
+        return words.plain(state, avoid)
+    if state["no_model"] or state["offer"]:  # do not wait a second time; and an offer needs a clear question
         return words.plain(state, avoid)
     return None
 
@@ -318,7 +482,7 @@ def _fixed_words(state: State, diet: str, avoid: list[str]) -> str | None:
 async def _model_words(state: State, ctx: Context, avoid: list[str]) -> str:
     """The model words it. If it fails, is slow or says something untrue, plain sentences do the job."""
     said, finished = "", False
-    asked = prompt.to_speak(state)
+    asked = prompt.to_speak(state, state["diet"] or ctx.user.diet)
     with suppress(llm.LLMError), move_on_after(WORDS_MAY_TAKE):
         async for part in llm.stream(asked, [], temperature=0.4, longest_queue=WORDS_MAY_WAIT):
             if isinstance(part, str):
@@ -329,10 +493,25 @@ async def _model_words(state: State, ctx: Context, avoid: list[str]) -> str:
     # Checked as a whole before anybody sees it. It is one or two sentences, so waiting costs very little.
     if not finished or not _can_say(said, state, asked[-1]["content"]):
         said = words.plain(state, avoid)
-    elif state["bill"] and not claims.asks_to_confirm(said):
-        said = f"{said.rstrip()} {words.ASK[state['reply_in']]}"
+    else:
+        said = _with_the_right_question(said, state)
     said = re.sub(r"\bcard(s?)\b", lambda m: "dishes" if m[1] else "dish", said)  # our word, not theirs
     return said.replace("कार्ड", "डिश")
+
+
+def _with_the_right_question(said: str, state: State) -> str:
+    """A yes to a bill places the order, so a bill is followed by that question and no other."""
+    if state["bill"]:
+        said = claims.only_questions(said, about_the_order=True)
+        return said if claims.asks_to_confirm(said) else f"{said} {words.ASK[state['reply_in']]}".strip()
+    if state["new_cards"]:
+        said = claims.only_questions(said, about_the_order=False)
+        return said if said.endswith("?") else f"{said} {words.WHICH[state['reply_in']]}".strip()
+    return said
+
+
+def _text_of(data) -> str:
+    return json.dumps(data, ensure_ascii=False)
 
 
 def _can_say(said: str, state: State, facts: str) -> bool:
@@ -344,21 +523,30 @@ def _can_say(said: str, state: State, facts: str) -> bool:
         return False
     if state["reply_in"] == listen.HINGLISH and listen.language(said, listen.HINGLISH) != listen.HINGLISH:
         return False
+    bill = state["bill"] and state["bill"]["preview"]["cart"]["items"]
+    if (not bill and claims.mentions_a_bill(said)) or claims.calls_it_safe(said, bill or state["options"]):
+        return False
+    names = [d["name"] for d in bill or state["options"]]
+    if query.allergens_named(said) - query.allergens_named(_text_of([state["outcome"], names])):
+        return False  # what a dish holds is said by its label and by code, never from a model's memory
     if claims.claims_order_placed(said) or (claims.claims_action(said) and not state["cart_changed"]):
         return False
+    missing = [d for done in state["outcome"] if done["did"] == "missing" for d in done["dishes"]]
+    if any(not query.tokens(d) & query.tokens(said) for d in missing):
+        return False  # it does not mention what could not be found
     gone = [d for done in state["outcome"] if done["did"] == "added" for d in done.get("took_out", [])]
     if any(base_name(d).lower() in said.lower() for d in gone) and not listen.wants_to_replace(said):
         return False  # it names a dish that is no longer in the cart, without saying so
-    bill = state["bill"] and state["bill"]["preview"]["cart"]["items"]
     levels = {d["spice_level"] for d in (bill or state["options"])}
     hotter = any(done["did"] == "swapped" for done in state["outcome"])
+    facts += f" {len(state['options'])}"  # "I found 3 for you"
     return not claims.is_untrue(said, facts, levels, hotter=hotter, bill=bool(bill))
 
 
 async def finish(state: State, runtime: Run) -> dict:
     """Correct false claims, offer quick replies and remember the turn."""
     ctx, emit = runtime.context, runtime.stream_writer
-    reply = state["reply"]
+    reply = f"{state['noted']}\n\n{state['reply']}".strip()
     if claims.claims_order_placed(reply) and not (state["order"] or state["checked_order"]):
         correction = f"\n\n{words.NOT_YET[state['reply_in']]}"
         reply += correction
@@ -380,7 +568,7 @@ def _build():
     for node in (hear, decide, act, accept, bill, order, speak, finish):
         graph.add_node(node.__name__, node)
     graph.add_edge(START, "hear")
-    graph.add_conditional_edges("hear", after_hear, ["order", "accept", "act", "decide"])
+    graph.add_conditional_edges("hear", after_hear, ["order", "accept", "act", "decide", "finish"])
     graph.add_conditional_edges("decide", after_decide, ["act", "finish"])
     graph.add_conditional_edges("act", after_act, ["bill", "speak", "decide", "finish"])
     graph.add_conditional_edges("accept", after_act, ["bill", "speak", "decide", "finish"])
@@ -396,12 +584,12 @@ GRAPH = _build()
 
 async def run_turn(user: User, text: str, tapped: str | None = None) -> AsyncIterator[Event]:
     """Answer one message. The web app understands these events: tool_start, tool_end, text, cart, options,
-    preview, order, suggestions, memory, error and done."""
+    preview, order, suggestions, memory, profile, error and done."""
     started = time.monotonic()
     state = State(
         **await to_thread.run_sync(memory.load, user.id), text=text, tapped=tapped, rounds=0, outcome=[],
         exchange=[], reply="", order=None, cart_changed=False, new_cards=False, checked_order=False,
-        group_shown=None, bill_for_group=False, no_model=False,
+        group_shown=None, bill_for_group=False, no_model=False, noted="", declined=False,
     )  # fmt: skip
     usual = await to_thread.run_sync(memory.usual_orders, user)
     async with open_toolbox(user) as box:
