@@ -81,7 +81,7 @@
   height: 2.5rem;
   border-radius: 50%;
   background: #ffffff;
-  color: var(--ink);
+  color: var(--on-light);
   font-weight: 800;
 }
 
@@ -241,8 +241,8 @@
   padding: var(--space-2) var(--space-5);
   border: 0;
   border-radius: var(--radius-pill);
-  background: var(--ink);
-  color: var(--surface);
+  background: var(--surface-alt);
+  color: var(--ink);
   box-shadow: var(--shadow-lift);
   text-align: left;
 }
@@ -253,7 +253,7 @@
 }
 
 .bar small {
-  color: rgb(255 255 255 / 0.72);
+  color: var(--ink-soft);
   font-size: 0.875rem;
 }
 
@@ -273,7 +273,7 @@
   margin: 0 auto;
   padding: var(--space-5);
   border-radius: var(--radius-l);
-  background: var(--surface);
+  background: var(--card);
   box-shadow: var(--shadow-card);
 }
 

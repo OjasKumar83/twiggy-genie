@@ -7,6 +7,7 @@ import { PATHS } from '../../lib/paths';
 import { useDocumentTitle } from '../../lib/useDocumentTitle';
 import { useSignOut, useUser } from '../auth/useSession';
 import { ConnectAi } from './ConnectAi';
+import { LookPicker } from './LookPicker';
 import styles from './Profile.module.css';
 import { ProfileForm } from './ProfileForm';
 
@@ -19,6 +20,7 @@ export function ProfilePage() {
     <div className={styles.page}>
       <h1>Your profile</h1>
       <ProfileForm user={user} />
+      <LookPicker />
       <ConnectAi />
       {signOut.isError && <Notice tone="error">{friendlyError(signOut.error)}</Notice>}
       <div>

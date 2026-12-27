@@ -6,8 +6,8 @@
   max-width: 100%;
   padding: 0.35rem 0.75rem 0.35rem 0.5rem;
   border-radius: var(--radius-pill);
-  background: var(--warn-soft);
-  color: var(--warn-ink);
+  background: var(--accent);
+  color: var(--on-accent);
   font-size: var(--text-label);
   font-weight: 700;
 }
@@ -39,7 +39,7 @@
   height: 0.5rem;
   overflow: hidden;
   border-radius: var(--radius-pill);
-  background: rgb(92 59 0 / 0.16);
+  background: var(--line);
 }
 
 .meter span {

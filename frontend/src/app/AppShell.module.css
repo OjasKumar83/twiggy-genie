@@ -1,4 +1,6 @@
 .shell {
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
@@ -19,9 +21,14 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: color-mix(in srgb, var(--bg) 86%, transparent);
+  background: color-mix(in srgb, var(--room) 72%, transparent);
   backdrop-filter: blur(18px) saturate(1.6);
+  opacity: 0;
   transition: opacity 0.3s;
+}
+
+.header[data-scrolled]::before {
+  opacity: 1;
 }
 
 /* Over a stage the bar takes the stage's ink until the page is scrolled. */
@@ -33,12 +40,8 @@
   color: var(--stage-ink);
 }
 
-:global(html[data-staged]) .staged:not([data-scrolled])::before {
-  opacity: 0;
-}
-
 .header[data-scrolled] {
-  box-shadow: 0 1px 0 rgb(20 22 26 / 0.07);
+  box-shadow: 0 1px 0 var(--line);
 }
 
 .headerInner {
@@ -89,7 +92,10 @@
   display: none;
 }
 
+/* The background carries on under the tabs. */
 .main {
+  --under: 5rem;
+
   flex: 1;
   width: 100%;
   min-width: 0;
@@ -182,8 +188,8 @@
 }
 
 .cartFull {
-  background: var(--ink);
-  color: var(--surface);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 :global(html[data-staged]) .staged:not([data-scrolled]) .cartFull {
@@ -226,6 +232,10 @@
 }
 
 @media (min-width: 56rem) {
+  .main {
+    --under: 0rem;
+  }
+
   .city {
     margin-left: 0;
   }
@@ -235,6 +245,7 @@
     align-items: center;
     gap: var(--space-3);
     width: min(24rem, 30vw);
+    min-width: 0;
     margin-inline: auto;
     padding: 0 var(--space-2) 0 var(--space-4);
     text-align: left;
@@ -328,6 +339,13 @@
     font: inherit;
     font-size: 0.8125rem;
     font-weight: 600;
+  }
+}
+
+/* A small phone with a long city name: the look can still be changed in the profile. */
+@media (max-width: 24rem) {
+  .look {
+    display: none;
   }
 }
 

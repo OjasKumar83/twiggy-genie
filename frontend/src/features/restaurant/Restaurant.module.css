@@ -93,7 +93,6 @@
   margin-top: calc(var(--radius-xl) * -1);
   padding-block: var(--space-6);
   border-radius: var(--radius-xl) var(--radius-xl) 0 0;
-  background: var(--bg);
 }
 
 .columns {
@@ -126,7 +125,7 @@
   gap: var(--space-3);
   padding: var(--space-2) var(--space-2) var(--space-4);
   border-radius: var(--radius-l);
-  background: var(--surface);
+  background: var(--card);
   box-shadow: var(--shadow-card);
   animation: arrive 0.45s var(--ease-out) backwards;
 }
@@ -227,8 +226,8 @@
 }
 
 .versions input:checked + span {
-  background: var(--ink);
-  color: var(--surface);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 .versions input:focus-visible + span {
@@ -318,7 +317,7 @@
     overflow-y: auto;
     padding: var(--space-5);
     border-radius: var(--radius-l);
-    background: var(--surface);
+    background: color-mix(in srgb, var(--surface) 62%, transparent);
     box-shadow: var(--shadow-card);
   }
 

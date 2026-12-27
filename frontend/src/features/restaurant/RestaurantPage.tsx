@@ -16,6 +16,7 @@ import { useCart } from '../cart/useCart';
 import { StartGroupButton } from '../groups/StartGroupButton';
 import { OfferRibbon } from '../offers/OfferRibbon';
 import { useOffers } from '../offers/useOffers';
+import { Backdrop } from '../room/Backdrop';
 import { Stage } from '../table/Stage';
 import type { MenuBasket } from './DishGroupCard';
 import { arrangeMenu } from './groupDishes';
@@ -91,6 +92,7 @@ export function RestaurantPage() {
       </Stage>
 
       <div className={`wrap ${styles.page}`}>
+        <Backdrop />
         {!restaurant.is_open && <Notice tone="warn">This kitchen is closed, so you can’t order from it right now.</Notice>}
         {elsewhere && (
           <Notice tone="warn">

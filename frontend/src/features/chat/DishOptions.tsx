@@ -4,6 +4,7 @@ import { ArrivesIn, Rating } from '../../components/Facts';
 import { VegMark } from '../../components/VegMark';
 import { rupees } from '../../lib/format';
 import { baseDishName, variantLabel } from '../../lib/dishImage';
+import { useRoomOf } from '../room/Backdrop';
 import styles from './Chat.module.css';
 
 interface Props {
@@ -15,6 +16,7 @@ interface Props {
 
 /** Dishes to choose from. The numbers let people say "the second one" instead of tapping. */
 export function DishOptions({ title, dishes, disabled, onPick }: Props) {
+  useRoomOf(dishes[0]?.name);
   return (
     <section className={styles.options} aria-label={title}>
       <h2>{title}</h2>

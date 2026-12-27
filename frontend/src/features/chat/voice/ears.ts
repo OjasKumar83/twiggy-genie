@@ -9,7 +9,7 @@ const QUIETEST_VOICE = 0.012;
 /** The first moment tells how noisy the room is. If somebody is already talking, this keeps it reasonable. */
 const LOUDEST_ROOM = 0.02;
 
-export interface Ears {
+interface Ears {
   total: number;
   voiced: number;
   quiet: number;

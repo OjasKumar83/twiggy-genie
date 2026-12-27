@@ -1,33 +1,37 @@
-import { Flip } from 'gsap/Flip';
 import { type RefObject, useLayoutEffect, useRef } from 'react';
-import { gsap, MOTION_OK } from './motion';
+import { MOTION_OK } from './motion';
 
-gsap.registerPlugin(Flip);
+const EASE_OUT = 'cubic-bezier(0.16, 1, 0.3, 1)';
+
+const itemsIn = (scope: RefObject<HTMLElement | null>) => [...(scope.current?.querySelectorAll<HTMLElement>('[data-reflow]') ?? [])];
 
 /**
  * When a list is filtered, what stays glides to its new place and what is new fades in.
- * Call the returned function just before the change.
+ * Give each item its own data-reflow value, and call the returned function just before the change.
  */
 export function useReflow(scope: RefObject<HTMLElement | null>) {
-  const before = useRef<ReturnType<typeof Flip.getState> | null>(null);
+  const before = useRef<Map<string, DOMRect> | null>(null);
 
   useLayoutEffect(() => {
-    const state = before.current;
+    const was = before.current;
     before.current = null;
-    if (!state || !scope.current) return;
-    const items = scope.current.querySelectorAll('[data-flip-id]');
-    Flip.from(state, {
-      targets: items,
-      duration: 0.5,
-      ease: 'power3.out',
-      onEnter: (fresh) => gsap.fromTo(fresh, { opacity: 0, scale: 0.94 }, { opacity: 1, scale: 1, duration: 0.35, clearProps: 'opacity,transform' }),
+    if (!was) return;
+    const items = itemsIn(scope);
+    // Anything still gliding stops first, so every measurement is of the item's real place.
+    items.forEach((item) => item.getAnimations().forEach((glide) => glide.cancel()));
+    const places = items.map((item) => item.getBoundingClientRect());
+    items.forEach((item, index) => {
+      const from = was.get(item.dataset.reflow!);
+      const to = places[index]!;
+      if (!from) item.animate({ opacity: [0, 1], scale: [0.94, 1] }, { duration: 350, easing: EASE_OUT });
+      else if (from.x !== to.x || from.y !== to.y) {
+        item.animate({ translate: [`${from.x - to.x}px ${from.y - to.y}px`, '0px 0px'] }, { duration: 500, easing: EASE_OUT });
+      }
     });
   });
 
   return () => {
-    const items = scope.current?.querySelectorAll('[data-flip-id]');
-    if (!items?.length || !window.matchMedia(MOTION_OK).matches) return;
-    Flip.killFlipsOf(items, true);
-    before.current = Flip.getState(items);
+    if (!window.matchMedia(MOTION_OK).matches) return;
+    before.current = new Map(itemsIn(scope).map((item) => [item.dataset.reflow!, item.getBoundingClientRect()]));
   };
 }

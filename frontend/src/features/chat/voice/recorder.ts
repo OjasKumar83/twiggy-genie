@@ -8,7 +8,7 @@ const STEP_MS = 50;
 export const canRecord = () =>
   typeof MediaRecorder !== 'undefined' && typeof AudioContext !== 'undefined' && Boolean(navigator.mediaDevices);
 
-export interface Recording {
+interface Recording {
   finish: () => void;
   cancel: () => void;
 }

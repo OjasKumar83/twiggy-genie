@@ -6,7 +6,7 @@
   border: 0;
   border-radius: 50%;
   background: transparent;
-  color: var(--ink);
+  color: #ffffff;
 }
 
 .icon {
@@ -15,11 +15,11 @@
   width: 2.375rem;
   height: 2.375rem;
   border-radius: 50%;
-  background: rgb(255 255 255 / 0.92);
+  background: rgb(0 0 0 / 0.42);
   box-shadow: 0 2px 8px -2px rgb(0 0 0 / 0.25);
   transition: color 0.2s;
 }
 
 .heart[aria-pressed='true'] .icon {
-  color: #d0213f;
+  color: #ff7d92;
 }

@@ -8,6 +8,7 @@ import { Dialog } from '../../components/Dialog';
 import { useToast } from '../../components/Toast';
 import { flyToCart } from '../../lib/flight';
 import { friendlyError } from '../../lib/messages';
+import { room } from '../room/engine';
 import { CartPanel } from './CartPanel';
 import { cartKey } from './useCart';
 import styles from './Cart.module.css';
@@ -45,6 +46,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     const card = from?.closest('[data-dish]');
     try {
       queryClient.setQueryData(cartKey, await addItem(dish.dish_id, 1, replaceCart));
+      if (card) room.drop(card);
       flyToCart(card);
       toast(`Added ${dish.name} to your cart`, 'said');
     } catch (error) {
